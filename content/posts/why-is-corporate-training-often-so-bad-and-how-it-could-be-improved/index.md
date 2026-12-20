@@ -49,7 +49,7 @@ Full disclosure: in a former job I did this type of training, and in other jobs 
 
 Having seen it from both sides, let’s look at some back-of-the-envelope calculations with broad-brush stroke assumptions:
 
-- The training company is usually paid per participant. Most of these courses cost around U$2,000 to $3,000 per person (similar figures in €).
+- The training company is usually paid per participant. Most of these courses cost around US$2,000 to $3,000 per person (similar figures in €).
 - Say 12 people attend, then at the mid price that is $30,000 income for the outside consultancy.
 - At 3 days, with 7 hours teaching per day, and add a couple of hours on either side for setup and teardown, and 10% buffer, that equates to about 30 hours of work, so about **$1,000 earned per hour of training.**
 - There are development costs and overheads to amortize, but conservatively, even at one fifth of that figure, it’s a good income per trainer. Most trainers have a recurring schedule, so they have a steady income stream for their investment in course development.
@@ -64,7 +64,7 @@ But the next day, back in the office, there is a barrage of email and meetings t
 
 **Why do we allow this investment to happen with a near zero rate of return?**
 
-The [Harvard Business Review](https://hbr.org/2019/10/where-companies-go-wrong-with-learning-and-development) reports that a staggering $359 billion was spent globally on corporate training in 2016. To confirm this hunch of a near zero rate of return, they go on to report a miniscule 12% of employees go on to use those skills learned in their jobs.
+The [Harvard Business Review](https://hbr.org/2019/10/where-companies-go-wrong-with-learning-and-development) reports that a staggering $359 billion was spent globally on corporate training in 2016. To confirm this hunch of a near zero rate of return, they go on to report a minuscule 12% of employees go on to use those skills learned in their jobs.
 
 ### ***What could change?***
 
@@ -74,7 +74,7 @@ We know for decades now that *massed* *learning* (e.g. 1, 2, 3,.. even 5! days i
 
 <figure>
 
-![The learner’s trajectory over time: multiple contact moments are in white, separated by gaps (green) for them to apply their understanding on their own case and/or homework. Multiple contact moments are possible … with an assessment at the end illustration: own work](figure-02.png)
+![The learner’s trajectory over time: multiple contact moments are in white, separated by gaps (green) for them to apply their understanding on their own case and/or homework. Multiple contact moments are possible … with an assessment at the end.](figures:teaching/spaced-learning.png)
 
 <figcaption>The learner’s trajectory over time: multiple contact moments are in white, separated by gaps (green) for them to apply their understanding on their own case and/or homework. Multiple contact moments are possible … with an assessment at the end [illustration: own work]</figcaption>
 </figure>

@@ -37,12 +37,12 @@ There are 3-Ps: power, precision, and prediction.
 
 <figure>
 
-![Power to detect both a one-standard-deviation main effect and quadratic effect, for 4 designs on a five-factor model.](figure-01.png)
+![Power to detect both a one-standard-deviation main effect and quadratic effect, for 4 designs on a five-factor model.](figures:doe/power-comparison-six-designs.png)
 
 <figcaption>Power to detect both a one-standard-deviation main effect and quadratic effect, for 4 designs on a five-factor model.</figcaption>
 </figure>
 
-Start with power, since detecting a real effect is what the experiment is for. Against an effect of one noise standard deviation at the 5% level, the three run-richer designs all clear a 0.97 chance on a main effect; the thirteen-run definitive screening design sits at 0.42. Curvature is the harder target: the 46-run Box-Behnken design reaches 0.82 on a one-sigma quadratic, the OMARS design 0.46, the composite design 0.32, and the definitive screening design 0.15.
+Start with power, since detecting a real effect is what the experiment is for. Against an effect of one noise standard deviation at the 5% level, the three run-richer designs all clear a 0.96 chance on a main effect; the thirteen-run definitive screening design sits at 0.42. Curvature is the harder target: the 46-run Box-Behnken design reaches 0.82 on a one-sigma quadratic, the OMARS design 0.53, the composite design 0.32, and the definitive screening design 0.15.
 
 More runs buy more power. One caveat belongs with the DSD’s stark numbers: it is built on an assumption of effect sparsity, not for a saturated eleven-term fit. Its design intent is to project onto the few factors that turn out to be active and estimate their quadratics cleanly, not to test all five quadratics at once with thirteen runs. Held to the full model here, it is being asked for more than it was built to give.
 
@@ -50,9 +50,13 @@ More runs buy more power. One caveat belongs with the DSD’s stark numbers: it 
 
 There are two D-metrics and both try to capture how precisely we can estimate - jointly (that means, all at once) - all the regression coefficients in the model.
 
-D-efficiency takes the determinant of the [information matrix](https://learnche.org/pid/design-analysis-experiments/optimal-designs), raises it to the power one over the number of coefficients to put it on a per-coefficient scale, and then divides by the run count, reported as a percentage. That division by run count is the primary message we focus on next.
+D-efficiency takes the determinant of the [information matrix](https://learnche.org/pid/design-analysis-experiments/optimal-designs), raises it to the power one over the number of coefficients to put it on a per-coefficient scale, and then divides by the run count, reported as a percentage:
 
-The unscaled determinant [ranks](https://learnche.org/pid/design-analysis-experiments/comparing-design-families#id3) the Box-Behnken design highest at 14.0, then OMARS at 9.82, the composite design at 8.97, and the definitive screening design lowest at 5.19. Divide that same determinant through by the run count and the order flips: per-run D-efficiency puts the small definitive screening and OMARS designs on top, at 39.9% and 39.3% respectively, ahead of the Box-Behnken and composite designs that predict better, test better, and detect curvature far better.
+$$\text{D-efficiency} = 100\% \times \frac{\left|X^\top X\right|^{1/p}}{N}$$
+
+where $X$ is the model matrix with one row for each of the $N$ runs and one column for each of the $p = 11$ coefficients. That division by run count is the primary message we focus on next.
+
+The unscaled determinant [ranks](https://learnche.org/pid/design-analysis-experiments/comparing-design-families#id3) the Box-Behnken design highest at 14.0, then OMARS at 10.0, the composite design at 8.97, and the definitive screening design lowest at 5.19. Divide that same determinant through by the run count and the order flips: per-run D-efficiency puts the OMARS and the small definitive screening designs on top, at 40.1% and 39.9% respectively, ahead of the Box-Behnken and composite designs that predict better, test better, and detect curvature far better.
 
 The numbers are not wrong, nor contradictory. They answer different questions. Dividing by the run count measures information per experiment; *what is the additional gain eked out of every additional run?*
 
@@ -60,14 +64,14 @@ The numbers are not wrong, nor contradictory. They answer different questions. D
 
 <figure>
 
-![FDS curves, scaled (per run) on the left, unscaled (sigma-squared units) on the right](figure-02.png)
+![FDS curves, scaled (per run) on the left, unscaled (sigma-squared units) on the right](figures:doe/fds-plot-six-designs.png)
 
-<figcaption>FDS curves, scaled (per run) on the left, unscaled (sigma-squared units) on the right</figcaption>
+<figcaption>FDS curves, scaled (per run) on the left, unscaled ($\sigma^2$ units) on the right</figcaption>
 </figure>
 
 Scaled prediction variance and the [fraction-of-design-space](https://learnche.org/pid/design-analysis-experiments/judging-and-comparing-designs#the-fraction-of-design-space-fds-plot) (FDS) plot shows how well you can predict. Intuitively one expects that your prediction precision is not the same everywhere. Have you got more runs at the same location? … Better (more precise) predictions. Extrapolating, or moving near the extremes? … Then poorer. The FDS plots help understand that distribution.
 
-On the scaled (or normalized per run) left panel, the thirteen-run definitive screening design’s curve sits among the rest, and its worst-case scaled value (the maximum scaled prediction variance, G) is in fact the lowest of the four at 13.6, against the Box-Behnken design. On the unscaled panel on the right, in real noise-variance units, the order reverses: the definitive screening design’s curve is the highest and the 46-run Box-Behnken design’s the lowest. The two panels are the same designs and differ only in how they put them on a common footing. Adding runs lowers the variance you actually obtain while leaving the per-run (left panel) figure roughly fixed, which is exactly why the two views diverge.
+On the scaled (or normalized per run) left panel, the thirteen-run definitive screening design’s curve sits among the rest, and its worst-case scaled value (the maximum scaled prediction variance, G) is in fact the second lowest of the four at 13.6, after the OMARS design at 12.7, and against 38.8 for the Box-Behnken design. On the unscaled panel on the right, in real noise-variance units, the order reverses: the definitive screening design’s curve is the highest and the 46-run Box-Behnken design’s the lowest. The two panels are the same designs and differ only in how they put them on a common footing. Adding runs lowers the variance you actually obtain while leaving the per-run (left panel) figure roughly fixed, which is exactly why the two views diverge.
 
 So which metrics do you read?
 
@@ -77,7 +81,7 @@ The “normalized per-run” figures reward spending fewer experiments. Both are
 
 <figure>
 
-![Absolute correlation (entanglement) among the model-effect columns for the 4 designs. Lower values are desired.](figure-03.png)
+![Absolute correlation (entanglement) among the model-effect columns for the 4 designs. Lower values are desired.](figures:doe/correlation-colormap-four-designs.png)
 
 <figcaption>Absolute correlation (entanglement) among the model-effect columns for the 4 designs. Lower values are desired.</figcaption>
 </figure>
@@ -88,7 +92,7 @@ A last point keeps this in proportion. The families overlap rather than compete:
 
 <figure>
 
-![](figure-04.png)
+![The design families on one spectrum: the definitive screening design, then mid-sized OMARS designs, then the central composite and Box-Behnken designs. To the right the number of runs increases; to the left the aliasing among second-order effects increases.](figures:doe/design-spectrum.png)
 
 </figure>
 
@@ -100,18 +104,11 @@ What you should take away here is not the ranking process but the method: build 
 
 So while preparing this post and expanding my book chapter, it was surprising being unable to find code that evaluates experiments across multiple metrics. So I have added it now to [process_improve](https://kgdunn.github.io/process-improve/user_guide/design_evaluation.html):
 
-```
-from process_improve.experiments import \
-   generate_design, evaluate_design, Factor
+```python run
+from process_improve.experiments import generate_design, evaluate_design, Factor
 
-factors = [
-    Factor(name=n, low=-1, high=1) for n in "ABCDE"
-]
-design = generate_design(
-    factors, 
-    design_type="box_behnken", 
-    center_points=6
-)
+factors = [Factor(name=n, low=-1, high=1) for n in "ABCDE"]
+design = generate_design(factors, design_type="box_behnken", n_center_points=6)
 
 # Main effects plus pure quadratics (no 2 fi).
 model = "A+B+C+D+E+I(A**2)+I(B**2)+I(C**2)+I(D**2)+I(E**2)"
@@ -119,13 +116,14 @@ model = "A+B+C+D+E+I(A**2)+I(B**2)+I(C**2)+I(D**2)+I(E**2)"
 metrics = evaluate_design(
     design,
     model=model,
-    metric=["d_efficiency", "fds"], # try metric="all" for fun
+    metric=["d_efficiency", "fds"],  # try metric="all" for fun
 )
+print(f"{metrics['d_efficiency']:.2f}")  # 30.52
 ```
 
 Returns:
 
-```
+```text
 {
   'd_efficiency': 30.52,
   'fds': {                    
@@ -135,10 +133,10 @@ Returns:
      'random_seed': 42, 
      'fds_resolution': None,
      'quantiles': {'0': 0.1106, '0.01': 0.1161, …
-                   '0.99': 0.3791, '1': 0.84375},
+                   '0.99': 0.3775, '1': 0.84375},
      'average_prediction_variance': 0.177,
      'max_prediction_variance': 0.84375,
-     'scaled_average_prediction_variance': 8.15011033589424,
+     'scaled_average_prediction_variance': 8.1403,
      'scaled_max_prediction_variance': 38.8125,
   }
 }

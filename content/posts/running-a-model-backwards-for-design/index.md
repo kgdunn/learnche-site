@@ -22,7 +22,7 @@ Picture that output prediction as a hill standing over the space of your inputs.
 
 <figure>
 
-![Each dot is a cheese. The orange line holds every set of inputs the model says will give the same predicted taste.](figure-01.jpeg)
+![Each dot is a cheese. The orange line holds every set of inputs the model says will give the same predicted taste.](figures:pls/pls-model-inversion-null-space.png)
 
 <figcaption><em>Each dot is a cheese. The orange line holds every set of inputs the model says will give the same predicted taste.</em></figcaption>
 </figure>
@@ -49,7 +49,7 @@ So write that region down the way specifications are usually written, as an acce
 
 <figure>
 
-![The specification region, and the box of three ranges around it](figure-02.jpeg)
+![The specification region, and the box of three ranges around it](figures:pls/pls-specification-region.png)
 
 <figcaption>The specification region, and the box of three ranges around it</figcaption>
 </figure>

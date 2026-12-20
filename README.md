@@ -110,6 +110,20 @@ Commit the `doi:` line it writes. The page's "Cite this article" box and the PDF
 
 - [ ] **Medium, "Avoid R-squared":** the R comments say `R^2 = 0.657`. That is R's adjusted
   R-squared; R-squared is 0.691. Corrected here on 20 December 2026; correct it on Medium too.
+- [ ] **Medium, "6 designs, 5 factors":** the OMARS design in kgdunn/figures was rebuilt on
+  23 June 2026, the day after the article. The numbers now match the book: main-effect power 0.96,
+  quadratic power 0.53 (was 0.46), information 10.0 (was 9.82), per-run D-efficiency 40.1% (was
+  39.3%, so OMARS now ranks first), and the largest scaled prediction variance is lowest for OMARS
+  (12.7), then the definitive screening design (13.6), against 38.8 for Box-Behnken. Swap in the
+  three new figures. In the bonus code, `center_points=6` is now `n_center_points=6`.
+- [ ] **Medium, "Same performance, different operating point":** the design table and FDS plot
+  come from an earlier version of the case study; use the table and figure in the book.
+- [ ] **Medium, "Why product development is difficult":** "an optimal solution is always in a
+  nonlinear region" holds only without constraints; it now says "unconstrained".
+- [ ] **Medium, typos fixed here:** "has be shown" and "compliment" (one extra experiment),
+  "could only measure ... only" (keeping a model current), "the test of this article" (ideal
+  tooling), "U$2,000" and "miniscule" (corporate training), "is often separate role" and
+  "depending our roles" (data scientists), and seven in "Why product development is difficult".
 
 ## If a deploy goes wrong
 

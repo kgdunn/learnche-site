@@ -11,9 +11,9 @@ original:
   url: https://kgdunn.medium.com/why-product-development-is-difficult-d7f9c335ae3a
 ---
 
-Product development is frequently done based on intuition and trial-and-error. Using optimization and mathematical models can assist the subject-matter expert to speed this up process, and even mostly automate it.
+Product development is frequently done based on intuition and trial-and-error. Using optimization and mathematical models can assist the subject-matter expert to speed up this process, and even mostly automate it.
 
-But, there are number of fascinating challenges to solve before getting there.
+But, there are a number of fascinating challenges to solve before getting there.
 
 ## What is (optimization-based) product development?
 
@@ -49,11 +49,11 @@ Each iteration can be viewed as a [DBTL cycle](https://doi.org/10.1038/s42003-01
 
 <figure>
 
-![](figure-02.png)
+![The design, build, test and learn (DBTL) cycle.](figure-02.png)
 
 </figure>
 
-**Note**: you might not explicitly use models. Even when develop based on intuition, process knowledge, or “by-eye” based on plots of results, you are still using some implicit model of the system, even if you don’t represent that model mathematically.
+**Note**: you might not explicitly use models. Even when you develop based on intuition, process knowledge, or “by-eye” based on plots of results, you are still using some implicit model of the system, even if you don’t represent that model mathematically.
 
 ## So why is this a tough problem?
 
@@ -63,30 +63,30 @@ There are 6 major areas where issues come up: the target specifications themselv
 
 In practice, the targets or outputs are often correlated. For example, as one of them increases, so does the other. But the specifications might assume they are independent, or have constraints on one target, while the other is free to float. The correlation structure must therefore be taken into account.
 
-Product design can also be used for updating a product. Your company sells product A, but new government legislation requires you to meet a new constraint (e.g. on pollution). How do add that to the mix, while keeping the other specifications as they were?
+Product design can also be used for updating a product. Your company sells product A, but new government legislation requires you to meet a new constraint (e.g. on pollution). How do you add that to the mix, while keeping the other specifications as they were?
 
 Another issue: how do you handle asymmetric specifications? What if the weight should ideally be above 4 grams (a soft specification)? But it definitely can not exceed 7 grams (a hard spec). How to incorporate that asymmetry mathematically?
 
 Each DBTL cycle can be solved using optimization. These problems have an objective function. So how do you mathematically capture the product specifications (targets) in the optimization?
 
 - Imagine you have 5 properties specified. One way is to use the deviation of your current best experiment from the specification. But do you use the sum of squares of the deviations? The absolute value sum? Do all 5 outputs weigh equally, or is there a ranking; and if so, how do you represent that? How do you use scaling to avoid targets with large numeric values from swamping small ones?
-- How do you incorporate costs or profits into the objective? It is often recommended to cast these problem into one where you ***maximize profit.*** Easier said than done*** - ***it can be phenomenally difficult to estimate the income, and all costs. Do you know the production costs? Emissions costs? Labour requirements? Cost of deviations from specification? What is the market is willing to pay? How to capture the complexity of all manufacturing steps? How to account for the number of raw materials and how to source them all at large scale?
+- How do you incorporate costs or profits into the objective? It is often recommended to cast these problems into one where you ***maximize profit***. Easier said than done - it can be phenomenally difficult to estimate the income, and all costs. Do you know the production costs? Emissions costs? Labour requirements? Cost of deviations from specification? What is the market willing to pay? How to capture the complexity of all manufacturing steps? How to account for the number of raw materials and how to source them all at large scale?
 - It is one thing to produce a product, but will it be robust? How will it work in the hands of your customers and not in the hands of your quality control lab? If we optimize only for “closeness to product specification" we can likely find a solution, but one which isn’t optimal, nor robust at large scale.
 
 Let’s now look at the 4 elements of the DBTL cycle.
 
 ### **2. Problems related to the Design step**
 
-- For each iteration we can specify either *n*=1 or *n*>1 new experiments to augment our knowledge. In modern robotic systems the number of *n* parallel experiments to run can be quite high. How to select these points, and their replicates?
+- For each iteration we can specify either $n=1$ or $n>1$ new experiments to augment our knowledge. In modern robotic systems the number, $n$, of parallel experiments to run can be quite high. How to select these points, and their replicates?
 - The first DBTL iteration has little knowledge/data to work with. How to get effective search directions right at the start, on which materials and conditions to select?
-- Step size: imagine an input x=0.5; it doesn’t make sense to use x = 0.499 at the next iteration, but x=0.2 may be too large a step. So where is the balance? And how to incorporate this knowledge so the entire DBTL cycle can be automated, or even have a complete autonomous system that self-directs sequential DBTL iterations?
-- Location of points to benefit the predictive model. You can guess that placing an input at x=0.2, 0.3 and 0.4 would provide a good starting model that indicates which direction to move in to achieve a target. But do other placements benefit the model fitting and subsequent predictions? Now what about the multivariate case (combinatorially large!) with multiple inputs?
+- Step size: imagine an input $x=0.5$; it doesn’t make sense to use $x = 0.499$ at the next iteration, but $x=0.2$ may be too large a step. So where is the balance? And how to incorporate this knowledge so the entire DBTL cycle can be automated, or even have a complete autonomous system that self-directs sequential DBTL iterations?
+- Location of points to benefit the predictive model. You can guess that placing an input at $x=0.2$, 0.3 and 0.4 would provide a good starting model that indicates which direction to move in to achieve a target. But do other placements benefit the model fitting and subsequent predictions? Now what about the multivariate case (combinatorially large!) with multiple inputs?
 - When should you bring in new materials to test in the next iteration, and how do you select materials to select? This can grow into a large combinatorial problem, as we potentially have a large database of ingredients to select from, sometimes well over 100 variants from the same family. Rather, can we cast the selection into a numeric continuum, and if so, how? In other words, don’t look at 100 discrete plastics, but rank them on a scale of thermal stability, and that scale then becomes a new, single continuous variable.
 - The presence of a substance, even by a small amount may have an on-off switch effect. Leaving that substance out versus including it leads to strong nonlinearities. How to model and account for this?
 - How do you account for (potentially nonlinear) interactions between raw materials? For example: two additives are possible. The one interacts with another raw material in an undesirable direction, and the other non-interacting additive, however, is expensive.
 - Some of the process conditions (group 3 parameters) are discrete. For example: stirrer speed may be off, low, and high. This makes mathematical modelling more complex.
 - In manufacturing processes the order matters. How to represent and model these manufacturing steps?
-- Multiplicity of solutions: in the (forward) predictive model there are often multiple ways to the achieve the same output. Reversing that prediction model around to a prescriptive model is an *underdetermined* problem, therefore a unique prescriptive model doesn’t exist. For example, when solving x + y = 4, there are infinite combinations of the x and y input values that equal the output value of 4. We have this situation whenever there are more manipulated variables than target variables, which is almost always the case in any product development.
+- Multiplicity of solutions: in the (forward) predictive model there are often multiple ways to achieve the same output. Reversing that prediction model around to a prescriptive model is an *underdetermined* problem, therefore a unique prescriptive model doesn’t exist. For example, when solving $x + y = 4$, there are infinite combinations of the $x$ and $y$ input values that equal the output value of 4. We have this situation whenever there are more manipulated variables than target variables, which is almost always the case in any product development.
 
 ### 3. Problems related to the Build step
 
@@ -115,7 +115,7 @@ The iterations must stop at some point. The obvious case is when the goal is rea
 
 - But what about cases when each iteration gives diminishing returns? Can you stop early and avoid costly extra experiments?
 - Is it identifiable when the goal is simply unattainable? When no feasible solution exists.
-- By its very definition, an optimal solution is always in a nonlinear region. A linear solution can be infinitely maximized or minimized, and no practical process allows this. So with a nonlinear optimum, how do we identify that have we reached that peak (or valley)? Might there be an even higher peak elsewhere?
+- By its very definition, an unconstrained optimal solution is always in a nonlinear region. An unconstrained linear solution can be infinitely maximized or minimized, and no practical process allows this. So with a nonlinear optimum, how do we identify that we have reached that peak (or valley)? Might there be an even higher peak elsewhere?
 - Storage and representation of knowledge. How do you logically name and identify each experiment? Store the ratios and recipes, and in which units? Are you consistent across all cycles? How are missing data within experiments handled and modelled? Do you also store covariates? (e.g. the ambient humidity and temperature, the names of the operators, the amounts and lot numbers of materials which are constant in all experiments). These “constants" and/or uncontrolled parameters are often not stored, till one day it is suddenly realized they have impact; but by then the original values are forgotten. How do you represent all series and parallel steps in the manufacturing of the product, and record the process conditions?
 - The model maintenance step. Model versioning, knowing which input data were used (and their provenance), how these data were preprocessed, model fitting done; i.e. a full audit trail. And model updates: when does one have a signal that a predictive or prescriptive model is not performing well anymore (e.g. drift or shift of inputs) and should therefore be updated.
 

@@ -71,7 +71,7 @@ With the advent of Generative AI, a new dimension of translation has emerged: tr
 
 Given that we need to use these new digital tools to remain effective, the 3rd skill is requiring us to step into a variant of the translator role.
 
-In larger teams, the task of a human-human translator, especially the second one listed above, is often separate role. This can add inefficiency to the communication chain. No one works in isolation, and sooner or later you have to interact with colleagues outside your team, whether you explicitly have that role, or not.
+In larger teams, the task of a human-human translator, especially the second one listed above, is often a separate role. This can add inefficiency to the communication chain. No one works in isolation, and sooner or later you have to interact with colleagues outside your team, whether you explicitly have that role, or not.
 
 There is really no compelling reason to not invest in your skillset of becoming an effective translator! An effective data scientist is an effective translator.
 
@@ -85,7 +85,7 @@ Three examples of liquid expectations:
 
 1. We expect to be able to internally find and search information about our company’s (digital) products as fast as we can do that externally on Amazon, or Google, with the same filters and options these provide.
 2. Finding the status of an online shopping order is often one-click away. Can we similarly track-and-trace a multi-step corporate process, without having to navigate a complex portal?
-3. OpenAI chats and agents could be used to provide personalized interactions with internal, confidential documents. We will come to expect contextualized responses which differ per colleague, depending our roles and our prior interactions.
+3. OpenAI chats and agents could be used to provide personalized interactions with internal, confidential documents. We will come to expect contextualized responses which differ per colleague, depending on our roles and our prior interactions.
 
 Of the 4 translational roles, this one is the most challenging: you have to take the initiative to identify it in the outside world, propose it to your stakeholders, shape it, and create it. It is unidirectional, because it only comes in from the outside world, via yourself.
 

@@ -13,11 +13,11 @@ Every process model starts out fresh and slowly goes stale.
 
 Catalysts age, heat exchangers foul, feed and ambient conditions shift. The plant is still running in normal, common-cause operation, but the operating point has quietly moved, and a model that was fitted once and never touched again drifts out of step with it. Predictions pick up a systematic offset. Monitoring limits that were set on last year’s data start flagging today’s normal operation as abnormal.
 
-I ran into this on a soft sensor: a model that predicts a hard-to-measure quality variable (the vapour pressure of a distillation product) from a couple of dozen ordinary process tags. Problem was that the lab could only measure the true value only about three times a week, while the column runs around the clock. You predict continuously (as a soft sensor for feedback control), but only get to know the ground truth occasionally. Essentially you are flying blind for two days before those sparse lab values come in to keep you in check.
+I ran into this on a soft sensor: a model that predicts a hard-to-measure quality variable (the vapour pressure of a distillation product) from a couple of dozen ordinary process tags. Problem was that the lab could measure the true value only about three times a week, while the column runs around the clock. You predict continuously (as a soft sensor for feedback control), but only get to know the ground truth occasionally. Essentially you are flying blind for two days before those sparse lab values come in to keep you in check.
 
 <figure>
 
-![](figure-01.jpeg)
+![Prediction error over 26 months for the static and the adaptive PLS model. Once the testing data start, the static model's errors climb to around +10 kPa, while the adaptive model's stay near zero.](figures:monitoring/adaptive-softsensor-payoff.png)
 
 </figure>
 
@@ -41,7 +41,7 @@ To make it harder, these pieces move on different clocks. The mean and scale dri
 
 <figure>
 
-![](figure-02.jpeg)
+![What drives the adaptation. Top: the correction to the prediction, split into a large preprocessing part and a smaller kernel part. Bottom: the centre migrates by several training standard deviations, while the subspace rotates by about one component.](figures:monitoring/adaptive-softsensor-decomposition.png)
 
 </figure>
 
@@ -63,7 +63,7 @@ The part I find most useful is diagnostic. Rather than treat adaptation as a bla
 
 <figure>
 
-![](figure-03.jpeg)
+![Subspace overlap with the training model over time, for two forgetting factors: the chosen value gives a smooth decline, the ten times larger one a jagged trace.](figures:monitoring/adaptive-softsensor-distance-roughness.png)
 
 </figure>
 
