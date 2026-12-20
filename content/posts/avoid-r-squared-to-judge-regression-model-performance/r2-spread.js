@@ -3,7 +3,7 @@
 // x values lie. R² climbs towards 1 while the standard error, the typical prediction error, does not move.
 // Until the reader touches the slider it sweeps by itself, slowly, whenever it is on screen.
 
-import { fit, frame, normal, redrawOn, seeded, sum } from "/static/js/plot.js";
+import { fit, frame, normal, redrawOn, seeded, sum } from "/site-assets/js/plot.js";
 
 const N = 24, CENTRE = 10, RANGE = { x: [-12, 32], y: [-5, 19] };
 

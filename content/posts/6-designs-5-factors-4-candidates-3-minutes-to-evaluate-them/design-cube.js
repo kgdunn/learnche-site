@@ -5,7 +5,7 @@
 //
 // The model is the article's, for three factors: an intercept, three linear terms and three squares.
 
-import { clamp, frame, redrawOn, sum } from "/static/js/plot.js";
+import { clamp, frame, redrawOn, sum } from "/site-assets/js/plot.js";
 
 const POWERS = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], [2, 0, 0], [0, 2, 0], [0, 0, 2]];  // 1, A, B, C, A², B², C²
 const model = (point) => POWERS.map((powers) => powers.reduce((value, power, k) => value * point[k] ** power, 1));

@@ -51,7 +51,7 @@ installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
 - `<div class="demo" data-demo="x.js">`: `x.js` sits in the article's folder and exports
   `default (element, {still}) => ({start(), stop()})`. `motion.js` imports it when it first comes
   into view and calls `start` / `stop` as it enters and leaves the screen.
-  A figure on a canvas draws with `/static/js/plot.js`. Every figure plays by itself until the
+  A figure on a canvas draws with `/site-assets/js/plot.js`. Every figure plays by itself until the
   reader touches it, and shows its finished state when `still` is true (reduced motion, and the
   PDF). Each article gets its own kind of interaction: do not repeat one trick on every page.
 - `<div class="scrolly">` around images: one sticky frame at a time, chosen by scroll position;
@@ -79,7 +79,9 @@ installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
   reaches the site; a test checks.
 - Deploy: the server's site root also holds `/pid/`, the course wikis and `/ulendo/`, deployed
   from other repositories. The workflow adds files at the root and deletes only inside folders
-  this repository builds. Never add `--delete` at the root.
+  this repository builds. Never add `--delete` at the root. `static/` is published as
+  `/site-assets/`, because the server's `/static/` holds the wikis' styles. A new top-level
+  folder must not be one the server already has: `test_build.py` lists them, and fails on a clash.
 
 ## Tests and CI
 

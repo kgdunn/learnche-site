@@ -2,7 +2,7 @@
 // to add one. R² is on show from the first layer, before any line is drawn, because it needs only
 // the data. Until the reader touches it, the layers build by themselves whenever it is on screen.
 
-import { clamp, drag, fit, frame, redrawOn, scales } from "/static/js/plot.js";
+import { clamp, drag, fit, frame, redrawOn, scales } from "/site-assets/js/plot.js";
 
 const X = [10, 8, 13, 9, 11, 14, 6, 4, 12, 7, 5], Y = [8, 7, 8, 9, 8, 10, 7, 4, 11, 5, 6];  // the article's data
 const LAYERS = ["Data", "Average", "Line", "Errors", "Interval"], RANGE = { x: [0, 18], y: [0, 14] };

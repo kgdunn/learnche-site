@@ -91,6 +91,22 @@ def test_no_em_dashes(file):
     assert "\u2014" not in file.read_text(), "house style: a hyphen, colon or comma instead"
 
 
+# The top-level folders on the server that other repositories deploy (`ls` of the site root,
+# 20 December 2026). The deploy deletes inside every folder this site builds, so a clash with one
+# of these would delete its files: /static/ holds the course wikis' styles.
+SERVER_FOLDERS = {
+    "3E4", "3K4", "3P4", "4C3", "4G3", "4M3", "4N4", "_stats", "assets", "figures", "images", "latent", "pid",
+    "shared", "sphinx_images", "static", "themes", "ulendo", "wiki_3E4", "wiki_3K4", "wiki_3P4", "wiki_4C3",
+    "wiki_4G3", "wiki_4M3", "wiki_4N4", "wiki_latent",
+}  # fmt: skip
+
+
+def test_the_build_never_makes_a_folder_another_repository_owns(site):
+    built = {path.name for path in build.OUT.iterdir() if path.is_dir()}
+    assert built
+    assert not built & SERVER_FOLDERS
+
+
 def test_no_sandbox_doi_reaches_the_site():
     for source in ROOT.glob("content/posts/*/index.md"):
         meta, _ = build.split_front_matter(source.read_text())
