@@ -164,6 +164,7 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
 .run-note { margin: 0.5rem 0 0; font: 0.85rem var(--sans); color: var(--muted); }
 .demo { margin: 2rem 0; padding: 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); font-family: var(--sans); }
 .demo canvas { display: block; width: 100%; aspect-ratio: 16 / 10; }
+.demo canvas.mini { aspect-ratio: auto; height: 7rem; }
 .demo .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-top: 0.75rem; font-size: 0.92rem; }
 .demo input[type="range"] { flex: 1 1 12rem; accent-color: var(--accent); }
 .demo output { font-variant-numeric: tabular-nums; font-weight: 600; }

@@ -55,6 +55,16 @@ Each iteration can be viewed as a [DBTL cycle](https://doi.org/10.1038/s42003-01
 
 **Note**: you might not explicitly use models. Even when you develop based on intuition, process knowledge, or “by-eye” based on plots of results, you are still using some implicit model of the system, even if you don’t represent that model mathematically.
 
+Try it before reading why it is hard. One target: a weight of 7 grams. Two settings to choose.
+
+<div class="demo" data-demo="find-spec.js">
+<p>Interactive figure: a game. Choose two settings, run experiments, and bring the product's weight to 7 grams. It needs JavaScript.</p>
+</div>
+<p class="demo-caption">Each tap is one experiment, and returns one measured weight. How many do you
+need to land within 0.2 g of the target? Then reveal the surface you were searching. Several of the
+issues below are already in this small game: noise in each measurement, a surface that bends, and many
+settings that give the same weight.</p>
+
 ## So why is this a tough problem?
 
 There are 6 major areas where issues come up: the target specifications themselves, each of the D, B, T and L steps, and also managing the iterative cycle itself. Let’s look at each of these 6 in turn.

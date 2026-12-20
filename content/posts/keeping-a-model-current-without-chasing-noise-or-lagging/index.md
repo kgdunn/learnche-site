@@ -29,6 +29,15 @@ Adapt too aggressively and the model chases every natural fluctuation. The param
 
 Somewhere in between is an adaptation rate that follows the slow drift and ignores the fast noise. Finding it is not guesswork; it is a set of tuning parameters you have to pin down deliberately.
 
+<div class="demo" data-demo="adapt-rate.js">
+<p>Interactive figure: a model that adapts to a drifting level, with its adaptation rate on a slider. It needs JavaScript.</p>
+</div>
+<p class="demo-caption">The idea in one variable, not the soft sensor itself. The dotted line is a level
+that drifts; the dots are noisy measurements of it; the solid line is a model that moves a fraction of
+the way to each new measurement. That fraction is the adaptation rate. Turn it down and the model lags
+the drift; turn it up and it chases the noise. The small chart shows the prediction error at every
+rate: lowest in between.</p>
+
 ## Several things adapt, and they interact
 
 But what can trip you up is that “Adapting the model” is not one knob. At least two things are under your control: the preprocessing - centering the mean and scaling (spread) of each tag; and secondly, the covariance structure captured by the latent-variable model after said preprocessing.

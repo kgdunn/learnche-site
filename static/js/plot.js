@@ -61,7 +61,7 @@ export function scales(canvas, { x, y }) {
 }
 
 // Clear the canvas, draw the grid and its numbers, and return the scales with a few pens.
-// The ticks are the grid lines to draw.
+// The ticks are the grid lines to draw: a number, or [number, label].
 export function frame(canvas, { x, y, xTicks = [], yTicks = [], xLabel = "", yLabel = "" }) {
   const c = colours(), ctx = canvas.getContext("2d"), ratio = devicePixelRatio || 1;
   const { w, h, pad, px, py, ix, iy } = scales(canvas, { x, y });
@@ -71,13 +71,13 @@ export function frame(canvas, { x, y, xTicks = [], yTicks = [], xLabel = "", yLa
 
   ctx.font = "12px system-ui, sans-serif";
   ctx.fillStyle = c.muted; ctx.strokeStyle = c.line; ctx.lineWidth = 1;
-  for (const v of xTicks) {
+  for (const [v, label = v] of xTicks.map((tick) => [tick].flat())) {
     ctx.beginPath(); ctx.moveTo(px(v), py(y[0])); ctx.lineTo(px(v), py(y[1])); ctx.stroke();
-    ctx.textAlign = "center"; ctx.fillText(v, px(v), h - 8);
+    ctx.textAlign = "center"; ctx.fillText(label, px(v), h - 8);
   }
-  for (const v of yTicks) {
+  for (const [v, label = v] of yTicks.map((tick) => [tick].flat())) {
     ctx.beginPath(); ctx.moveTo(px(x[0]), py(v)); ctx.lineTo(px(x[1]), py(v)); ctx.stroke();
-    ctx.textAlign = "right"; ctx.fillText(v, pad.left - 6, py(v) + 4);
+    ctx.textAlign = "right"; ctx.fillText(label, pad.left - 6, py(v) + 4);
   }
   ctx.textAlign = "right"; ctx.fillText(xLabel, w - pad.right - 4, h - pad.bottom - 6);
   ctx.textAlign = "left"; ctx.fillText(yLabel, pad.left + 6, pad.top + 12);
@@ -90,6 +90,13 @@ export function frame(canvas, { x, y, xTicks = [], yTicks = [], xLabel = "", yLa
     },
     area(points, colour) { path(points); ctx.closePath(); ctx.fillStyle = colour; ctx.fill(); },
     dot(a, b, colour = c.fg, radius = 3.5) { ctx.beginPath(); ctx.arc(px(a), py(b), radius, 0, 2 * Math.PI); ctx.fillStyle = colour; ctx.fill(); },
+    ring(a, b, colour = c.fg, radius = 6) {  // an open circle: a value not yet measured
+      ctx.beginPath(); ctx.arc(px(a), py(b), radius, 0, 2 * Math.PI);
+      ctx.fillStyle = c.card; ctx.fill(); ctx.strokeStyle = colour; ctx.lineWidth = 2; ctx.stroke();
+    },
+    text(a, b, words, colour = c.fg, align = "left", [dx, dy] = [8, 4]) {
+      ctx.fillStyle = colour; ctx.textAlign = align; ctx.fillText(words, px(a) + dx, py(b) + dy);
+    },
   };
 }
 
@@ -101,14 +108,16 @@ export function redrawOn(canvas, draw) {
 
 // Let the reader drag things on a canvas with a mouse, pen or finger. grab(x, y) returns what is
 // under the pointer, or null; move(thing, x, y) follows it; tap(x, y) is a click on nothing.
-// A finger that lands on nothing still scrolls the page: only a grabbed thing holds the touch.
+// A finger that lands on nothing still scrolls the page: only a grabbed thing holds the touch,
+// and a tap counts when the pointer lifts where it landed, not when a scroll passes over.
 export function drag(canvas, { grab, move, tap = () => {}, drop = () => {} }) {
-  let held = null;
+  let held = null, down = null;
   const at = (event) => { const box = canvas.getBoundingClientRect(); return [event.clientX - box.left, event.clientY - box.top]; };
   canvas.addEventListener("touchstart", (event) => { if (grab(...at(event.touches[0])) !== null) event.preventDefault(); }, { passive: false });
   canvas.addEventListener("pointerdown", (event) => {
     held = grab(...at(event));
-    if (held === null) return tap(...at(event));
+    down = at(event);
+    if (held === null) return;
     canvas.setPointerCapture(event.pointerId);
     canvas.style.cursor = "grabbing";
   });
@@ -116,7 +125,12 @@ export function drag(canvas, { grab, move, tap = () => {}, drop = () => {} }) {
     if (held !== null) return move(held, ...at(event));
     canvas.style.cursor = grab(...at(event)) === null ? "" : "grab";
   });
-  for (const end of ["pointerup", "pointercancel"]) {
-    canvas.addEventListener(end, () => { if (held !== null) drop(held); held = null; canvas.style.cursor = ""; });
-  }
+  canvas.addEventListener("pointerup", (event) => {
+    const [x, y] = at(event);
+    if (held !== null) drop(held);
+    else if (down && Math.hypot(x - down[0], y - down[1]) < 8) tap(x, y);
+    held = down = null;
+    canvas.style.cursor = "";
+  });
+  canvas.addEventListener("pointercancel", () => { if (held !== null) drop(held); held = down = null; });
 }
