@@ -56,7 +56,8 @@ def make_pdfs(slugs: list[str]) -> list[Path]:
     with sync_playwright() as playwright:
         # CHROMIUM names a browser already installed; otherwise run `uv run playwright install chromium` once.
         browser = playwright.chromium.launch(executable_path=os.environ.get("CHROMIUM"))
-        page = browser.new_page(color_scheme="light")
+        # Reduced motion: each interactive figure shows its finished state, not the start of its animation.
+        page = browser.new_page(color_scheme="light", reduced_motion="reduce")
         for slug in slugs:
             page.goto(f"{base}/blog/{slug}/", wait_until="networkidle")
             page.evaluate(SCROLL_THROUGH)
