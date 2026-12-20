@@ -182,11 +182,15 @@ def day_month_year(date: dt.date) -> str:
     return f"{date.day} {date:%B %Y}"  # 30 July 2026, never July 30, 2026
 
 
+# static/ is published as /site-assets/: the server's /static/ holds the course wikis' styles.
+ASSETS = "site-assets"
+
+
 @functools.cache
 def asset_url(path: str) -> str:
     """URL of a file in static/, with a content hash so a changed file is never served stale."""
     digest = hashlib.sha256((ROOT / "static" / path).read_bytes()).hexdigest()[:10]
-    return f"/static/{path}?v={digest}"
+    return f"/{ASSETS}/{path}?v={digest}"
 
 
 def templates() -> Environment:
@@ -212,7 +216,7 @@ def write(path: str, html: str) -> None:
 
 def build(include_drafts: bool = False) -> list[Post]:
     shutil.rmtree(OUT, ignore_errors=True)
-    shutil.copytree(ROOT / "static", OUT / "static")
+    shutil.copytree(ROOT / "static", OUT / ASSETS)
     env = templates()
     data = {
         name: yaml.safe_load((ROOT / f"data/{name}.yaml").read_text())

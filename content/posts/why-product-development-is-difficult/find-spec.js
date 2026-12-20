@@ -4,7 +4,7 @@
 // then shows what was hidden: a whole band of settings meets the specification, and the surface
 // bends. Until the reader taps, a trial-and-error experimenter plays by itself.
 
-import { drag, frame, redrawOn, scales } from "/static/js/plot.js";
+import { drag, frame, redrawOn, scales } from "/site-assets/js/plot.js";
 
 const TARGET = 7, TOLERANCE = 0.2, NOISE = 0.12, RANGE = { x: [0, 1], y: [0, 20] };
 // The weight [g] for a fraction of material A and a mixing time, each scaled from 0 to 1.

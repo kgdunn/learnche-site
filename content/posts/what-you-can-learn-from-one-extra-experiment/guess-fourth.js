@@ -3,7 +3,7 @@
 // circle (or moves the slider) to where the fourth will land, then bakes it. Adding the two
 // effects gives 21 minutes; the oven says 25. Until it is touched, the open circle drifts.
 
-import { clamp, drag, frame, redrawOn, scales } from "/static/js/plot.js";
+import { clamp, drag, frame, redrawOn, scales } from "/site-assets/js/plot.js";
 
 const WHOLE_WHEAT = [15, 16], REGULAR = [20, 25];  // browning time [minutes] with 200 g and 240 g butter
 const ADDED = REGULAR[0] + WHOLE_WHEAT[1] - WHOLE_WHEAT[0];  // 21: the butter effect on top of the flour effect

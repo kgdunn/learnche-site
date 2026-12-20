@@ -3,7 +3,7 @@
 // settle at their values, and the prediction band keeps its width. The confidence interval for the
 // slope is what narrows. Until the reader touches the slider, the experiments arrive by themselves.
 
-import { fit, frame, normal, redrawOn, seeded } from "/static/js/plot.js";
+import { fit, frame, normal, redrawOn, seeded } from "/site-assets/js/plot.js";
 
 const TRUE = { intercept: 3, slope: 0.4, noise: 2 }, MOST = 300, RANGE = { x: [0, 20], y: [-4, 18] };
 const SLOPES = [-0.4, 1.2];  // the range of the strip that shows the slope's interval

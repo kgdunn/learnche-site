@@ -7,7 +7,7 @@
 // rise to a plateau, a late drift that belongs to each compound, and a height the dials set.
 // figures/doe/colour_case_study.py holds the same numbers.
 
-import { clamp, frame, redrawOn, seeded, sum } from "/static/js/plot.js";
+import { clamp, frame, redrawOn, seeded, sum } from "/site-assets/js/plot.js";
 
 const TIMES = [...Array(10).keys()];
 const RISE = TIMES.map((t) => (1 - Math.exp(-t / 2)) / (1 - Math.exp(-4.5)));  // the target: compound A, a fast rise to 1

@@ -5,7 +5,7 @@
 // the noise; the small chart below shows the prediction error at every rate, lowest in between.
 // Until the reader touches the slider, the rate sweeps by itself.
 
-import { frame, normal, redrawOn, seeded, sum } from "/static/js/plot.js";
+import { frame, normal, redrawOn, seeded, sum } from "/site-assets/js/plot.js";
 
 const LENGTH = 3000, WINDOW = 260, SLOWEST = 0.003;
 const uniform = seeded(3);

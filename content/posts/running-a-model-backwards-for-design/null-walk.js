@@ -7,7 +7,7 @@
 // to cheeses 5 to 30 of https://openmv.net/file/cheddar-cheese.csv with process-improve.
 // Inputs = BASE + PER_SCORE x scores; taste = TASTE.base + TASTE.perScore . scores.
 
-import { clamp, drag, frame, redrawOn, scales } from "/static/js/plot.js";
+import { clamp, drag, frame, redrawOn, scales } from "/site-assets/js/plot.js";
 
 const SCORES = [[-2.297, -0.422], [-0.106, -0.203], [0.791, -0.314], [1.693, 0.079], [-1.492, -0.173], [-0.534, 0.137],
   [0.667, 0.192], [2.218, 0.563], [-2.554, -0.438], [-0.866, -0.054], [0.87, 0.581], [2.337, -0.019], [-1.824, -0.317],

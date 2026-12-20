@@ -3,7 +3,7 @@
 // stays where it was. R² is the product of the two slopes. Until the reader presses the button,
 // the figure swaps by itself, slowly, whenever it is on screen.
 
-import { fit, frame, redrawOn } from "/static/js/plot.js";
+import { fit, frame, redrawOn } from "/site-assets/js/plot.js";
 
 const X = [10, 8, 13, 9, 11, 14, 6, 4, 12, 7, 5], Y = [8, 7, 8, 9, 8, 10, 7, 4, 11, 5, 6];  // the article's data
 const FITS = [fit(X, Y), fit(Y, X)], NAMES = [["x", "y"], ["y", "x"]], RANGE = { x: [0, 16], y: [0, 16] };
