@@ -193,6 +193,55 @@ def test_runs_on_the_cube_decide_what_the_design_can_fit(browser):
     assert not errors
 
 
+def test_the_dials_reach_the_same_curve_at_different_settings(browser):
+    errors = []
+    page, demo = open_demo(browser, "same-performance-different-operating-point", "match-curve", errors)
+    gap, dials = demo.locator(".gauges .taste"), lambda: [dial.input_value() for dial in demo.locator("input").all()]
+    solve = demo.get_by_role("button", name="Run the model backwards")
+    assert gap.inner_text() == "0.015"  # compound B, as close as the book's table says it gets
+    for name, closest in {"C": "0.058", "D": "0.083", "E": "0.095", "F": "0.033"}.items():
+        demo.get_by_role("button", name=name, exact=True).click()
+        assert gap.inner_text() != closest  # the settings that suit one compound do not suit the next
+        solve.click()
+        assert gap.inner_text() == closest
+    first = dials()
+    solve.click()
+    assert dials() != first and gap.inner_text() == "0.033"  # other settings, the same curve
+    demo.locator("input").first.fill("1")
+    assert gap.inner_text() != "0.033" and "Move the dials" in demo.locator(".note").inner_text()
+    page.close()
+    assert not errors
+
+
+def test_the_course_plan_writes_a_request_to_copy(browser):
+    errors = []
+    slug = "why-is-corporate-training-often-so-bad-and-how-it-could-be-improved"
+    chromium, base = browser
+    page = chromium.new_page(viewport={"width": 375, "height": 800}, reduced_motion="reduce")
+    page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(f"{base}/blog/{slug}/", wait_until="networkidle")
+    demo = page.locator("[data-demo='course-plan.js']")
+    demo.scroll_into_view_if_needed()
+    ask, spaced = demo.locator(".ask"), demo.locator(".lane").nth(1)
+    expect = "Please run this course as 5 sessions of 3 hours, one every week: 15 hours of contact in place of 21."
+    assert ask.inner_text().startswith(expect) and "other 6 hours" in ask.inner_text()
+    sessions, apart, wait = demo.locator("input").all()
+    sessions.fill("4")
+    apart.fill("2")
+    wait.fill("8")
+    assert "4 sessions of 3 hours, one every 2 weeks: 12 hours" in ask.inner_text()
+    assert "other 9 hours" in ask.inner_text() and "8 weeks after the last session" in ask.inner_text()
+    assert spaced.locator("i:visible").count() == 4 and spaced.locator("u:visible").count() == 3
+    lefts = spaced.locator("i:visible").evaluate_all("bars => bars.map(bar => parseFloat(bar.style.left))")
+    assert [round(left, 1) for left in lefts] == [0, 14.3, 28.6, 42.9]  # weeks 0, 2, 4 and 6 of 14, in percent
+    demo.get_by_role("button", name="Copy the request").click()
+    demo.get_by_role("button", name="Copied").wait_for()
+    assert page.evaluate("navigator.clipboard.readText()") == ask.inner_text()
+    page.close()
+    assert not errors
+
+
 def test_r_squared_figures_respond_to_the_reader(browser):
     chromium, base = browser
     page = chromium.new_page(viewport={"width": 375, "height": 800}, reduced_motion="reduce")

@@ -83,6 +83,13 @@ We know for decades now that *massed* *learning* (e.g. 1, 2, 3,.. even 5! days i
 
 3. Make the training evaluation to be the *completion of an actual deliverable*. The [testing effect](https://en.wikipedia.org/wiki/Testing_effect) is real and it works. So the employee is assessed with a deliverable, and not by checking a box on a questionnaire. Something like completing a project, or successfully fulfilling a new role. The assessment should not be immediate - several weeks or months afterwards are often required for mastering complex new concepts.
 
+<div class="demo" data-demo="course-plan.js">
+<p>Interactive figure: plan the spaced version of a 3-day course, and copy the request to send to the trainer. It needs JavaScript.</p>
+</div>
+<p class="demo-caption">Plan the spaced version of a 3-day course with 21 hours of class. Each dark bar is a
+day with a session; the two lanes share one time axis. Set the sessions, the gap between them and the wait
+for the assessment, then copy the request and send it to your trainer.</p>
+
 ### ***What does this all cost, and what benefits does it have?***
 
 - Someone has to coordinate the logistics over a spread out period of time. It is not over and done within 3 days.
