@@ -3,16 +3,25 @@ title: About me
 description: Kevin Dunn, chemical engineer working with data, in Delft, the Netherlands.
 ---
 
-I am a chemical engineer who works with data. Since August 2018 I have worked at
-dsm-firmenich in Delft, the Netherlands, on data analysis, statistics, optimization and
-process improvement: designing experiments, building models from process and product data,
-and writing the software that puts these methods in the hands of the people who run the
-experiments.
+For over 25 years I have built systems that turn scientific data into decisions. I am a chemical
+engineer, and since August 2018 I have worked at dsm-firmenich in Delft, the Netherlands.
+
+I love working where chemical engineering meets data science: knowledge graphs in Neo4j that
+connect fragmented R&D and manufacturing data, agentic interfaces so scientists can interrogate
+it, and chemometric models (PCA, PLS, T-PLS) for fermentation, process and sensory data.
+
+Increasingly I build these with AI coding agents, which has changed how fast a prototype becomes
+something colleagues use every week. I also run an internal community of practice on AI and LLMs,
+now in its fourth year and past 35 sessions.
 
 The articles, code and other work on this site are my own. They are separate from my work at
 dsm-firmenich and do not represent my employer.
 
 ## Before that
+
+Before dsm-firmenich I worked in food, pharmaceuticals, beverages, metals, forestry, mining and
+(petro)chemicals. Different industries, recurring problems: noisy data, expensive experiments,
+process data with untapped value.
 
 - **2016 to 2017: TU Delft.** eLearning developer for open, online and blended learning.
 - **2012 to 2016: McMaster University.** Assistant professor (teaching track) in the
@@ -28,13 +37,14 @@ dsm-firmenich and do not represent my employer.
 - **2002:** Masters in Chemical Engineering, McMaster University, Canada.
 - **1999:** Bachelors in Chemical Engineering, University of Cape Town, South Africa.
 
-## What I work on
+## Free to use
 
-- Designed experiments, and how to choose between designs before running them.
-- Regression and latent variable methods (PCA, PLS and multiblock models) for process data.
-- Teaching these methods so that engineers use them: the free book
-  [Process Improvement using Data](/pid/), and software that runs in the browser, such as
-  [factori.al](https://factori.al/).
+- [Process Improvement using Data](/pid/), my book, licensed Creative Commons.
+- [Experimentation for Improvement](https://www.coursera.org/learn/experimentation), my course on
+  designed experiments, on Coursera since 2014.
+- [factori.al](https://factori.al/), for web-based design, analysis and optimization of systems.
+- [openmv.net](https://openmv.net/), an open repository of process and industrial datasets, which
+  I maintain.
 
 ## Contact
 
