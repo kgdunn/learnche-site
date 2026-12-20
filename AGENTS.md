@@ -1,8 +1,10 @@
 # Agent guide for learnche-site
 
 The source of learnche.org: Kevin Dunn's profile, courses, publications and blog. This file is
-for AI coding agents and contributors; `CLAUDE.md` only imports it. `README.md` is the owner's
-own how-to: keep it in step when a workflow changes.
+for AI coding agents and contributors; `CLAUDE.md` only imports it. `README.md` is for the
+public: what the site is, how to build it and write for it. Keep it in step when a workflow changes,
+and keep the owner's to-dos and the server's details out of it: they go in an issue, or in the
+private kgdunn/hetzner-server repository.
 
 ## Layout
 
