@@ -151,6 +151,48 @@ def test_the_product_game_counts_experiments_and_reveals_the_surface(browser):
     assert not errors
 
 
+def test_a_walk_along_the_null_space_gives_the_books_recipes(browser):
+    errors = []
+    page, demo = open_demo(browser, "running-a-model-backwards-for-design", "null-walk", errors)
+    along, across = demo.locator("input").all()
+    read = lambda: [value.inner_text() for value in demo.locator(".gauges b").all()]  # noqa: E731
+    assert read() == ["5.52", "5.56", "1.40", "20.9"]  # the design, as the book prints it
+    along.fill("-1")
+    assert read() == ["4.95", "6.10", "1.33", "20.9"]
+    along.fill("1")
+    assert read() == ["6.09", "5.02", "1.46", "20.9"]  # a different recipe, the same taste
+    across.fill("1")
+    assert read()[-1] == "30.8"  # across the lines, the taste moves
+    page.close()
+    assert not errors
+
+
+def test_runs_on_the_cube_decide_what_the_design_can_fit(browser):
+    errors = []
+    page, demo = open_demo(
+        browser, "6-designs-5-factors-4-candidates-3-minutes-to-evaluate-them", "design-cube", errors
+    )
+    read = lambda: [value.inner_text() for value in demo.locator(".gauges b").all()]  # noqa: E731
+    demo.get_by_role("button", name="Factorial").click()
+    assert read() == ["8", "4 of 7", "none", "none"]  # at two levels the squared terms cannot be told apart
+    box = demo.locator("canvas").bounding_box()
+    page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)  # a run at the centre of the cube
+    assert read()[:2] == ["9", "5 of 7"]
+    demo.get_by_role("button", name="Composite").click()
+    assert read() == ["15", "7 of 7", "0.33", "41.5%"]
+    demo.get_by_role("button", name="Box-Behnken").click()
+    assert read() == ["13", "7 of 7", "0.51", "41.4%"]  # fewer runs: more variance, the same efficiency
+    assert demo.get_by_role("button", name="Box-Behnken").get_attribute("aria-pressed") == "true"
+    box = demo.locator("canvas").bounding_box()
+    page.mouse.move(box["x"] + 60, box["y"] + 60)  # a sideways drag turns the cube and changes no run
+    page.mouse.down()
+    page.mouse.move(box["x"] + 160, box["y"] + 60, steps=4)
+    page.mouse.up()
+    assert demo.locator("input").input_value() == "95" and read()[0] == "13"
+    page.close()
+    assert not errors
+
+
 def test_r_squared_figures_respond_to_the_reader(browser):
     chromium, base = browser
     page = chromium.new_page(viewport={"width": 375, "height": 800}, reduced_motion="reduce")

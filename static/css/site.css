@@ -165,6 +165,8 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
 .demo { margin: 2rem 0; padding: 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); font-family: var(--sans); }
 .demo canvas { display: block; width: 100%; aspect-ratio: 16 / 10; }
 .demo canvas.mini { aspect-ratio: auto; height: 7rem; }
+/* A cube to turn: a sideways drag belongs to the figure, an up-and-down swipe to the page. */
+.demo canvas.cube { width: min(100%, 26rem); aspect-ratio: 1; margin-inline: auto; touch-action: pan-y; cursor: grab; }
 .demo .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-top: 0.75rem; font-size: 0.92rem; }
 .demo input[type="range"] { flex: 1 1 12rem; accent-color: var(--accent); }
 .demo output { font-variant-numeric: tabular-nums; font-weight: 600; }
@@ -187,6 +189,12 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
 .demo thead th { color: var(--muted); }
 .demo tr.active { background: var(--accent-soft); font-weight: 600; }
 .demo tr.active th { font-weight: 600; }
+/* A row for each input: its name, where its value sits in its range, and the value. */
+.demo .gauges { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.35rem 0.75rem; margin-top: 0.75rem; font-size: 0.92rem; }
+.demo .gauges b { text-align: right; font-variant-numeric: tabular-nums; }
+.demo .gauges .taste { color: var(--ochre); font-size: 1.15rem; }
+.demo .track { position: relative; height: 0.4rem; margin-inline: 0.45rem; border-radius: 99px; background: var(--line); }
+.demo .track i { position: absolute; top: 50%; width: 0.9rem; height: 0.9rem; margin: -0.45rem; border-radius: 50%; background: var(--accent); }
 /* A strip for an interval: the bar is the interval, the tick is the true value. */
 .demo .interval { position: relative; height: 2.6rem; margin-top: 0.4rem; border-top: 1px solid var(--line); font-size: 0.8rem; color: var(--muted); }
 .demo .interval i { position: absolute; top: 0.35rem; height: 0.5rem; border-radius: 99px; background: var(--accent); }
