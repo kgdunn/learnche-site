@@ -115,3 +115,8 @@ Commit the `doi:` line it writes. The page's "Cite this article" box and the PDF
 
 Revert the change on `main` with a pull request: the workflow redeploys the version before. It
 never deletes `/pid/`, the course wikis or `/ulendo/`, which other repositories deploy.
+
+## License
+
+Everything here, code and text and figures, is licensed
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), as the book is: see `LICENSE`.

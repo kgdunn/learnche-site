@@ -79,6 +79,11 @@ installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
 on `main` and daily it also deploys. A new feature comes with a test in `tests/`: builder rules
 in `test_build.py`, tools in `test_tools.py`, anything that needs a browser marked `browser`.
 
+## License
+
+Everything, code included, is CC BY-SA 4.0 (`LICENSE`), as the book is. Code copied from
+another project must allow that.
+
 ## Git
 
 Work on a branch and open a pull request into `main`. Merge it once CI is green.
