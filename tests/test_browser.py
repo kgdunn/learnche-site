@@ -69,10 +69,71 @@ def test_python_blocks_print_what_they_echo(browser, path):
         status.filter(has_text=re.compile("^(Done|Stopped)")).wait_for(timeout=180_000)
         output = block.locator(".run-result").inner_text()
         assert status.inner_text() == "Done.", output
-        for echo in re.findall(r"print\(.*\)\s+#(.+)", block.locator("code").inner_text()):
+        for echo in echoes(block.locator("code").inner_text()):
             for number in re.findall(r"-?\d+(?:\.\d+)?", echo):
                 assert number in output, f"{path}: the comment {echo.strip()!r} is not what {output!r} printed"
     page.close()
+
+
+def echoes(code):
+    """The comments that repeat what a block prints: after a print(...), on its line or on the lines below it."""
+    found, printing = [], False
+    for line in code.splitlines():
+        if printing and line.strip().startswith("#"):
+            found.append(line.strip()[1:])
+        elif same_line := re.search(r"print\(.*\)\s+#(.+)", line):
+            found.append(same_line[1])
+            printing = True
+        else:
+            printing = "print(" in line
+    return found
+
+
+def test_echoes_are_read_from_the_line_of_a_print_and_the_lines_below():
+    code = "x = 1  # not this\nprint(x)  # 1\nfor v in [2, 3]:\n    print(v)\n# 2\n# 3\ny = 4\n# nor this"
+    assert echoes(code) == [" 1", " 2", " 3"]
+
+
+def test_r_squared_figures_respond_to_the_reader(browser):
+    chromium, base = browser
+    page = chromium.new_page(viewport={"width": 375, "height": 800}, reduced_motion="reduce")
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(base + "/blog/avoid-r-squared-to-judge-regression-model-performance/", wait_until="networkidle")
+    inked = "c => [...c.getContext('2d').getImageData(0, 0, c.width, c.height).data].some(Boolean)"
+    for name in ["build", "swap", "spread", "more-data"]:
+        demo = page.locator(f"[data-demo='r2-{name}.js']")
+        demo.scroll_into_view_if_needed()
+        demo.locator("canvas").wait_for()
+        assert demo.locator("canvas").evaluate(inked), f"r2-{name}.js drew nothing"
+
+    build_it = page.locator("[data-demo='r2-build.js']")
+    build_it.get_by_role("button", name="1. Data").click()
+    assert build_it.locator(".readout").inner_text().strip() == "R² = 0.691"  # known before any line is drawn
+    build_it.get_by_role("button", name="4. Errors").click()
+    assert "y = 2.88 + 0.52x" in build_it.locator(".readout").inner_text()
+    assert "Standard error = 1.21" in build_it.locator(".readout").inner_text()
+    assert build_it.locator(".split").inner_text().split() == ["Explained", "29.5", "Errors", "13.2"]
+    box = build_it.locator("canvas").bounding_box()
+    page.mouse.click(box["x"] + box["width"] * 0.9, box["y"] + box["height"] * 0.8)  # a point far from the rest
+    assert "R² = 0.691" not in build_it.locator(".readout").inner_text()
+    build_it.get_by_role("button", name="Reset").click()
+    assert "R² = 0.691" in build_it.locator(".readout").inner_text()
+
+    swap = page.locator("[data-demo='r2-swap.js']")
+    assert swap.locator("tr.active").inner_text().split() == ["Predict", "y", "from", "x", "0.518", "1.21", "0.691"]
+    swap.get_by_role("button").click()
+    assert swap.locator("tr.active").inner_text().split() == ["Predict", "x", "from", "y", "1.334", "1.94", "0.691"]
+
+    more = page.locator("[data-demo='r2-more-data.js']")
+    width = "i => i.getBoundingClientRect().width"
+    more.locator("input").fill("0")
+    few = more.locator(".interval i").evaluate(width)
+    more.locator("input").fill("100")
+    assert more.locator("output").inner_text() == "300"
+    assert more.locator(".interval i").evaluate(width) < few / 4  # 50 times the data: a far narrower interval
+    page.close()
+    assert not errors
 
 
 def test_reader_counts_draw_on_articles_and_the_statistics_page(browser):

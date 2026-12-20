@@ -17,6 +17,7 @@ static/css/site.css the one stylesheet; numbered sections, colour tokens for lig
 static/js/          motion.js (scroll reveal, demos, scroll figures), math.js (KaTeX),
                     run-python.js + python-worker.js (Pyodide), demos/ (home page figure),
                     readers.js (page-view sparklines from /_stats/site.json)
+                    plot.js (helpers for the articles' figures: scales, least squares, dragging)
 tools/              import_posts.py (Medium), make_pdfs.py (Chromium), zenodo.py (DOIs),
                     visits.py (nightly on the server: page views, with the book's counter)
 tests/              pytest; the `browser` marker drives Chromium
@@ -50,6 +51,9 @@ installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
 - `<div class="demo" data-demo="x.js">`: `x.js` sits in the article's folder and exports
   `default (element, {still}) => ({start(), stop()})`. `motion.js` imports it when it first comes
   into view and calls `start` / `stop` as it enters and leaves the screen.
+  It draws with `/static/js/plot.js`, plays by itself until the reader touches it, and shows its
+  finished state when `still` is true (reduced motion, and the PDF). Each article gets its own
+  kind of interaction: do not repeat one trick on every page.
 - `<div class="scrolly">` around images: one sticky frame at a time, chosen by scroll position;
   each image's alt text is its caption. In print the frames are laid out as a grid.
 - Static assets are linked with `asset('css/site.css')`, which appends a content hash.

@@ -90,6 +90,16 @@ It is from this equation where the common interpretation of R² comes from: that
 
 Related to the prior interpretation is that $R^2 = 1 - \text{RSS}/\text{TSS}$, coming from that fact that for a simple regression model we have $\text{TSS} = \text{RegSS} + \text{RSS}$.
 
+Build it up yourself in the next figure, one layer at a time. The points are yours to move: drag
+one, or click to add another.
+
+<div class="demo" data-demo="r2-build.js">
+<p>Interactive figure: the total variation, split into what the line explains and what stays in the errors. It needs JavaScript.</p>
+</div>
+<p class="demo-caption">Watch R² in the first layer. It is there before any line is drawn, because it
+needs only the data: section 3 returns to this. Now drag one point far from the others and see how much
+of R² a single observation carries.</p>
+
 Scroll through the next figure. The line turns about the centre point $(\overline{x}, \overline{y})$, and the
 total variation of 400 units is split into the part the line explains and the part left in the errors.
 The least-squares line is the one that explains the most.
@@ -176,6 +186,24 @@ for direction, (inputs, outputs) in {"y from x": (x, y), "x from y": (y, x)}.ite
 print(f"Correlation squared: {np.corrcoef(x, y)[0, 1] ** 2:.3f}")  # 0.691, and no model is fitted
 ```
 
+See it happen. The model that predicts $x$ from $y$ is a different line, with different errors,
+in different units. Only R² is unmoved.
+
+<div class="demo" data-demo="r2-swap.js">
+<p>Interactive figure: swapping x and y changes the fitted line and its standard error, but not R². It needs JavaScript.</p>
+</div>
+<p class="demo-caption">The ochre bars are the errors, always measured along the variable being
+predicted. The slope goes from 0.518 to 1.334 and the standard error from 1.21 to 1.94, and R² stays
+at 0.691.</p>
+
+The table in the figure shows why R² cannot notice the swap: it is the product of the two slopes.
+
+```python run
+slope_y_from_x = np.polyfit(x, y, deg=1)[0]
+slope_x_from_y = np.polyfit(y, x, deg=1)[0]
+print(f"{slope_y_from_x:.3f} x {slope_x_from_y:.3f} = {slope_y_from_x * slope_x_from_y:.3f}")  # 0.518 x 1.334 = 0.691
+```
+
 ### Able to calculate R² before even fitting the model
 
 Again, take a second look at the above formula. Does it depend on:
@@ -216,6 +244,34 @@ linmod = lm(y ~ x) # predict y from x
 summary(linmod)
 confint(linmod) # confidence interval
 ```
+
+And in Python, to run here:
+
+```python run
+from scipy import stats
+
+n = len(x)
+slope, intercept = np.polyfit(x, y, deg=1)
+standard_error = np.sqrt(np.sum((y - (intercept + slope * x)) ** 2) / (n - 2))
+t = stats.t.ppf(0.975, df=n - 2)  # for a 95% interval
+x_spread = np.sum((x - x.mean()) ** 2)
+
+half = t * standard_error / np.sqrt(x_spread)
+print(f"Slope: {slope:.3f}, from {slope - half:.3f} to {slope + half:.3f}")  # 0.518, from 0.257 to 0.779
+half = t * standard_error * np.sqrt(1 / n + x.mean() ** 2 / x_spread)
+print(f"Intercept: {intercept:.2f}, from {intercept - half:.2f} to {intercept + half:.2f}")  # 2.88, from 0.39 to 5.37
+```
+
+A confidence interval also rewards you for the right thing. Collect more data and the interval narrows.
+R² and the standard error do not improve: they only settle at their values.
+
+<div class="demo" data-demo="r2-more-data.js">
+<p>Interactive figure: with more experiments the confidence interval for the slope narrows, while R² and the standard error stay where they are. It needs JavaScript.</p>
+</div>
+<p class="demo-caption">Every point comes from the dotted line, <i>y</i> = 3 + 0.4<i>x</i>, with the same noise. The
+shaded band is the confidence interval for the line, and it closes in on the truth as experiments arrive.
+The dashed band, where a new observation is expected, keeps its width: more data teaches you about the
+line, and cannot remove the noise.</p>
 
 ### Making predictions from the model
 
@@ -262,6 +318,21 @@ linmod = lm(y ~ x) # predict y from x
 newdata = data.frame(x=c(1, 8, 15))
 predict(linmod, newdata, interval="predict")
 ```
+
+The same three prediction intervals in Python:
+
+```python run
+for new_x in [1, 8, 15]:
+    predicted = intercept + slope * new_x
+    half = t * standard_error * np.sqrt(1 + 1 / n + (new_x - x.mean()) ** 2 / x_spread)
+    print(f"x = {new_x}: {predicted:.2f}, from {predicted - half:.2f} to {predicted + half:.2f}")
+# x = 1: 3.40, from -0.14 to 6.94
+# x = 8: 7.03, from 4.15 to 9.90
+# x = 15: 10.65, from 7.39 to 13.92
+```
+
+The interval at $x = 8$, near the centre of the data, is 5.7 units wide; at $x = 1$ and $x = 15$ it is
+7.1 and 6.5 units wide.
 
 As before, the higher the value of R², the smaller the prediction interval width, proving intuitively that a higher R² is better, but you cannot derive any cut-off limit, ahead of time, of what is “a good R²”, since it depends on the data measured, and of course on what is acceptable for your purpose.
 
