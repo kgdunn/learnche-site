@@ -12,6 +12,7 @@
       url: https://factori.al/
     - title: pid, an R package for designed experiments
       url: https://cran.r-project.org/web/packages/pid/index.html
+      doi: 10.32614/CRAN.package.pid
       where: CRAN
     - title: ucomment, interactive commenting on documents written in reStructuredText
       url: https://github.com/kgdunn/ucommentapp
@@ -24,6 +25,11 @@
       url: /articles/avoid-r-squared-to-judge-regression-model-performance/
       where: Towards Data Science
       year: 2021
+    - authors: S. Wold, N. Kettaneh-Wold, J. F. MacGregor, K. G. Dunn
+      title: Batch process modeling and MSPC (multivariate statistical process control)
+      doi: 10.1016/B978-0-444-64165-6.03025-1
+      where: "Comprehensive Chemometrics, 2nd edition, S. Brown, R. Tauler, B. Walczak (eds.), 305-332, Elsevier"
+      year: 2020
     - authors: T. R. McCurdy, K. Volterman, R. Shiell, M. Zeadin, K. Dunn, J. De Melo, P. Helli
       title: Enhancing two-stage collaborative exams by incorporating immediate feedback
       url: https://ojs.lib.uwo.ca/index.php/wcsedust/article/view/3762
@@ -34,21 +40,31 @@
       doi: 10.1002/pen.24369
       where: Polymer Engineering and Science, 56, 1357-1365
       year: 2016
+    - authors: K. G. Dunn
+      title: The positive benefits from the observation that test duration is mostly uncorrelated with student grades
+      doi: 10.24908/pceea.v0i0.5806
+      where: Proceedings of the Canadian Engineering Education Association (CEEA)
+      year: 2015
+    - authors: K. G. Dunn
+      title: The challenges of launching a MOOC and reusing that material in a blended campus class
+      doi: 10.24908/pceea.v0i0.5751
+      where: Proceedings of the Canadian Engineering Education Association (CEEA)
+      year: 2015
     - authors: F. P. C. Gomes, A. Bovell, G. P. Balamurugan, M. R. Thompson, K. G. Dunn
       title: Evaluating the influence of contacting fluids on polyethylene using acoustic emissions analysis
       doi: 10.1016/j.polymertesting.2014.07.007
       where: Polymer Testing, 39, 61-69
       year: 2014
-    - authors: S. Wold, N. Kettaneh-Wold, J. F. MacGregor, K. G. Dunn
-      title: Batch process modeling and MSPC (multivariate statistical process control)
-      doi: 10.1016/B978-044452701-1.00108-3
-      where: "Comprehensive Chemometrics, S. Brown, R. Tauler, B. Walczak (eds.), 2, 163-197, Elsevier"
-      year: 2009
     - authors: J. Liu, M. H. Bharati, K. G. Dunn, J. F. MacGregor
       title: Automatic masking in multivariate image analysis using support vector machines
       doi: 10.1016/j.chemolab.2005.03.004
       where: Chemometrics and Intelligent Laboratory Systems, 79, 42-54
       year: 2005
+    - authors: K. G. Dunn, C. L. E. Swartz
+      title: On the use of controller parametrization in the optimal design of dynamically operable plants
+      doi: 10.1016/S1474-6670(17)38843-2
+      where: IFAC Proceedings Volumes, 37, 869-874
+      year: 2004
 
 - id: talks
   title: Talks on teaching and designed experiments
