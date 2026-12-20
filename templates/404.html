@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block main %}
+<header class="page-head">
+  <h1>Page not found</h1>
+  <p class="lead">There is no page at this address. It may have moved when the site was rebuilt in
+    December 2026.</p>
+</header>
+<ul class="lost">
+  <li><a href="/blog/">All articles</a>, newest first</li>
+  <li><a href="/courses/">Courses</a>, and the course wikis</li>
+  <li><a href="/pid/">The book</a>, Process Improvement using Data</li>
+  <li><a href="/publications/">Publications and talks</a></li>
+  <li><a href="/">The home page</a></li>
+</ul>
+<section class="band" aria-labelledby="latest">
+  <h2 id="latest">Latest writing</h2>
+  <div class="cards">
+    {% for post in posts %}
+    {% with i = loop.index0 % 3 %}{% include "card.html" %}{% endwith %}
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

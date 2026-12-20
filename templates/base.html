@@ -34,6 +34,9 @@
   <script type="module" src="{{ asset('js/run-python.js') }}" data-pyodide="{{ site.cdn.pyodide }}" data-plotly="{{ site.cdn.plotly }}"></script>
   {% endif %}
   <script type="module" src="{{ asset('js/motion.js') }}"></script>
+  {% if post is defined or url == '/stats/' %}
+  <script type="module" src="{{ asset('js/readers.js') }}"></script>
+  {% endif %}
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -55,6 +58,8 @@
       {% for link in site.links %}<a href="{{ link.url }}">{{ link.label }}</a> · {% endfor %}
       <a href="/feed.xml">Feed</a>
     </p>
+    <p><a href="/stats/">Statistics</a> · <a href="/privacy/">Privacy</a> ·
+      <a href="https://github.com/kgdunn/learnche-site">Source</a></p>
     <p>Text and figures are licensed
       <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> unless stated otherwise.</p>
   </footer>

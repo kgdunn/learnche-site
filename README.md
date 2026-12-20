@@ -105,11 +105,79 @@ Commit the `doi:` line it writes. The page's "Cite this article" box and the PDF
   CNAMEs, DMARC), then create the mailbox `kevin.dunn`. Then add the address to the About page.
 - [ ] **LinkedIn posts:** LinkedIn, Settings, Data privacy, Get a copy of your data: Articles and
   Posts. The zip goes into an importer still to write.
+- [ ] **Page views at `/stats/`.** `tools/visits.py` runs the book's nightly counter over the same
+  logs, for this site's pages, and writes `/_stats/site.json`. Until it runs, the counts stay
+  hidden. On the server:
+
+  ```bash
+  ssh deploy@178.104.167.195
+  sudo -v
+  ```
+
+  ```bash
+  sudo git clone https://github.com/kgdunn/learnche-site.git /opt/learnche-site
+  ```
+
+  ```bash
+  sudo nano /etc/cron.d/learnche-site-stats
+  ```
+
+  The one line, 20 minutes after the book's count:
+
+  ```
+  37 4 * * *  root  cd /opt/learnche-site && git pull -q --ff-only && python3 tools/visits.py >> /var/log/learnche-site-stats.log 2>&1
+  ```
+
+  Try it once, then check the file is served:
+
+  ```bash
+  sudo python3 /opt/learnche-site/tools/visits.py
+  curl -s https://learnche.org/_stats/site.json | head -c 300
+  ```
+
+  Record the cron file in the hetzner-server README, in the same change.
+- [ ] **Page-not-found page.** In the learnche.org site file under `/etc/caddy/` (find it with
+  `sudo grep -rl "learnche.org" /etc/caddy/`), inside the site block:
+
+  ```bash
+  sudo nano /etc/caddy/<the site file>
+  ```
+
+  ```
+  handle_errors {
+      @missing expression {err.status_code} == 404
+      handle @missing {
+          rewrite * /404.html
+          file_server
+      }
+  }
+  ```
+
+  Then validate as the caddy user and restart (never reload: the admin API is off):
+
+  ```bash
+  sudo -u caddy caddy validate --config /etc/caddy/Caddyfile
+  sudo systemctl restart caddy
+  ```
 
 ## Reminders
 
 - [ ] **Medium, "Avoid R-squared":** the R comments say `R^2 = 0.657`. That is R's adjusted
   R-squared; R-squared is 0.691. Corrected here on 20 December 2026; correct it on Medium too.
+- [ ] **Medium, "6 designs, 5 factors":** the OMARS design in kgdunn/figures was rebuilt on
+  23 June 2026, the day after the article. The numbers now match the book: main-effect power 0.96,
+  quadratic power 0.53 (was 0.46), information 10.0 (was 9.82), per-run D-efficiency 40.1% (was
+  39.3%, so OMARS now ranks first), and the largest scaled prediction variance is lowest for OMARS
+  (12.7), then the definitive screening design (13.6), against 38.8 for Box-Behnken. Swap in the
+  three new figures. In the bonus code, `center_points=6` is now `n_center_points=6`.
+- [ ] **Medium, "Same performance, different operating point":** the design table and FDS plot
+  come from an earlier version of the case study; use the table and figure in the book.
+- [ ] **Medium, "Why product development is difficult":** "an optimal solution is always in a
+  nonlinear region" holds only without constraints; it now says "unconstrained".
+- [ ] **Medium, typos fixed here:** "has be shown" and "compliment" (one extra experiment),
+  "could only measure ... only" (keeping a model current), "the test of this article" (ideal
+  tooling), "U$2,000" and "miniscule" (corporate training), "is often separate role" and
+  "depending our roles" (data scientists), and seven in "Why product development is difficult".
 
 ## If a deploy goes wrong
 

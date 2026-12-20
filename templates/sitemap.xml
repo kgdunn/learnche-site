@@ -1,9 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  {% for path in ["/", "/blog/", "/courses/", "/publications/", "/about/"] %}
-  <url><loc>{{ site.url }}{{ path }}</loc></url>
-  {% endfor %}
-  {% for post in posts %}
-  <url><loc>{{ site.url }}{{ post.url }}</loc><lastmod>{{ post.date }}</lastmod></url>
+  {# tools/visits.py counts the readers of exactly these pages #}
+  {% for page in pages %}
+  <url><loc>{{ site.url }}{{ page.url }}</loc>{% if page.get("date") %}<lastmod>{{ page.date }}</lastmod>{% endif %}</url>
   {% endfor %}
 </urlset>

@@ -15,8 +15,10 @@ data/*.yaml         courses, publications, projects
 templates/          Jinja2, StrictUndefined: an optional field is read with .get()
 static/css/site.css the one stylesheet; numbered sections, colour tokens for light and dark
 static/js/          motion.js (scroll reveal, demos, scroll figures), math.js (KaTeX),
-                    run-python.js + python-worker.js (Pyodide), demos/ (home page figure)
-tools/              import_posts.py (Medium), make_pdfs.py (Chromium), zenodo.py (DOIs)
+                    run-python.js + python-worker.js (Pyodide), demos/ (home page figure),
+                    readers.js (page-view sparklines from /_stats/site.json)
+tools/              import_posts.py (Medium), make_pdfs.py (Chromium), zenodo.py (DOIs),
+                    visits.py (nightly on the server: page views, with the book's counter)
 tests/              pytest; the `browser` marker drives Chromium
 ```
 
@@ -51,6 +53,8 @@ installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
 - `<div class="scrolly">` around images: one sticky frame at a time, chosen by scroll position;
   each image's alt text is its caption. In print the frames are laid out as a grid.
 - Static assets are linked with `asset('css/site.css')`, which appends a content hash.
+- `pages` in `build()` lists every page in reading order. The sitemap is made from it, and
+  `tools/visits.py` counts exactly the sitemap's pages: a new kind of page goes into `pages`.
 
 ## Rules
 

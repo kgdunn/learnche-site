@@ -12,7 +12,7 @@ As an example, imagine a system where the outcome is a color curve, given by 10 
 
 <figure>
 
-![](figure-01.png)
+![Colour depth over time for the incumbent compound A, the target, and five candidate compounds whose curve tails fan out. Running the model backwards goes from the goal to the settings of four dials: concentration and pH, easy to change; co-solvent and temperature, hard to change.](figures:doe/colour-hero.png)
 
 </figure>
 
@@ -33,10 +33,18 @@ In our example we’ve added all the features you commonly encounter:
 
 Everything is a trade-off. Do you want the design that pins down each effect most precisely, or the one that predicts best across the whole operating range? Sixty runs or forty-eight? There’s no free lunch: each design wins on its own scorecard.
 
+| Design | ↑ D-eff | ↓ Average prediction variance | ↑ G-eff | ↓ FDS median | ↓ FDS max |
+|---|--:|--:|--:|--:|--:|
+| I-optimal, n = 60 | 58.9 | 0.410 | 40.5 | 0.39 | 1.65 |
+| I-optimal, n = 48 | 54.5 | 0.600 | 26.9 | 0.55 | 3.10 |
+| D-optimal, n = 60 | 68.3 | 0.625 | 62.2 | 0.62 | 1.07 |
+| D-optimal, n = 48 | 63.9 | 1.49 | 30.5 | 1.47 | 2.74 |
+
 <figure>
 
-![](figure-02.jpeg)
+![Fraction-of-design-space curves for the four designs: the I-optimal design at 60 runs has the lowest scaled prediction variance over most of the region.](figures:doe/colour-fds-curves.png)
 
+<figcaption>Fraction-of-design-space curves: the fraction of the region (horizontal) whose scaled prediction variance is at or below a given level (vertical).</figcaption>
 </figure>
 
 The winner isn’t the biggest number in the table; it’s the design that matches what you’re actually trying to do. We care about predicting and comparing color across the whole range, so we take the I-optimal design, with 60 runs, knowing we’re giving a little away on the other columns. It is always a trade-off. [This chapter](https://learnche.org/pid/design-analysis-experiments/judging-and-comparing-designs) goes into how to interpret the table.

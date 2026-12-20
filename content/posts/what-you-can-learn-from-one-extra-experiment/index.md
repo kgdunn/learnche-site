@@ -17,7 +17,7 @@ original:
 
 **Summary**
 
-The COST (change one single thing) approach to experimentation has be shown, at [least 100 years ago](https://en.wikipedia.org/wiki/Design_of_experiments), to be an ineffective approach to experimentation. Yet it persists. Why? The A/B testing approach is a variant of COST, but with fewer drawbacks, though still inefficient in capturing all there is to learn. Let’s dive in by introducing common terminology to see why. If *design of experiments* is a familiar topic for you, please skip on to section 3.
+The COST (change one single thing) approach to experimentation has been shown, at [least 100 years ago](https://en.wikipedia.org/wiki/Design_of_experiments), to be an ineffective approach to experimentation. Yet it persists. Why? The A/B testing approach is a variant of COST, but with fewer drawbacks, though still inefficient in capturing all there is to learn. Let’s dive in by introducing common terminology to see why. If *design of experiments* is a familiar topic for you, please skip on to section 3.
 
 > Experiments can be applied wherever you might imagine, so the examples used below come from baking, learning a new language, the sciences, machine learning (ML), and website optimization. But don’t let these examples limit you.
 
@@ -25,7 +25,7 @@ The COST (change one single thing) approach to experimentation has be shown, at 
 
 <figure>
 
-![Illustration of the concepts which will be explained below  own work ](figure-01.png)
+![Illustration of the concepts which will be explained below  own work ](figures:doe/interaction-plot-2-factors-terminology.png)
 
 <figcaption>Illustration of the concepts which will be explained below [<a href="https://github.com/kgdunn/figures/tree/main/doe">own work</a>]</figcaption>
 </figure>
@@ -56,7 +56,7 @@ At the baseline, with B=200g butter and using F=whole-wheat (w-w) flour we repea
 
 <figure>
 
-![The first experiment, repeated twice, with an outcome of 15 minutes  own work ](figure-02.png)
+![The first experiment, repeated twice, with an outcome of 15 minutes  own work ](figures:doe/interaction-plot-2-factors-Baseline-experiment.png)
 
 <figcaption>The first experiment, repeated twice, with an outcome of 15 minutes [<a href="https://github.com/kgdunn/figures/tree/main/doe">own work</a>]</figcaption>
 </figure>
@@ -65,7 +65,7 @@ Then we experiment with 240g butter (B=+1), keeping the flour factor constant at
 
 <figure>
 
-![Adding the next two experiments. The result of changing the butter factor, B, is shown on the right  own work ](figure-03.png)
+![Adding the next two experiments. The result of changing the butter factor, B, is shown on the right  own work ](figures:doe/interaction-plot-2-factors-Baseline-with-2-expts.png)
 
 <figcaption>Adding the next two experiments. The result of changing the butter factor, B, is shown on the right [<a href="https://github.com/kgdunn/figures/tree/main/doe">own work</a>]</figcaption>
 </figure>
@@ -79,7 +79,7 @@ So, from these 3 data points we have learnt that:
 
 <figure>
 
-![The result of changing the flour factor, F, is shown on the right  own work ](figure-04.png)
+![The result of changing the flour factor, F, is shown on the right  own work ](figures:doe/interaction-plot-2-factors-Baseline-with-2-expts-F-interaction.png)
 
 <figcaption>The result of changing the flour factor, F, is shown on the right [<a href="https://github.com/kgdunn/figures/tree/main/doe">own work</a>]</figcaption>
 </figure>
@@ -90,20 +90,30 @@ Let’s **add one more experiment**: relative to the baseline point, use extra b
 
 <figure>
 
-![The results from all 4 scenarios, with a full interaction plot on the right  own work ](figure-05.png)
+![The results from all 4 scenarios, with a full interaction plot on the right  own work ](figures:doe/interaction-plot-2-factors-Baseline-with-2-expts-full-interaction.png)
 
 <figcaption>The results from all 4 scenarios, with a full interaction plot on the right [<a href="https://github.com/kgdunn/figures/tree/main/doe">own work</a>]</figcaption>
 </figure>
 
 - We thought amount of butter had no effect on baking time, but that is only true for whole-wheat, not for regular flour! With regular flour, extra butter ***increases*** the baking time by a significant amount. Said another way: “*the effect of butter, depends on the flour type*”.
 - Symmetrically to the above statement: “*the effect of changing flour type depends on the amount of butter used*”. The divergent lines in the plot reflects both these statements which are in quotation marks.
-- The above two bullet points are a statement that there is an interaction present in the system. Interactions are symmetric. Mathematically, let *x*B be the butter effect, coded as *x*B=-1 (200g) and *x*B=+1 (240g); and *x*F=-1 for whole-wheat and *x*F=+1 is for regular flour. Then we can predict the baking time, *y*, from:
+- The above two bullet points are a statement that there is an interaction present in the system. Interactions are symmetric. Mathematically, let $x_B$ be the butter effect, coded as $x_B=-1$ (200g) and $x_B=+1$ (240g); and $x_F=-1$ for whole-wheat and $x_F=+1$ is for regular flour. Then we can predict the baking time, $y$, from:
 
-<figure>
+$$y = 19 + 1.5\,x_B + 3.5\,x_F + 1\,x_B x_F$$
 
-![](figure-06.png)
+The four coefficients come from the four experiments, one equation for each. Run it to check:
 
-</figure>
+```python run
+import numpy as np
+
+x_B = np.array([-1, +1, -1, +1])  # 200g or 240g butter
+x_F = np.array([-1, -1, +1, +1])  # whole-wheat or regular flour
+y = np.array([15, 16, 20, 25])  # baking time [minutes]
+
+X = np.column_stack([np.ones(4), x_B, x_F, x_B * x_F])
+b = np.linalg.solve(X, y)
+print(", ".join(f"{coef:g}" for coef in b))  # 19, 1.5, 3.5, 1
+```
 
 - That last term is the interaction term, and since it is non-zero and significant, we know that the lines in the interaction plot are not parallel. If that last term fell away because it is zero, then the interaction plot has parallel lines and the 4th experiment didn’t add much new knowledge (other than confirming what we knew already).
 - Besides learning about the interaction, we also see where to experiment next, to even further reduce the baking time: try using less butter and definitely stick to whole-wheat flour. However, there is a limit, since we will likely start to change other outcomes in the system if we go too far. But that is precisely what designed experiments are there for. To discover these trade-offs in a systematic way.
@@ -116,7 +126,7 @@ This ***learning from data*** is extremely valuable. Interactions can enhance yo
 
 ## 4. Extending this to multiple factors
 
-The approach described above is the core of ***designed experiments*** and is referred to as a factorial design. It scales to multiple factors and handles factors at multiple levels. It is combinatorial: if every factor has 2 levels, then you need 2ⁿ experiments, for *n* factors. But there are alternative design approaches, which still maintain the desirable characteristics of factorial experiments, while requiring far fewer than 2ⁿ experiments.
+The approach described above is the core of ***designed experiments*** and is referred to as a factorial design. It scales to multiple factors and handles factors at multiple levels. It is combinatorial: if every factor has 2 levels, then you need $2^n$ experiments, for $n$ factors. But there are alternative design approaches, which still maintain the desirable characteristics of factorial experiments, while requiring far fewer than $2^n$ experiments.
 
 What is really great about these fractional factorial experiments is that there is a built-in collapsibility. If a factor turns out to be unimportant, you still recover the knowledge from the other factors. There is also a degree of redundancy, so that if something goes wrong with one of the combinations, your other experiments contain at least some information to recover most of the learning.
 
@@ -132,7 +142,7 @@ If you were to run an A/B test where you are testing font size, font type, and t
 
 <figure>
 
-![An A/B experiment: baseline vs alternative  own work ](figure-07.png)
+![An A/B experiment: baseline vs alternative  own work ](figures:doe/AB-test-jump.png)
 
 <figcaption>An A/B experiment: baseline vs alternative [<a href="https://github.com/kgdunn/figures/tree/main/doe">own work</a>]</figcaption>
 </figure>
@@ -141,7 +151,7 @@ The other 6 combinations of the cube are not checked in a classical A/B test: on
 
 Continuing with the above illustration, after an A/B test we cannot be sure which of the 3 factors had the most effect, nor if there are interactions, nor have we really learned anything about our system, other than knowing if A or B is better. We don’t get a feeling for directionality, via a contour plot, nor is it clear where the next set of experiments should be. Do we go with an even bigger font? Do we shift the text more to the right on the page? Which factor are we most sensitive to?
 
-I wonder when I read reports of failed A/B tests, which other combinations of the factors would have been successful. Was it maybe an interaction in the system that undid the gains of an individual factors?
+I wonder when I read reports of failed A/B tests, which other combinations of the factors would have been successful. Was it maybe an interaction in the system that undid the gains of the individual factors?
 
 Conversely, for successful tests, was it just luck/good intuition that the alternative scenario was better? How much else could have been learned at the other combinations?
 
@@ -162,7 +172,7 @@ Learning about the interactions and nonlinearities in your system is essential. 
 
 <figure>
 
-![Contour plot for the baking example, using coded variables on the x- and y-axes  own work ](figure-09.png)
+![Contour plot for the baking example, using coded variables on the x- and y-axes  own work ](figures:doe/contour-plots-interaction-example.png)
 
 <figcaption>Contour plot for the baking example, using coded variables on the x- and y-axes [<a href="https://github.com/kgdunn/figures/tree/main/doe">own work</a>]</figcaption>
 </figure>
@@ -175,7 +185,7 @@ You can learn more about the general approach to designed experiments in this [*
 
 - Experiments often take a long time, and each data point is valuable. Proper planning, using a structured approach is therefore essential to extract the most learning possible from a limited experimental budget.
 - Use theory about your system, or prior knowledge, to inform on which factors to include, and again, fractional factorials, or similarly structured designs, can be used to screen for variables which have an impact.
-- After a set of experiments is done, compliment your existing knowledge with the new discoveries made. Don’t just jump to the new, better performing scenario: try to understand why the changes were observed and learn from the interactions and nonlinearities present.
+- After a set of experiments is done, complement your existing knowledge with the new discoveries made. Don’t just jump to the new, better performing scenario: try to understand why the changes were observed and learn from the interactions and nonlinearities present.
 - Lastly, not all experiments lead to optimization. Often learning which factors have an effect, and by how much, is all that is needed. But make sure you use a structured approach, which allows you to build on prior work, and to go ahead later with the optimization step, if necessary.
 
 ---

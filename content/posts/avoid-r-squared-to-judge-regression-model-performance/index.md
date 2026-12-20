@@ -39,9 +39,9 @@ The coefficient, $b$ of the linear regression $y = a + bx$, shows what the avera
 
 <figure>
 
-![The slope and intercept from a regression model provide learning, or insight, into the system. The figure also shows the terminology used here. Source: own work ](figure-01.png)
+![The slope and intercept from a regression model provide learning, or insight, into the system. The figure also shows the terminology used here. ](figures:least-squares/ANOVA-graphically-article-no-annotation.png)
 
-<figcaption>The slope and intercept from a regression model provide learning, or insight, into the system. The figure also shows the terminology used here. [Source: <a href="https://github.com/kgdunn/figures/tree/master/least-squares">own work</a>]</figcaption>
+<figcaption>The slope and intercept from a regression model provide learning, or insight, into the system. The figure also shows the terminology used here. [Source: <a href="https://github.com/kgdunn/figures/tree/main/least-squares">own work</a>]</figcaption>
 </figure>
 
 For example, if you built a regression model between $x$ = temperature measured in Celsius of your system (input) and the $y$ = pH (the output) you might get a regression model of: $y = 4.5 + 0.12x$, from which you learn two things:
@@ -83,9 +83,9 @@ It is from this equation where the common interpretation of R² comes from: that
 
 <figure>
 
-![Open circles are used to calculate (build) the model; while the single closed circle shows how the model is used later on to make a prediction. RegSS, RSS and TSS are calculated from the data points represented by open circles. Source: own work .](figure-04.png)
+![Open circles are used to calculate (build) the model; while the single closed circle shows how the model is used later on to make a prediction. RegSS, RSS and TSS are calculated from the data points represented by open circles. ](figures:least-squares/ANOVA-graphically-article-with-annotation.png)
 
-<figcaption>Open circles are used to calculate (build) the model; while the single closed circle shows how the model is used later on to make a prediction. RegSS, RSS and TSS are calculated from the data points represented by open circles. [Source: <a href="https://github.com/kgdunn/figures/tree/master/least-squares">own work</a>].</figcaption>
+<figcaption>Open circles are used to calculate (build) the model; while the single closed circle shows how the model is used later on to make a prediction. RegSS, RSS and TSS are calculated from the data points represented by open circles. [Source: <a href="https://github.com/kgdunn/figures/tree/main/least-squares">own work</a>].</figcaption>
 </figure>
 
 Related to the prior interpretation is that $R^2 = 1 - \text{RSS}/\text{TSS}$, coming from that fact that for a simple regression model we have $\text{TSS} = \text{RegSS} + \text{RSS}$.
@@ -241,9 +241,9 @@ Another option, related to the standard error, is to use the **prediction interv
 
 <figure>
 
-![The prediction interval (exaggerated for illustration) is the shaded region. It is narrowest at center of the training data and becomes wider the further away you go. Source: own work ](figure-07.png)
+![The prediction interval (exaggerated for illustration) is the shaded region. It is narrowest at center of the training data and becomes wider the further away you go. ](figures:least-squares/ANOVA-graphically-article-with-annotation-and-prediction-interval.png)
 
-<figcaption>The prediction interval (exaggerated for illustration) is the shaded region. It is narrowest at center of the training data and becomes wider the further away you go. [Source: <a href="https://github.com/kgdunn/figures/tree/master/least-squares">own work</a>]</figcaption>
+<figcaption>The prediction interval (exaggerated for illustration) is the shaded region. It is narrowest at center of the training data and becomes wider the further away you go. [Source: <a href="https://github.com/kgdunn/figures/tree/main/least-squares">own work</a>]</figcaption>
 </figure>
 
 Such an interval is extremely informative; right away we get a range, in the units we care about, namely the units of the output variable, $y$. The prediction interval is the shaded region in the illustration, and is nonlinear. It is wider the further away you go from the model center point. While this interval is not always readily available from some software packages (e.g. Excel), you can use, as an approximate rule, that the shaded area covers ±2SE.

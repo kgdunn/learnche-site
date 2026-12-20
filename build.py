@@ -220,18 +220,33 @@ def build(include_drafts: bool = False) -> list[Post]:
     }
     posts, features = load_posts(include_drafts)
 
+    sources = sorted((ROOT / "content/pages").glob("*.md"))
+    extra = [(source, *split_front_matter(source.read_text())) for source in sources]
+    # Every page, in reading order: the sitemap lists them, and the statistics count them.
+    pages = [
+        {"url": "/", "title": "Home"},
+        {"url": "/blog/", "title": "Writing"},
+        *({"url": post.url, "title": post.title, "date": post.date} for post in posts),
+        {"url": "/courses/", "title": "Courses"},
+        {"url": "/publications/", "title": "Publications and talks"},
+        *({"url": f"/{source.stem}/", "title": meta["title"]} for source, meta, _ in extra),
+        {"url": "/stats/", "title": "Statistics"},
+    ]
+
     def page(template: str, path: str, url: str, **context) -> None:
         context.setdefault("features", set())
         write(path, env.get_template(template).render(url=url, **data, **context))
 
     page("home.html", "index.html", "/", posts=posts[:3], title=None, description=SITE["description"])
     page("blog.html", "blog/index.html", "/blog/", posts=posts, title="Writing", description=SITE["blog_description"])
-    for post in posts:
+    for i, post in enumerate(posts):  # newest first
         page(
             "post.html",
             f"blog/{post.slug}/index.html",
             post.url,
             post=post,
+            newer=posts[i - 1] if i else None,
+            older=posts[i + 1] if i + 1 < len(posts) else None,
             title=post.title,
             description=post.summary,
             features=features[post.slug],
@@ -244,14 +259,17 @@ def build(include_drafts: bool = False) -> list[Post]:
         title="Publications and talks",
         description=SITE["publications_description"],
     )
-    for source in sorted((ROOT / "content/pages").glob("*.md")):
-        meta, text = split_front_matter(source.read_text())
+    for source, meta, text in extra:
         html, needs = render_markdown(text, OUT / source.stem)
         page("page.html", f"{source.stem}/index.html", f"/{source.stem}/", body=html, features=needs, **meta)
+    stats = {"title": "Statistics", "description": SITE["stats_description"]}
+    page("stats.html", "stats/index.html", "/stats/", pages=pages, **stats)
+    lost = {"title": "Page not found", "description": "This page does not exist."}
+    page("404.html", "404.html", "/404.html", posts=posts[:3], **lost)
     for old, new in SITE["redirects"].items():  # pages of the old site, so old links keep working
         page("redirect.html", old, new, title="Moved", description="This page has moved.", target=new)
     page("feed.xml", "feed.xml", "/feed.xml", posts=posts[:20])
-    page("sitemap.xml", "sitemap.xml", "/sitemap.xml", posts=posts)
+    page("sitemap.xml", "sitemap.xml", "/sitemap.xml", pages=pages)
     return posts
 
 
