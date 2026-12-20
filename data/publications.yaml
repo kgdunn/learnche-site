@@ -1,4 +1,4 @@
-# Newest first within each section. A paper with a `doi` links to it; `url` is for one without.
+# Newest first within each section. The title links to `url`, or else to the `doi`; a DOI is also shown after the entry.
 - id: books
   title: Book and software
   items:
