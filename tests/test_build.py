@@ -1,11 +1,13 @@
 """The builder: Markdown rendering, the built site, its links and feeds, and the house style."""
 
 import re
+import subprocess
 import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from pathlib import Path
 
 import pytest
+import yaml
 
 import build
 
@@ -149,6 +151,15 @@ def test_the_two_copies_of_the_dark_colours_agree():
     tokens = [dict(re.findall(r"(--[\w-]+):\s*([^;]+);", block)) for block in blocks]
     assert len(tokens) == 2
     assert tokens[0] == tokens[1]
+
+
+def test_every_shell_step_of_the_workflow_parses():
+    """A quote that bash cannot close fails only on main, at deploy time: catch it here."""
+    workflow = yaml.safe_load((ROOT / ".github/workflows/site.yml").read_text())
+    for step in workflow["jobs"]["site"]["steps"]:
+        if "run" in step:
+            check = subprocess.run(["bash", "-n"], input=step["run"], text=True, capture_output=True, check=False)
+            assert check.returncode == 0, f"{step.get('name')}: {check.stderr}"
 
 
 def test_no_sandbox_doi_reaches_the_site():

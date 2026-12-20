@@ -75,7 +75,7 @@ jobs:
           SSH_KNOWN_HOSTS: ${{ secrets.LEARNCHE_KNOWN_HOSTS }}
           DEPLOY_HOST: ${{ secrets.LEARNCHE_DEPLOY_HOST }}
         run: |
-          : "${DEPLOY_HOST:?set the repository secret LEARNCHE_DEPLOY_HOST to the server's address}"
+          : "${DEPLOY_HOST:?set the repository secret LEARNCHE_DEPLOY_HOST}"
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
           printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
