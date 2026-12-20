@@ -2,6 +2,7 @@
 
 import re
 import xml.etree.ElementTree as ET
+from html.parser import HTMLParser
 from pathlib import Path
 
 import pytest
@@ -79,6 +80,40 @@ def test_internal_links_resolve(site):
             if not path.exists() and not target.endswith(".pdf"):  # PDFs are printed after the build
                 missing.append(f"{page.relative_to(build.OUT)}: {target}")
     assert not missing, "\n".join(missing)
+
+
+class LinkInLink(HTMLParser):
+    """Finds an <a> inside another <a>: browsers close the outer link early, which breaks the page."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.depth, self.nested = 0, 0
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "a":
+            self.nested += self.depth > 0
+            self.depth += 1
+
+    def handle_endtag(self, tag):
+        if tag == "a":
+            self.depth -= 1
+
+
+def test_no_link_sits_inside_another_link(site):
+    nested = []
+    for page in build.OUT.rglob("*.html"):
+        parser = LinkInLink()
+        parser.feed(page.read_text())
+        if parser.nested:
+            nested.append(str(page.relative_to(build.OUT)))
+    assert not nested
+
+
+def test_links_to_other_sites_open_in_a_new_tab(site):
+    tags = [tag for page in build.OUT.rglob("*.html") for tag in re.findall(r"<a [^>]*>", page.read_text())]
+    other = [tag for tag in tags if re.search(r'href="https?://(?!(www\.)?learnche\.org[/"])', tag)]
+    assert other and all('target="_blank" rel="noopener"' in tag for tag in other)
+    assert not [tag for tag in tags if tag not in other and "target=" in tag]  # this site's own links stay in the tab
 
 
 def test_old_pages_redirect(site):

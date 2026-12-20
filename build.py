@@ -208,7 +208,13 @@ def templates() -> Environment:
     return env
 
 
+# A link to another site, without a target of its own: it gets one, to open in a new tab.
+OTHER_SITE = re.compile(r'<a (?![^>]*\btarget=)([^>]*?\bhref="https?://(?!(?:www\.)?learnche\.org[/"])[^"]*")')
+
+
 def write(path: str, html: str) -> None:
+    if path.endswith(".html"):
+        html = OTHER_SITE.sub(r'<a \1 target="_blank" rel="noopener"', html)
     target = OUT / path
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(html)

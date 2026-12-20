@@ -64,6 +64,8 @@ installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
 
 - Plain HTML, CSS and JavaScript: no framework, no bundler, no npm. Python for the build.
 - Every page works on a 375 px phone: the browser tests fail on horizontal overflow.
+- A link to another site opens in a new tab: `build.write` adds `target` and `rel`. A link never
+  sits inside another link: a card that holds links of its own lets its title's link cover it.
 - Motion respects `prefers-reduced-motion`, and without JavaScript nothing stays hidden (the
   head script removes the `js` class if `motion.js` has not started within 2.5 s).
 - Articles keep the author's wording. Changes to an imported article are limited to notation,
