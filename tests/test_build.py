@@ -171,10 +171,10 @@ def test_every_shell_step_of_the_workflow_parses():
             assert check.returncode == 0, f"{step.get('name')}: {check.stderr}"
 
 
-def test_a_paper_with_a_doi_links_to_it(site):
-    papers = next(s for s in yaml.safe_load((ROOT / "data/publications.yaml").read_text()) if s["id"] == "papers")
+def test_a_publication_with_a_doi_links_to_it(site):
+    sections = yaml.safe_load((ROOT / "data/publications.yaml").read_text())
     page = (build.OUT / "publications/index.html").read_text()
-    for item in papers["items"]:
+    for item in (item for section in sections for item in section["items"]):
         if doi := item.get("doi"):
             assert re.fullmatch(r"10\.\d{4,9}/\S+", doi), doi
             doi = re.escape(doi)
