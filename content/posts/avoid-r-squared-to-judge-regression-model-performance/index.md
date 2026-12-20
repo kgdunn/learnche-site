@@ -148,12 +148,11 @@ The numerator is symmetrical. If you switch the roles of $x$ and $y$ you get the
 ```r
 x = c(10, 8, 13, 9, 11, 14, 6, 4, 12, 7, 5)
 y = c( 8, 7,  8, 9,  8, 10, 7, 4, 11, 5, 6)
-summary(lm(y ~ x))  # R^2 = 0.657
-summary(lm(x ~ y))  # R^2 = 0.657
+summary(lm(y ~ x))  # R^2 = 0.691 (adjusted R^2 = 0.657)
+summary(lm(x ~ y))  # R^2 = 0.691 (adjusted R^2 = 0.657)
 ```
 
-The same check in Python, which you can run here in your browser. The 0.657 that R reports is its
-adjusted R²; the plain R² is 0.691. Both are the same in either direction:
+The same check in Python, which you can run here in your browser:
 
 ```python run
 import numpy as np
