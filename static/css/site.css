@@ -7,7 +7,7 @@
    test keeps the two copies equal. :where() keeps them as weak as :root, so print can override. */
 :root {
   --bg: #fbfaf7; --fg: #1d2327; --muted: #5d6871; --line: #e4dfd5; --card: #fff;
-  --accent: #0e6e68; --accent-soft: #dff1ef; --ochre: #a96a10; --code-bg: #f3f1ec;
+  --accent: #0e6e68; --accent-soft: #dff1ef; --ochre: #a96a10; --ochre-quiet: #966a28; --code-bg: #f3f1ec;
   --tok-key: #8a3ffc; --tok-str: #1f7a1f; --tok-num: #b35900; --tok-com: #7a8691; --tok-fn: #0b5cad;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
@@ -17,13 +17,13 @@
 @media (prefers-color-scheme: dark) {
   :root:where(:not([data-theme="light"])) {
     --bg: #101418; --fg: #e5e9ec; --muted: #9aa6b0; --line: #29313a; --card: #161c22;
-    --accent: #4fd1c5; --accent-soft: #123b39; --ochre: #f0b45a; --code-bg: #1a2129;
+    --accent: #4fd1c5; --accent-soft: #123b39; --ochre: #f0b45a; --ochre-quiet: #ae9d7e; --code-bg: #1a2129;
     --tok-key: #c4a5ff; --tok-str: #8fd88f; --tok-num: #ffb86b; --tok-com: #7f8b96; --tok-fn: #7cc4ff;
   }
 }
 :root:where([data-theme="dark"]) {
   --bg: #101418; --fg: #e5e9ec; --muted: #9aa6b0; --line: #29313a; --card: #161c22;
-  --accent: #4fd1c5; --accent-soft: #123b39; --ochre: #f0b45a; --code-bg: #1a2129;
+  --accent: #4fd1c5; --accent-soft: #123b39; --ochre: #f0b45a; --ochre-quiet: #ae9d7e; --code-bg: #1a2129;
   --tok-key: #c4a5ff; --tok-str: #8fd88f; --tok-num: #ffb86b; --tok-com: #7f8b96; --tok-fn: #7cc4ff;
 }
 :root:where([data-theme="light"]) { color-scheme: light; }
@@ -166,9 +166,10 @@ main { padding-inline: clamp(1rem, 4vw, 2.5rem); }
 .refs li { margin-bottom: 0.8rem; }
 .refs .authors, .refs .where, .refs .note { color: var(--muted); }
 .refs .note { display: block; font-size: 0.9rem; }
-/* A DOI is a second, quieter link: the warm ochre against the teal titles, toned down towards the
-   muted grey (4.6:1 on the light background). It has no spaces to break at. */
-.refs .doi { color: var(--ochre); color: color-mix(in srgb, var(--ochre) 75%, var(--muted)); font-size: 0.9rem; overflow-wrap: anywhere; }
+/* A DOI is a second, quieter link: ochre-quiet is the warm ochre toned down to about the muted
+   text's contrast (4.6:1 light, 7.0:1 dark), so it never outshines the teal titles. It has no
+   spaces to break at. */
+.refs .doi { color: var(--ochre-quiet); font-size: 0.9rem; overflow-wrap: anywhere; }
 
 /* 7. Code (coloured by Pygments at build time) and math (set by KaTeX in the browser). */
 pre { background: var(--code-bg); border-radius: 10px; padding: 1rem 1.2rem; overflow-x: auto; font-size: 0.86rem; line-height: 1.5; }
