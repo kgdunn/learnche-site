@@ -84,7 +84,8 @@ installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
 - No em-dashes (U+2014) anywhere; a test checks content and data. Dates are written day first:
   20 December 2026. Say "Python code", never "the Python".
 - Never name a competing product in commits, pull requests or issues.
-- Never commit secrets, `uv.lock`, `_site/` or `sources/`. A sandbox DOI (`10.5072/...`) never
+- Never commit secrets, `uv.lock`, `_site/` or `sources/`, nor the server's address: the workflow
+  reads it from the `LEARNCHE_DEPLOY_HOST` secret. A sandbox DOI (`10.5072/...`) never
   reaches the site; a test checks.
 - Deploy: the server's site root also holds `/pid/`, the course wikis and `/ulendo/`, deployed
   from other repositories. The workflow adds files at the root and deletes only inside folders
