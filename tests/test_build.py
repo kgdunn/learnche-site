@@ -123,13 +123,11 @@ def test_old_pages_redirect(site):
         assert f'url={new}"' in (build.OUT / old).read_text()
 
 
-def test_articles_live_under_articles_and_old_blog_addresses_forward(site):
-    """The site never says "blog": the old /blog/ addresses only forward to /articles/."""
+def test_articles_live_under_articles_and_the_site_never_says_blog(site):
     for post in site:
         assert post.url == f"/articles/{post.slug}/"
-        assert f'url={post.url}"' in (build.OUT / f"blog/{post.slug}/index.html").read_text()
-    pages = [path for path in build.OUT.rglob("*.html") if "blog" not in path.relative_to(build.OUT).parts]
-    assert not [path for path in pages if 'href="/blog/' in path.read_text()]
+    assert not (build.OUT / "blog").exists()
+    assert not [path for path in build.OUT.rglob("*.html") if "/blog/" in path.read_text()]
     own_words = [*ROOT.glob("templates/*"), *ROOT.glob("data/*.yaml"), *ROOT.glob("content/pages/*.md")]
     assert not [path.name for path in own_words if "blog" in path.read_text().lower()]
 

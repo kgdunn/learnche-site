@@ -283,11 +283,7 @@ def build(include_drafts: bool = False) -> list[Post]:
     page("stats.html", "stats/index.html", "/stats/", pages=pages, **stats)
     lost = {"title": "Page not found", "description": "This page does not exist."}
     page("404.html", "404.html", "/404.html", posts=posts[:3], **lost)
-    # The articles were at /blog/ for their first day. Those addresses forward, and building the
-    # folder lets the deploy clear out the copies the server still holds there.
-    moved = SITE["redirects"] | {"blog/index.html": "/articles/"}
-    moved |= {f"blog/{post.slug}/index.html": post.url for post in posts}
-    for old, new in moved.items():  # pages of the old site, so old links keep working
+    for old, new in SITE["redirects"].items():  # pages of the old site, so old links keep working
         page("redirect.html", old, new, title="Moved", description="This page has moved.", target=new)
     page("feed.xml", "feed.xml", "/feed.xml", posts=posts[:20])
     page("sitemap.xml", "sitemap.xml", "/sitemap.xml", pages=pages)
