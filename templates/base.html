@@ -8,6 +8,12 @@
     const root = document.documentElement;
     root.classList.add("js");
     setTimeout(() => root.classList.contains("motion") || root.classList.remove("js"), 2500);
+    {# The reader's light or dark choice, set before the first paint so the page never flashes.
+       "mode" is the key the book at /pid/ keeps it under, so one choice holds on both. #}
+    let mode = "auto";
+    try { mode = localStorage.getItem("mode") || mode; } catch {}
+    root.dataset.mode = ["light", "dark"].includes(mode) ? mode : "auto";
+    if (root.dataset.mode !== "auto") root.dataset.theme = mode;
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% if title %}{{ title }} | {% endif %}{{ site.title }}</title>
@@ -15,8 +21,8 @@
   <link rel="canonical" href="{{ site.url }}{{ url }}">
   <link rel="alternate" type="application/atom+xml" title="{{ site.title }}: writing" href="/feed.xml">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#0e6e68" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#101418" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#0e6e68" media="(prefers-color-scheme: light)" data-scheme="light">
+  <meta name="theme-color" content="#101418" media="(prefers-color-scheme: dark)" data-scheme="dark">
   {# Open Graph: the card LinkedIn, Mastodon and others show when a page is shared #}
   <meta property="og:site_name" content="{{ site.title }}">
   <meta property="og:title" content="{{ title or site.title }}">
@@ -34,6 +40,7 @@
   <script type="module" src="{{ asset('js/run-python.js') }}" data-pyodide="{{ site.cdn.pyodide }}" data-plotly="{{ site.cdn.plotly }}"></script>
   {% endif %}
   <script type="module" src="{{ asset('js/motion.js') }}"></script>
+  <script type="module" src="{{ asset('js/mode.js') }}"></script>
   {% if post is defined or url == '/stats/' %}
   <script type="module" src="{{ asset('js/readers.js') }}"></script>
   {% endif %}
@@ -47,6 +54,12 @@
         {% for item in site.nav %}
         <li><a href="{{ item.url }}"{% if url.startswith(item.url) %} aria-current="page"{% endif %}>{{ item.label }}</a></li>
         {% endfor %}
+        {# Hidden until mode.js runs: without JavaScript the page follows the system. #}
+        <li><button type="button" class="mode-switch" title="Light or dark" aria-label="Colour mode: the system's" hidden>
+          <svg data-for="auto" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17z" fill="currentColor"/></svg>
+          <svg data-for="light" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g></svg>
+          <svg data-for="dark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7z" fill="currentColor"/></svg>
+        </button></li>
       </ul>
     </nav>
   </header>

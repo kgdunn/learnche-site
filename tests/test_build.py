@@ -142,6 +142,15 @@ def test_the_build_never_makes_a_folder_another_repository_owns(site):
     assert not built & SERVER_FOLDERS
 
 
+def test_the_two_copies_of_the_dark_colours_agree():
+    """Dark is written for the system's choice and for the switch's: the two must not drift apart."""
+    css = (ROOT / "static/css/site.css").read_text()
+    blocks = re.findall(r'data-theme="(?:light|dark)"\]\)+ \{([^}]*--bg[^}]*)\}', css)
+    tokens = [dict(re.findall(r"(--[\w-]+):\s*([^;]+);", block)) for block in blocks]
+    assert len(tokens) == 2
+    assert tokens[0] == tokens[1]
+
+
 def test_no_sandbox_doi_reaches_the_site():
     for source in ROOT.glob("content/posts/*/index.md"):
         meta, _ = build.split_front_matter(source.read_text())

@@ -2,7 +2,9 @@
    1 tokens  2 base  3 header and footer  4 home  5 cards  6 articles  7 code and math
    8 interactive parts  9 motion  10 print and PDF  11 finding your way: article links, statistics, 404 */
 
-/* 1. Tokens: every colour is here, once for light and once for dark. */
+/* 1. Tokens: every colour is here, once for light and once for dark. Dark follows the system unless
+   the reader chose with the switch (data-theme); the dark tokens are written twice for that, and a
+   test keeps the two copies equal. :where() keeps them as weak as :root, so print can override. */
 :root {
   --bg: #fbfaf7; --fg: #1d2327; --muted: #5d6871; --line: #e4dfd5; --card: #fff;
   --accent: #0e6e68; --accent-soft: #dff1ef; --ochre: #a96a10; --code-bg: #f3f1ec;
@@ -14,12 +16,19 @@
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:where(:not([data-theme="light"])) {
     --bg: #101418; --fg: #e5e9ec; --muted: #9aa6b0; --line: #29313a; --card: #161c22;
     --accent: #4fd1c5; --accent-soft: #123b39; --ochre: #f0b45a; --code-bg: #1a2129;
     --tok-key: #c4a5ff; --tok-str: #8fd88f; --tok-num: #ffb86b; --tok-com: #7f8b96; --tok-fn: #7cc4ff;
   }
 }
+:root:where([data-theme="dark"]) {
+  --bg: #101418; --fg: #e5e9ec; --muted: #9aa6b0; --line: #29313a; --card: #161c22;
+  --accent: #4fd1c5; --accent-soft: #123b39; --ochre: #f0b45a; --code-bg: #1a2129;
+  --tok-key: #c4a5ff; --tok-str: #8fd88f; --tok-num: #ffb86b; --tok-com: #7f8b96; --tok-fn: #7cc4ff;
+}
+:root:where([data-theme="light"]) { color-scheme: light; }
+:root:where([data-theme="dark"]) { color-scheme: dark; }
 
 /* 2. Base. Type scales with the window, between 16 and 19 px. */
 *, *::before, *::after { box-sizing: border-box; }
@@ -48,12 +57,23 @@ main { padding-inline: clamp(1rem, 4vw, 2.5rem); }
 .brand { font-weight: 700; font-size: 1.15rem; color: var(--fg); text-decoration: none; }
 .brand span { display: block; font-weight: 400; font-size: 0.8rem; color: var(--muted); }
 /* The menu wraps rather than scrolls: on a phone every item stays in sight. */
-.site-header ul { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
+.site-header ul { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
 .site-header nav a {
   display: block; padding: 0.4rem clamp(0.45rem, 1.5vw, 0.75rem); border-radius: 999px; color: var(--fg);
   text-decoration: none; white-space: nowrap;
 }
 .site-header nav a:hover, .site-header nav a[aria-current] { background: var(--accent-soft); color: var(--accent); }
+/* The light/dark switch, as on factori.al: one icon for the mode in force. */
+.mode-switch {
+  display: block; padding: 0.4rem 0.5rem; border: 0; border-radius: 999px; background: none;
+  color: var(--muted); line-height: 0; cursor: pointer;
+}
+.mode-switch[hidden] { display: none; }
+.mode-switch:hover, .mode-switch:focus-visible { background: var(--accent-soft); color: var(--accent); }
+.mode-switch svg { display: none; width: 1.25rem; height: 1.25rem; }
+:root[data-mode="auto"] .mode-switch [data-for="auto"], :root:not([data-mode]) .mode-switch [data-for="auto"],
+:root[data-mode="light"] .mode-switch [data-for="light"],
+:root[data-mode="dark"] .mode-switch [data-for="dark"] { display: block; }
 .site-footer {
   margin-top: 5rem; padding: 2rem clamp(1rem, 4vw, 2.5rem); border-top: 1px solid var(--line);
   color: var(--muted); font-size: 0.9rem;
@@ -249,6 +269,7 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
 @media print {
   @page { size: A4; margin: 16mm 15mm 18mm; }
   :root {
+    color-scheme: light;
     --bg: #fff; --fg: #111; --muted: #4d5862; --line: #ddd; --card: #fff;
     --accent: #0e6e68; --accent-soft: #e6f3f1; --ochre: #a96a10; --code-bg: #f5f3ee;
     --tok-key: #8a3ffc; --tok-str: #1f7a1f; --tok-num: #b35900; --tok-com: #6b7680; --tok-fn: #0b5cad;

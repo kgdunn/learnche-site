@@ -5,7 +5,7 @@ import os
 import re
 
 import pytest
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 import build
 from tools.make_pdfs import serve
@@ -104,6 +104,49 @@ def open_demo(browser, slug, name, errors):
     demo.scroll_into_view_if_needed()
     demo.locator("canvas").first.wait_for()
     return page, demo
+
+
+LIGHT, DARK, PAPER = "rgb(251, 250, 247)", "rgb(16, 20, 24)", "rgb(255, 255, 255)"
+
+
+def test_the_light_dark_switch_cycles_is_kept_and_is_shared_with_the_book(browser):
+    chromium, base = browser
+    page = chromium.new_page(color_scheme="light")
+    page.goto(base + "/", wait_until="networkidle")
+    switch, body = page.locator(".mode-switch"), page.locator("body")
+    stored = lambda: page.evaluate("[localStorage.mode, localStorage.theme]")  # noqa: E731 the book's keys
+    expect(switch).to_have_attribute("aria-label", "Colour mode: the system's")
+    expect(body).to_have_css("background-color", LIGHT)
+    switch.click()  # on a light system, the first click goes dark
+    expect(body).to_have_css("background-color", DARK)
+    assert stored() == ["dark", "dark"]
+    page.reload()
+    expect(body).to_have_css("background-color", DARK)
+    expect(switch).to_have_attribute("aria-label", "Colour mode: dark")
+    page.emulate_media(media="print")  # the PDF stays on white paper
+    expect(body).to_have_css("background-color", PAPER)
+    page.emulate_media(media="screen")
+    switch.click()
+    expect(body).to_have_css("background-color", LIGHT)
+    switch.click()
+    assert stored() == ["auto", "light"]
+    page.close()
+
+    page = chromium.new_page(color_scheme="dark")
+    page.goto(base + "/blog/", wait_until="networkidle")
+    page.locator(".mode-switch").click()  # on a dark system, the first click goes light
+    expect(page.locator("body")).to_have_css("background-color", LIGHT)
+    page.close()
+
+
+def test_a_figure_redraws_in_the_colours_the_reader_picks(browser):
+    errors = []
+    page, demo = open_demo(browser, "running-a-model-backwards-for-design", "null-walk", errors)
+    before = demo.locator("canvas").first.evaluate("canvas => canvas.toDataURL()")
+    page.locator(".mode-switch").click()
+    page.wait_for_function("before => document.querySelector('.demo canvas').toDataURL() !== before", arg=before)
+    page.close()
+    assert not errors
 
 
 def test_the_fourth_experiment_is_predicted_and_then_baked(browser):
