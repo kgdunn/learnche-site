@@ -4,3 +4,5 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 sources/
+# Lock files are refreshed by hand, never pushed.
+uv.lock

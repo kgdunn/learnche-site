@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block main %}
+<section class="hero">
+  <canvas class="hero-cloud" data-demo="{{ asset('js/demos/pca-cloud.js') }}" aria-hidden="true"></canvas>
+  <div class="hero-text">
+    <p class="eyebrow">Chemical engineer · data analysis · teaching</p>
+    <h1>Kevin Dunn</h1>
+    <p class="lead">I work out how to improve processes and products from their data: designed experiments,
+      regression and latent variable models, and the software that makes them easy to use. I write about it
+      here, and the courses I taught at McMaster University are free to use.</p>
+    <p class="actions">
+      <a class="button" href="/blog/">Read the articles</a>
+      <a class="button ghost" href="/about/">About me</a>
+    </p>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="latest">
+  <h2 id="latest" data-reveal>Latest writing</h2>
+  <div class="cards">
+    {% for post in posts %}
+    {% with i = loop.index0 % 3 %}{% include "card.html" %}{% endwith %}
+    {% endfor %}
+  </div>
+  <p data-reveal><a class="more" href="/blog/">All articles →</a></p>
+</section>
+
+<section class="band" aria-labelledby="built">
+  <h2 id="built" data-reveal>Things I have built</h2>
+  <div class="cards four">
+    {% for project in projects %}
+    <a class="card project" href="{{ project.url }}" data-reveal style="--i: {{ loop.index0 }}">
+      <h3>{{ project.title }}</h3>
+      <p>{{ project.blurb }}</p>
+      <span class="where">{{ project.url | replace("https://", "") | trim("/") }}</span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="band" aria-labelledby="teach">
+  <h2 id="teach" data-reveal>Courses</h2>
+  <ul class="course-strip">
+    {% for course in courses.courses %}
+    <li data-reveal style="--i: {{ loop.index0 % 5 }}">
+      <a href="{{ course.url }}"><img src="{{ course.logo }}" alt="" width="56" height="56" loading="lazy">
+        <span><strong>{{ course.code }}</strong> {{ course.title }}</span></a>
+    </li>
+    {% endfor %}
+  </ul>
+  <p data-reveal><a class="more" href="/courses/">Course details →</a> ·
+    <a class="more" href="/publications/">Publications and talks →</a></p>
+</section>
+{% endblock %}

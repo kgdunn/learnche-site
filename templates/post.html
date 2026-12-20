@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block social %}
+  <meta property="og:type" content="article">
+  <meta property="article:published_time" content="{{ post.date | rfc3339 }}">
+  {% if post.image %}
+  <meta property="og:image" content="{% if not post.image.startswith('http') %}{{ site.url }}{{ post.url }}{% endif %}{{ post.image }}">
+  <meta name="twitter:card" content="summary_large_image">
+  {% endif %}
+  {# Google Scholar reads these to index the article and its PDF #}
+  <meta name="citation_title" content="{{ post.title }}">
+  <meta name="citation_author" content="{{ site.author }}">
+  <meta name="citation_publication_date" content="{{ post.date.strftime('%Y/%m/%d') }}">
+  <meta name="citation_pdf_url" content="{{ site.url }}{{ post.url }}{{ post.slug }}.pdf">
+  {% if post.doi %}<meta name="citation_doi" content="{{ post.doi }}">{% endif %}
+{% endblock %}
+{% block main %}
+<article class="post">
+  <header class="post-head">
+    {% if post.draft %}<p class="draft-flag">Draft: not on the published site yet</p>{% endif %}
+    <h1>{{ post.title }}</h1>
+    <p class="meta">
+      <time datetime="{{ post.date }}">{{ post.date | date }}</time> · {{ post.minutes }} min read
+      {% if post.original %}· First published on <a href="{{ post.original.url }}">{{ post.original.site }}</a>{% endif %}
+      · <a href="{{ post.slug }}.pdf" download>Download PDF</a>
+    </p>
+    {# Only in the PDF and on paper: where the article lives #}
+    <p class="print-only">{{ site.author }} · {{ site.url }}{{ post.url }}{% if post.doi %} · doi:{{ post.doi }}{% endif %}
+      · CC BY-SA 4.0</p>
+  </header>
+  <div class="prose">
+    {{ post.html | safe }}
+  </div>
+  <footer class="post-foot">
+    <aside class="cite">
+      <h2>Cite this article</h2>
+      <p>{{ site.cite_as }} ({{ post.date.year }}). {{ post.title }}. <i>learnche.org</i>.
+        {% set link = "https://doi.org/" ~ post.doi if post.doi else site.url ~ post.url %}<a href="{{ link }}">{{ link }}</a></p>
+    </aside>
+    {% if post.tags %}<p class="tags">{% for tag in post.tags %}<span>{{ tag }}</span>{% endfor %}</p>{% endif %}
+    <p><a href="/blog/">← All articles</a></p>
+  </footer>
+</article>
+{% endblock %}

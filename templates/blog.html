@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block main %}
+<header class="page-head">
+  <h1>Writing</h1>
+  <p class="lead">{{ site.blog_description }} New articles also arrive by <a href="/feed.xml">feed</a>.</p>
+</header>
+{% for year, group in posts | groupby("date.year") | reverse %}
+<section class="band" aria-labelledby="y{{ year }}">
+  <h2 id="y{{ year }}" class="year" data-reveal>{{ year }}</h2>
+  <div class="cards">
+    {% for post in group | sort(attribute="date", reverse=True) %}
+    {% with i = loop.index0 % 3 %}{% include "card.html" %}{% endwith %}
+    {% endfor %}
+  </div>
+</section>
+{% endfor %}
+{% endblock %}

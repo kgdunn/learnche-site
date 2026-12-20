@@ -1,0 +1,18 @@
+- title: Process Improvement using Data
+  url: https://learnche.org/pid/
+  blurb: >-
+    A free textbook on visualization, univariate statistics, regression, designed experiments,
+    process monitoring and latent variable methods. Its examples run in the browser.
+- title: factori.al
+  url: https://factori.al/
+  blurb: >-
+    Designed experiments in the browser, with nothing to install: create a design, enter the results,
+    and analyse them.
+- title: process-improve
+  url: https://github.com/kgdunn/process-improve
+  blurb: >-
+    A Python package for process improvement: PCA, PLS and multiblock models, designed experiments,
+    control charts and batch data analysis.
+- title: openmv.net
+  url: https://openmv.net/
+  blurb: Free data sets for teaching and for illustrating statistical issues, many from real processes.

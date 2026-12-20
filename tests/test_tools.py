@@ -1,0 +1,108 @@
+"""The tools: the Medium import, the Zenodo record, and the PDF of an article."""
+
+import datetime as dt
+
+import pytest
+
+import build
+from tools import import_posts, make_pdfs, zenodo
+
+FEED = """<rss xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><item>
+<title>Avoid R-squared</title>
+<link>https://medium.com/data-science/avoid-r-squared-5c2bc53c8e2e?source=rss</link>
+<pubDate>Mon, 05 Apr 2021 10:00:00 GMT</pubDate>
+<category>regression-models</category>
+<content:encoded><![CDATA[
+<h3>Avoid R-squared</h3><h4>Notes from Industry</h4><h4>R-squared is misleading</h4>
+<p>R² is a ratio \u2014 not a metric.\u00a0Really.</p>
+<figure><img src="https://cdn-images-1.medium.com/max/800/1*a.png"><figcaption>A fit [own work]</figcaption></figure>
+<h3>Why</h3><p>Because.</p>
+<p><a href="https://x">Avoid R-squared</a> was originally published in Towards Data Science.</p>
+<img src="https://medium.com/_/stat?event=post" width="1" height="1">
+]]></content:encoded></item></channel></rss>"""
+
+
+@pytest.fixture
+def imported(tmp_path, monkeypatch):
+    """Import FEED into a temporary posts folder, with image downloads replaced by a stub."""
+    downloads = []
+    monkeypatch.setattr(import_posts, "POSTS", tmp_path)
+    monkeypatch.setattr(import_posts, "fetch", lambda url: downloads.append(url) or b"png")
+    feed = tmp_path / "feed.xml"
+    feed.write_text(FEED)
+    import_posts.import_medium(str(feed), force=False)
+    return tmp_path / "avoid-r-squared", downloads
+
+
+def test_medium_article_becomes_markdown_with_front_matter(imported):
+    folder, downloads = imported
+    meta, text = build.split_front_matter((folder / "index.md").read_text())
+    assert meta == {
+        "title": "Avoid R-squared",
+        "date": dt.date(2021, 4, 5),
+        "summary": "R-squared is misleading",  # the last opening h4; the column label is dropped
+        "tags": ["regression models"],
+        "original": {"site": "Medium", "url": "https://medium.com/data-science/avoid-r-squared-5c2bc53c8e2e"},
+    }
+    assert "R² is a ratio - not a metric. Really." in text  # no em-dash, no non-breaking space
+    assert "## Why" in text and "Avoid R-squared</h" not in text
+    assert "originally published" not in text and "_/stat" not in text
+    assert "![A fit own work](figure-01.png)" in text and "<figcaption>A fit [own work]</figcaption>" in text
+    assert (folder / "figure-01.png").read_bytes() == b"png"
+    assert downloads == ["https://miro.medium.com/v2/resize:fit:800/1*a.png"]
+
+
+def test_medium_import_never_overwrites_a_post_unless_forced(imported):
+    folder, _ = imported
+    (folder / "index.md").write_text("hand edited")
+    import_posts.import_medium(str(folder.parent / "feed.xml"), force=False)
+    assert (folder / "index.md").read_text() == "hand edited"
+    import_posts.import_medium(str(folder.parent / "feed.xml"), force=True)
+    assert (folder / "index.md").read_text() != "hand edited"
+
+
+def post(**changes) -> build.Post:
+    fields = dict(
+        slug="a-post",
+        title="A post",
+        date=dt.date(2026, 12, 20),
+        summary="Q & A",
+        html="",
+        tags=["doe"],
+        image=None,
+        original=None,
+        words=100,
+        draft=False,
+        doi=None,
+    )
+    return build.Post(**(fields | changes))
+
+
+def test_zenodo_record_links_the_article_and_where_it_first_appeared():
+    original = {"site": "Medium", "url": "https://medium.com/x"}
+    record = zenodo.metadata(post(original=original), {"original": original})
+    assert record["creators"] == [{"name": "Dunn, Kevin", "orcid": build.SITE["orcid"]}]
+    assert record["license"] == "cc-by-sa-4.0" and record["publication_date"] == "2026-12-20"
+    assert record["description"].startswith("<p>Q &amp; A</p>")
+    assert [(r["relation"], r["identifier"]) for r in record["related_identifiers"]] == [
+        ("isIdenticalTo", f"{build.SITE['url']}/blog/a-post/"),
+        ("isVariantFormOf", "https://medium.com/x"),
+    ]
+
+
+def test_zenodo_doi_goes_at_the_end_of_the_front_matter(tmp_path):
+    source = tmp_path / "index.md"
+    source.write_text("---\ntitle: A post\ndate: 2026-12-20\n---\n\nText with --- inside.\n")
+    zenodo.write_doi(source, "10.5281/zenodo.123")
+    meta, body = build.split_front_matter(source.read_text())
+    assert meta["doi"] == "10.5281/zenodo.123" and body == "\nText with --- inside.\n"
+
+
+@pytest.mark.browser
+def test_article_prints_to_pdf():
+    build.build()
+    slug = "avoid-r-squared-to-judge-regression-model-performance"
+    pdf = make_pdfs.make_pdfs([slug])[0]
+    assert pdf == build.OUT / f"blog/{slug}/{slug}.pdf"
+    assert pdf.read_bytes().startswith(b"%PDF")
+    assert pdf.stat().st_size > 500_000  # its 21 figures are in it

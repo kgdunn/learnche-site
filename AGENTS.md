@@ -1,0 +1,89 @@
+# Agent guide for learnche-site
+
+The source of learnche.org: Kevin Dunn's profile, courses, publications and blog. This file is
+for AI coding agents and contributors; `CLAUDE.md` only imports it. `README.md` is the owner's
+own how-to: keep it in step when a workflow changes.
+
+## Layout
+
+```
+build.py            the whole builder: Markdown + YAML + Jinja2 templates -> _site/
+content/posts/      one folder per article: index.md plus its images and demo scripts
+content/pages/      other pages: about.md becomes /about/
+data/site.yaml      title, menu, links, figure sources, old-URL redirects, CDN versions
+data/*.yaml         courses, publications, projects
+templates/          Jinja2, StrictUndefined: an optional field is read with .get()
+static/css/site.css the one stylesheet; numbered sections, colour tokens for light and dark
+static/js/          motion.js (scroll reveal, demos, scroll figures), math.js (KaTeX),
+                    run-python.js + python-worker.js (Pyodide), demos/ (home page figure)
+tools/              import_posts.py (Medium), make_pdfs.py (Chromium), zenodo.py (DOIs)
+tests/              pytest; the `browser` marker drives Chromium
+```
+
+## Commands
+
+```bash
+uv sync --dev
+uv run build.py [--drafts] [--serve]          # --drafts: also drafts and future-dated articles
+uv run pytest                                 # needs Chromium for the browser tests
+uv run pytest -m "not browser"                # without Chromium
+uv run ruff check . && uv run ruff format --check .   # two separate gates, as in CI
+uv run tools/make_pdfs.py [<slug> ...]        # after a build
+```
+
+Chromium: `uv run playwright install chromium`, or set `CHROMIUM` to a browser already
+installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
+
+## How the builder works
+
+- An article's front matter: `title`, `date` (required); `summary`, `tags`, `draft`, `original`,
+  `doi` (optional). A `draft: true` or a future `date` is left out unless `--drafts`.
+- `build.render_markdown` reports the browser features a page needs (`math`, `python`), and the
+  base template loads KaTeX or the Python runner only then.
+- `![alt](figures:path/to.png)` fetches a file from a repository named in `site.yaml` `sources`
+  (raw.githubusercontent.com, cached in `sources/`, which a local checkout there overrides).
+- A ` ```python run ` block gets a Run button. The blocks of a page share one Python namespace, and
+  a click first runs earlier blocks not yet run. `python-worker.js` is a copy of
+  kgdunn/pid-book `_static/js/run-in-browser-worker.js`: fix both, and keep them in step.
+- `<div class="demo" data-demo="x.js">`: `x.js` sits in the article's folder and exports
+  `default (element, {still}) => ({start(), stop()})`. `motion.js` imports it when it first comes
+  into view and calls `start` / `stop` as it enters and leaves the screen.
+- `<div class="scrolly">` around images: one sticky frame at a time, chosen by scroll position;
+  each image's alt text is its caption. In print the frames are laid out as a grid.
+- Static assets are linked with `asset('css/site.css')`, which appends a content hash.
+
+## Rules
+
+- Plain HTML, CSS and JavaScript: no framework, no bundler, no npm. Python for the build.
+- Every page works on a 375 px phone: the browser tests fail on horizontal overflow.
+- Motion respects `prefers-reduced-motion`, and without JavaScript nothing stays hidden (the
+  head script removes the `js` class if `motion.js` has not started within 2.5 s).
+- Articles keep the author's wording. Changes to an imported article are limited to notation,
+  formatting, and additions that are plainly additive (an interactive figure, a runnable block).
+- `tools/import_posts.py` never overwrites a post folder without `--force`: imported posts carry
+  hand edits.
+- A printed number in a runnable block is echoed in a comment (`# 0.691`), and it must be what
+  the code prints.
+- No em-dashes (U+2014) anywhere; a test checks content and data. Dates are written day first:
+  20 December 2026. Say "Python code", never "the Python".
+- Never name a competing product in commits, pull requests or issues.
+- Never commit secrets, `uv.lock`, `_site/` or `sources/`. A sandbox DOI (`10.5072/...`) never
+  reaches the site; a test checks.
+- Deploy: the server's site root also holds `/pid/`, the course wikis and `/ulendo/`, deployed
+  from other repositories. The workflow adds files at the root and deletes only inside folders
+  this repository builds. Never add `--delete` at the root.
+
+## Tests and CI
+
+`.github/workflows/site.yml` runs lint, the tests, the build and the PDFs on every pull request;
+on `main` and daily it also deploys. A new feature comes with a test in `tests/`: builder rules
+in `test_build.py`, tools in `test_tools.py`, anything that needs a browser marked `browser`.
+
+## License
+
+Everything, code included, is CC BY-SA 4.0 (`LICENSE`), as the book is. Code copied from
+another project must allow that.
+
+## Git
+
+Work on a branch and open a pull request into `main`. Merge it once CI is green.

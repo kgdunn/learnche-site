@@ -1,0 +1,38 @@
+---
+title: About me
+description: Kevin Dunn, chemical engineer working with data, in Delft, the Netherlands.
+---
+
+I am a chemical engineer who works with data. Since August 2018 I have worked at
+dsm-firmenich in Delft, the Netherlands, on data analysis, statistics, optimization and
+process improvement: designing experiments, building models from process and product data,
+and writing the software that puts these methods in the hands of the people who run the
+experiments.
+
+## Before that
+
+- **2016 to 2017: TU Delft.** eLearning developer for open, online and blended learning.
+- **2012 to 2016: McMaster University.** Assistant professor (teaching track) in the
+  Department of Chemical Engineering. I taught statistics, optimization, separations,
+  reactor design, process control and numerical methods: the [course material](/courses/)
+  is still free to use.
+- **2014: McMaster's first MOOC.** [Experimentation for Improvement](https://www.coursera.org/learn/experimentation)
+  ran on Coursera from 7 July to 15 August 2014, and has been an on-demand course since 2015.
+  By August 2019 more than 20,000 people had enrolled.
+
+## What I work on
+
+- Designed experiments, and how to choose between designs before running them.
+- Regression and latent variable methods (PCA, PLS and multiblock models) for process data.
+- Teaching these methods so that engineers use them: the free book
+  [Process Improvement using Data](/pid/), and software that runs in the browser, such as
+  [factori.al](https://factori.al/).
+
+## Contact
+
+The quickest way to reach me is on [LinkedIn](https://www.linkedin.com/in/kgdunn). My code is on
+[GitHub](https://github.com/kgdunn). I no longer work at McMaster University, so I cannot help with
+matters there.
+
+My [resume](/assets/Resume-Kevin-Dunn-February-2015.pdf) in McMaster University's format is from
+February 2015.

@@ -1,0 +1,97 @@
+"""The builder: Markdown rendering, the built site, its links and feeds, and the house style."""
+
+import re
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+import pytest
+
+import build
+
+ROOT = Path(build.__file__).parent
+CONTENT = [*ROOT.glob("content/**/*.md"), *ROOT.glob("data/*.yaml")]
+
+
+@pytest.fixture(scope="module")
+def site() -> list[build.Post]:
+    return build.build()
+
+
+def render(text: str, tmp_path: Path) -> tuple[str, set[str]]:
+    return build.render_markdown(text, tmp_path)
+
+
+def test_dollar_amounts_are_not_math(tmp_path):
+    html, features = render("It costs $5 and $10.", tmp_path)
+    assert "math" not in html and "math" not in features
+
+
+def test_inline_and_display_math_are_marked_for_katex(tmp_path):
+    html, features = render("Inline $x_i$.\n\n$$\nR^2 = 1\n$$\n", tmp_path)
+    assert 'class="math inline"' in html and 'class="math block"' in html
+    assert features == {"math"}
+
+
+def test_python_run_block_gets_a_run_button_and_others_do_not(tmp_path):
+    html, features = render("```python run\nprint(1)\n```\n\n```python\nprint(2)\n```\n", tmp_path)
+    assert html.count('class="run-python"') == 1 and features == {"python"}
+
+
+def test_double_hyphen_stays_two_hyphens(tmp_path):
+    html, _ = render("before -- after", tmp_path)
+    assert "--" in html and "\u2013" not in html
+
+
+def test_first_paragraph_skips_images_and_decodes_entities():
+    html = '<p><img src="a.png" alt=""></p><p>Q &amp; A about <em>R²</em></p>'
+    assert build.first_paragraph(html) == "Q & A about R²"
+
+
+def test_every_published_post_has_a_page_and_a_feed_entry(site):
+    feed = ET.parse(build.OUT / "feed.xml").getroot()
+    entries = {e.findtext("{http://www.w3.org/2005/Atom}title") for e in feed}
+    for post in site:
+        assert (build.OUT / f"blog/{post.slug}/index.html").exists()
+        assert post.title in entries or site.index(post) >= 20
+    assert not any(post.draft for post in site)
+
+
+def test_sitemap_lists_every_post(site):
+    sitemap = (build.OUT / "sitemap.xml").read_text()
+    assert all(f"{build.SITE['url']}{post.url}" in sitemap for post in site)
+
+
+def test_internal_links_resolve(site):
+    """Every link and source into a part of the site this repository builds points at a file."""
+    built_roots = {p.name for p in build.OUT.iterdir()}
+    missing = []
+    for page in build.OUT.rglob("*.html"):
+        for link in re.findall(r'(?:href|src)="([^"]+)"', page.read_text()):
+            target = re.split(r"[#?]", link)[0]
+            if not target or re.match(r"[a-z]+:", target):
+                continue  # another site, mailto:, or a place on the same page
+            path = build.OUT / target.lstrip("/") if target.startswith("/") else page.parent / target
+            first = target.lstrip("/").split("/")[0]
+            if target.startswith("/") and first not in built_roots:
+                continue  # served by the server, not built here: /pid/, /4C3/, /assets/
+            if path.is_dir():
+                path /= "index.html"
+            if not path.exists() and not target.endswith(".pdf"):  # PDFs are printed after the build
+                missing.append(f"{page.relative_to(build.OUT)}: {target}")
+    assert not missing, "\n".join(missing)
+
+
+def test_old_pages_redirect(site):
+    for old, new in build.SITE["redirects"].items():
+        assert f'url={new}"' in (build.OUT / old).read_text()
+
+
+@pytest.mark.parametrize("file", CONTENT, ids=lambda p: str(p.relative_to(ROOT)))
+def test_no_em_dashes(file):
+    assert "\u2014" not in file.read_text(), "house style: a hyphen, colon or comma instead"
+
+
+def test_no_sandbox_doi_reaches_the_site():
+    for source in ROOT.glob("content/posts/*/index.md"):
+        meta, _ = build.split_front_matter(source.read_text())
+        assert not str(meta.get("doi", "")).startswith("10.5072/"), source

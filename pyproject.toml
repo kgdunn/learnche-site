@@ -1,0 +1,33 @@
+[project]
+name = "learnche-site"
+version = "1.0.0"
+description = "The learnche.org website: profile, courses, publications and blog."
+requires-python = ">=3.13"
+license = "CC-BY-SA-4.0"
+dependencies = [
+    "jinja2>=3.1",
+    "markdown-it-py>=3.0",
+    "mdit-py-plugins>=0.4",
+    "pygments>=2.18",
+    "pyyaml>=6.0",
+]
+
+[dependency-groups]
+dev = [
+    "beautifulsoup4>=4.12",
+    "markdownify>=0.13",
+    "playwright>=1.50",
+    "pytest>=8",
+    "ruff>=0.8",
+]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = ["browser: drives Chromium with Playwright (slower)"]

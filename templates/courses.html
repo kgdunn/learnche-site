@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block main %}
+<header class="page-head">
+  <h1>Courses</h1>
+  <p class="lead">{{ courses.intro }}</p>
+</header>
+<section class="band">
+  <div class="course-list">
+    {% for course in courses.courses %}
+    <a class="card course" href="{{ course.url }}" data-reveal style="--i: {{ loop.index0 % 2 }}">
+      <img src="{{ course.logo }}" alt="" width="64" height="64" loading="lazy">
+      <div>
+        <h2>{% if course.get('code') %}<span class="code">{{ course.code }}</span> {% endif %}{{ course.title }}</h2>
+        <p>{{ course.blurb }}</p>
+        {% if course.get('extra') %}<p class="extra">{{ course.extra | safe }}</p>{% endif %}
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+<section class="band prose" id="teaching">
+  <h2 data-reveal>Teaching</h2>
+  {% for item in courses.teaching %}
+  <p data-reveal>{{ item | safe }}</p>
+  {% endfor %}
+</section>
+{% endblock %}
