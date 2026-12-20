@@ -25,7 +25,6 @@ jobs:
     timeout-minutes: 20
     env:
       DEPLOY: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && secrets.LEARNCHE_SSH_KEY != '' }}
-      DEPLOY_HOST: ${{ vars.LEARNCHE_DEPLOY_HOST || '178.104.167.195' }}
     steps:
       - uses: actions/checkout@v7
 
@@ -64,6 +63,8 @@ jobs:
           path: _site/
           retention-days: 7
 
+      # The server's address is a secret, not written here: the repository and its logs are public,
+      # and the address would let anyone reach the server around Cloudflare.
       # The key is restricted on the server to rsync into the learnche.org site root, as the
       # book's is: `restrict,command="/usr/bin/rrsync -wo /home/deploy/learnche/site"` in
       # authorized_keys. Remote paths below are relative to that root.
@@ -72,7 +73,9 @@ jobs:
         env:
           SSH_PRIVATE_KEY: ${{ secrets.LEARNCHE_SSH_KEY }}
           SSH_KNOWN_HOSTS: ${{ secrets.LEARNCHE_KNOWN_HOSTS }}
+          DEPLOY_HOST: ${{ secrets.LEARNCHE_DEPLOY_HOST }}
         run: |
+          : "${DEPLOY_HOST:?set the repository secret LEARNCHE_DEPLOY_HOST to the server's address}"
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
           printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
@@ -90,6 +93,7 @@ jobs:
         if: env.DEPLOY == 'true'
         env:
           SSH_USER: ${{ secrets.LEARNCHE_SSH_USER }}
+          DEPLOY_HOST: ${{ secrets.LEARNCHE_DEPLOY_HOST }}
         run: |
           rsync -avz _site/ "$SSH_USER@$DEPLOY_HOST:/"
           for folder in $(cd _site && ls -d */); do  # blog/ site-assets/ courses/ ... : all built here
