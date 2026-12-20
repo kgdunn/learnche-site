@@ -7,14 +7,15 @@
 <section class="band">
   <div class="course-list">
     {% for course in courses.courses %}
-    <a class="card course" href="{{ course.url }}" data-reveal style="--i: {{ loop.index0 % 2 }}">
+    {# Not one big link: a card may hold links of its own. The title's link covers the card. #}
+    <article class="card course" data-reveal style="--i: {{ loop.index0 % 2 }}">
       <img src="{{ course.logo }}" alt="" width="64" height="64" loading="lazy">
       <div>
-        <h2>{% if course.get('code') %}<span class="code">{{ course.code }}</span> {% endif %}{{ course.title }}</h2>
+        <h2><a class="cover" href="{{ course.url }}">{% if course.get('code') %}<span class="code">{{ course.code }}</span> {% endif %}{{ course.title }}</a></h2>
         <p>{{ course.blurb }}</p>
         {% if course.get('extra') %}<p class="extra">{{ course.extra | safe }}</p>{% endif %}
       </div>
-    </a>
+    </article>
     {% endfor %}
   </div>
 </section>

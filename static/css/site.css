@@ -98,6 +98,11 @@ main { padding-inline: clamp(1rem, 4vw, 2.5rem); }
   border-radius: var(--radius); background: var(--card); color: var(--fg); text-decoration: none;
   transition: border-color 0.2s, box-shadow 0.2s;
 }
+/* A card that holds links of its own: its title's link stretches over the card, and those links sit on top. */
+.card:has(.cover) { position: relative; }
+.card .cover { color: inherit; text-decoration: none; }
+.card .cover::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius); }
+.card .extra a { position: relative; z-index: 1; }
 .card:hover { border-color: var(--accent); box-shadow: 0 6px 24px -12px color-mix(in srgb, var(--accent) 60%, transparent); }
 .card h2, .card h3 { margin: 0; font-size: 1.1rem; }
 .card p { margin: 0; color: var(--muted); font-size: 0.95rem; }
