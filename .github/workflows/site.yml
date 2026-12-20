@@ -1,0 +1,97 @@
+name: Build and deploy learnche.org
+
+# Every push and pull request: lint, test, build, and print each article to PDF.
+# On main, and once a day (so an article dated in the future appears on its date), the result
+# is also copied to the server. Without the deploy secrets, the deploy steps are skipped.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 5 * * *"  # 05:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:  # never two deploys at once; a newer push to a pull request replaces an older run
+  group: ${{ github.event_name == 'pull_request' && github.ref || 'deploy' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DEPLOY: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && secrets.LEARNCHE_SSH_KEY != '' }}
+      DEPLOY_HOST: ${{ vars.LEARNCHE_DEPLOY_HOST || '178.104.167.195' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.13"
+
+      - name: Install
+        run: uv sync --dev
+
+      - name: Lint (two separate gates)
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+
+      - name: Cache Chromium
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pyproject.toml') }}
+
+      - name: Install Chromium
+        run: uv run playwright install chromium
+
+      - name: Test
+        run: uv run pytest
+
+      - name: Build, and print each article to PDF
+        run: |
+          uv run build.py
+          uv run tools/make_pdfs.py
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: site
+          path: _site/
+          retention-days: 7
+
+      # The key is restricted on the server to rsync into the learnche.org site root, as the
+      # book's is: `restrict,command="/usr/bin/rrsync -wo /home/deploy/learnche/site"` in
+      # authorized_keys. Remote paths below are relative to that root.
+      - name: Configure SSH for learnche.org
+        if: env.DEPLOY == 'true'
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.LEARNCHE_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.LEARNCHE_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          if [ -n "$SSH_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
+          fi
+          chmod 600 ~/.ssh/known_hosts
+
+      # The site root also holds the book (/pid/), the course wikis and /ulendo/, which other
+      # repositories deploy. So files are only added or replaced at the root, and deleted only
+      # inside the folders this repository builds.
+      - name: Deploy to learnche.org
+        if: env.DEPLOY == 'true'
+        env:
+          SSH_USER: ${{ secrets.LEARNCHE_SSH_USER }}
+        run: |
+          rsync -avz _site/ "$SSH_USER@$DEPLOY_HOST:/"
+          for folder in $(cd _site && ls -d */); do  # blog/ static/ courses/ ... : all built here
+            rsync -avz --delete-after "_site/$folder" "$SSH_USER@$DEPLOY_HOST:/$folder"
+          done
