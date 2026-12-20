@@ -82,7 +82,7 @@ installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
 - A printed number in a runnable block is echoed in a comment (`# 0.691`), and it must be what
   the code prints.
 - The site's writing is "articles", at `/articles/<slug>/`: never "blog", in addresses or in the
-  site's own text. The old `/blog/` addresses only forward; a test checks.
+  site's own text; a test checks.
 - No em-dashes (U+2014) anywhere; a test checks content and data. Dates are written day first:
   20 December 2026. Say "Python code", never "the Python".
 - Never name a competing product in commits, pull requests or issues.
