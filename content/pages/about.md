@@ -9,6 +9,9 @@ process improvement: designing experiments, building models from process and pro
 and writing the software that puts these methods in the hands of the people who run the
 experiments.
 
+The articles, code and other work on this site are my own. They are separate from my work at
+dsm-firmenich and do not represent my employer.
+
 ## Before that
 
 - **2016 to 2017: TU Delft.** eLearning developer for open, online and blended learning.
