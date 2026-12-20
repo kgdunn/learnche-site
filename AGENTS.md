@@ -20,6 +20,7 @@ static/js/          motion.js (scroll reveal, demos, scroll figures), math.js (K
                     run-python.js + python-worker.js (Pyodide), demos/ (home page figure),
                     readers.js (page-view sparklines from /_stats/site.json)
                     plot.js (helpers for the articles' figures: scales, least squares, dragging)
+                    mode.js (the light/dark switch; keeps the choice under the book's keys)
 tools/              import_posts.py (Medium), make_pdfs.py (Chromium), zenodo.py (DOIs),
                     visits.py (nightly on the server: page views, with the book's counter)
 tests/              pytest; the `browser` marker drives Chromium
@@ -68,6 +69,10 @@ installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
 - Every page works on a 375 px phone: the browser tests fail on horizontal overflow.
 - A link to another site opens in a new tab: `build.write` adds `target` and `rel`. A link never
   sits inside another link: a card that holds links of its own lets its title's link cover it.
+- Light or dark follows the system until the reader uses the switch, which sets `data-theme` on
+  `<html>` and stores `mode` and `theme` in `localStorage`: the keys the book at `/pid/` uses, so
+  one choice holds on both. Colours come only from the tokens in `site.css`; a canvas figure
+  redraws through `plot.js` `redrawOn`, which follows the switch.
 - Motion respects `prefers-reduced-motion`, and without JavaScript nothing stays hidden (the
   head script removes the `js` class if `motion.js` has not started within 2.5 s).
 - Articles keep the author's wording. Changes to an imported article are limited to notation,

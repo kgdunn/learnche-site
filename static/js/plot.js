@@ -100,10 +100,12 @@ export function frame(canvas, { x, y, xTicks = [], yTicks = [], xLabel = "", yLa
   };
 }
 
-// Draw again when the canvas changes size or the colour scheme flips.
+// Draw again when the canvas changes size or the colours change: the system's scheme flips, or
+// the reader uses the light/dark switch (which sets data-theme on <html>).
 export function redrawOn(canvas, draw) {
   new ResizeObserver(draw).observe(canvas);
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
+  new MutationObserver(draw).observe(document.documentElement, { attributeFilter: ["data-theme"] });
 }
 
 // Let the reader drag things on a canvas with a mouse, pen or finger. grab(x, y) returns what is
