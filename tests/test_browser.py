@@ -139,6 +139,17 @@ def test_the_light_dark_switch_cycles_is_kept_and_is_shared_with_the_book(browse
     page.close()
 
 
+@pytest.mark.parametrize("width", [375, 1280])
+def test_the_light_dark_switch_sits_at_the_top_right_on_the_row_of_the_name(browser, width):
+    chromium, base = browser
+    page = chromium.new_page(viewport={"width": width, "height": 800})
+    page.goto(base + "/", wait_until="networkidle")
+    brand, switch = page.locator(".brand").bounding_box(), page.locator(".mode-switch").bounding_box()
+    page.close()
+    assert brand["y"] <= switch["y"] + switch["height"] / 2 <= brand["y"] + brand["height"]
+    assert width - (switch["x"] + switch["width"]) < 50  # at the right edge, inside the header's padding
+
+
 def test_print_floats_figures_wraps_text_round_a_narrow_plot_and_keeps_captions_with_figures(browser):
     chromium, base = browser
     page = chromium.new_page(viewport={"width": 680, "height": 1000})  # A4's text width, 180 mm
