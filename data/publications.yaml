@@ -1,4 +1,4 @@
-# Newest first within each section. A paper with a `doi` links to it; `url` is for one without.
+# Newest first within each section. The title links to `url`, or else to the `doi`; a DOI is also shown after the entry.
 - id: books
   title: Book and software
   items:
@@ -9,6 +9,7 @@
       note: Used at McMaster University, the University of Western Ontario and other universities.
     - title: process-improve, a Python package for process improvement using data
       url: https://pypi.org/project/process-improve/
+      doi: 10.5281/zenodo.24361808
     - title: factori.al, designed experiments in the browser
       url: https://factori.al/
     - title: pid, an R package for designed experiments
