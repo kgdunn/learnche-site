@@ -10,7 +10,6 @@
   --accent: #0e6e68; --accent-soft: #dff1ef; --ochre: #a96a10; --code-bg: #f3f1ec;
   --tok-key: #8a3ffc; --tok-str: #1f7a1f; --tok-num: #b35900; --tok-com: #7a8691; --tok-fn: #0b5cad;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --serif: Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
   --mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
   --measure: 42rem; --wide: 60rem; --radius: 14px;
   color-scheme: light dark;
@@ -138,10 +137,10 @@ main { padding-inline: clamp(1rem, 4vw, 2.5rem); }
 .post-head { max-width: var(--measure); margin: 3rem auto 2rem; }
 .post-head .meta, .draft-flag { color: var(--muted); font-size: 0.9rem; }
 .draft-flag { color: var(--ochre); font-weight: 600; }
-.prose { display: grid; grid-template-columns: 1fr min(var(--measure), 100%) 1fr; font-family: var(--serif); font-size: 1.08rem; }
+.prose { display: grid; grid-template-columns: 1fr min(var(--measure), 100%) 1fr; font-size: 1.08rem; }
 .prose > * { grid-column: 2; min-width: 0; }
 .prose > :is(figure, .demo, .scrolly, .run-python, .math.block, table) { grid-column: 1 / -1; width: min(var(--wide), 100%); justify-self: center; }
-.prose :is(h2, h3) { font-family: var(--sans); margin-top: 2.2em; }
+.prose :is(h2, h3) { margin-top: 2.2em; }
 .prose .header-anchor { opacity: 0; margin-left: -1.1em; padding-right: 0.3em; text-decoration: none; }
 .prose :is(h2, h3):hover .header-anchor { opacity: 0.6; }
 .prose figure { margin: 2rem 0; text-align: center; }
@@ -172,7 +171,7 @@ pre :is(.mi, .mf, .mh, .il) { color: var(--tok-num); }
 pre :is(.c, .c1, .cm, .ch) { color: var(--tok-com); font-style: italic; }
 pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
 @media (max-width: 30rem) { .math.block { font-size: 0.88em; } }
-.prose .katex { font-size: 1.05em; }  /* KaTeX defaults to 1.21em, too large beside the serif text */
+.prose .katex { font-size: 1.05em; }  /* KaTeX defaults to 1.21em, too large beside the text */
 .math.block { overflow-x: auto; overflow-y: hidden; padding: 0.5rem 0; text-align: center; }
 
 /* 8. Interactive parts: live Python, demos with controls, and the scroll-driven figure. */
@@ -187,7 +186,7 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
 .run-output.error { border-color: #c0392b; }
 .run-figure { margin-top: 0.5rem; }
 .run-note { margin: 0.5rem 0 0; font: 0.85rem var(--sans); color: var(--muted); }
-.demo { margin: 2rem 0; padding: 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); font-family: var(--sans); }
+.demo { margin: 2rem 0; padding: 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
 .demo canvas { display: block; width: 100%; aspect-ratio: 16 / 10; }
 .demo canvas.mini { aspect-ratio: auto; height: 7rem; }
 /* A cube to turn: a sideways drag belongs to the figure, an up-and-down swipe to the page. */
