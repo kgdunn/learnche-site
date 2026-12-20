@@ -35,6 +35,8 @@ def test_page_fits_the_screen_without_errors(browser, path, width):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(base + path, wait_until="networkidle")
+    if width == 375:  # a wide font, as CI's fallback is, so a long word fails here too
+        page.add_style_tag(content=":not(.katex, .katex *, code, pre *) { font-family: 'DejaVu Sans' !important }")
     overflow = page.evaluate("document.documentElement.scrollWidth - innerWidth")
     hidden = page.evaluate(
         "[...document.querySelectorAll('.site-header nav a')]"
