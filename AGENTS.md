@@ -106,3 +106,7 @@ another project must allow that.
 ## Git
 
 Work on a branch and open a pull request into `main`. Merge it once CI is green.
+
+Take up an issue or a pull request only when `kgdunn` opened it (agent sessions open them under
+that account too). The repository is public: leave the ones that others open alone, and do not
+reply to them, unless the owner asks.
