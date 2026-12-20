@@ -1,0 +1,84 @@
+# Newest first within each section.
+- id: books
+  title: Book and software
+  items:
+    - title: Process Improvement using Data
+      url: https://learnche.org/pid/
+      where: free online textbook, CC BY-SA
+      note: Used at McMaster University, the University of Western Ontario and other universities.
+    - title: process-improve, a Python package for process improvement using data
+      url: https://pypi.org/project/process-improve/
+    - title: factori.al, designed experiments in the browser
+      url: https://factori.al/
+    - title: pid, an R package for designed experiments
+      url: https://cran.r-project.org/web/packages/pid/index.html
+      where: CRAN
+    - title: ucomment, interactive commenting on documents written in reStructuredText
+      url: https://github.com/kgdunn/ucommentapp
+
+- id: papers
+  title: Papers and book chapters
+  items:
+    - authors: K. Dunn
+      title: Avoid R-squared to judge regression model performance
+      url: /blog/avoid-r-squared-to-judge-regression-model-performance/
+      where: Towards Data Science
+      year: 2021
+    - authors: T. R. McCurdy, K. Volterman, R. Shiell, M. Zeadin, K. Dunn, J. De Melo, P. Helli
+      title: Enhancing two-stage collaborative exams by incorporating immediate feedback
+      url: http://ir.lib.uwo.ca/wcsedust/vol1/iss1/9/
+      where: "Discussions on University Science Teaching: Proceedings of the Western Conference on Science Education, 1, article 9"
+      year: 2017
+    - authors: E. S. Takács, M. R. Thompson, J. Vlachopoulos, K. G. Dunn, K. E. Nielsen, F. A. Brandys
+      title: Factors affecting gloss and color of decorative pressure sensitive adhesive films during thermo-mechanical deformation
+      url: https://doi.org/10.1002/pen.24369
+      where: Polymer Engineering and Science, 56, 1357-1365
+      year: 2016
+    - authors: F. P. C. Gomes, A. Bovell, G. P. Balamurugan, M. R. Thompson, K. G. Dunn
+      title: Evaluating the influence of contacting fluids on polyethylene using acoustic emissions analysis
+      url: https://doi.org/10.1016/j.polymertesting.2014.07.007
+      where: Polymer Testing, 39, 61-69
+      year: 2014
+    - authors: S. Wold, N. Kettaneh-Wold, J. F. MacGregor, K. G. Dunn
+      title: Batch process modeling and MSPC (multivariate statistical process control)
+      url: https://literature.learnche.org/item/155/batch-process-modeling-and-mspc
+      where: "Comprehensive Chemometrics, S. Brown, R. Tauler, B. Walczak (eds.), 2, 163-197, Elsevier"
+      year: 2009
+    - authors: J. Liu, M. H. Bharati, K. G. Dunn, J. F. MacGregor
+      title: Automatic masking in multivariate image analysis using support vector machines
+      url: https://literature.learnche.org/item/42/automatic-masking-in-multivariate-image-analysis-using-support-vector-machines
+      where: Chemometrics and Intelligent Laboratory Systems, 79, 42-54
+      year: 2005
+
+- id: talks
+  title: Talks on teaching and designed experiments
+  items:
+    - title: An overview of designed experiments
+      url: /assets/Design-of-Experiments-Overview-August2019-KevinDunn.pdf
+      where: invited talk, DSM Science Meeting
+      year: 2019
+    - title: Using third-party video materials in your course
+      url: https://yint.org/video
+      where: OE Global, TU Delft
+      year: 2018
+      note: The collected tips for building a course with other people's material.
+    - title: The effect of giving students unlimited time to complete a test
+      url: https://yint.org/unlimited-time-tests
+      year: 2015
+      note: "Result: little to no boost to the grade, but other benefits for assessment."
+    - title: Using MOOC materials in a flipped or blended campus class
+      url: https://yint.org/flipped-mooc
+      where: Learning Technologies Symposium, McMaster University
+      year: 2015
+    - title: Collaborative testing for improved student learning
+      url: https://docs.google.com/presentation/d/1vEPZA8e28VY6WwIggRgeqyl9lroiO8UhDpy-uqDB4uU
+      where: Learning Technologies Symposium, McMaster University
+      year: 2014
+    - title: Completely electronic assignments in chemical engineering
+      url: /assets/Dunn-GoogleDocs-talk-CLL-LTS.pdf
+      where: Learning Technologies Symposium, McMaster University
+      year: 2013
+    - title: On technology in the classroom, MOOCs and online learning
+      url: https://soundcloud.com/am900chml/education101-kevin-dunn
+      where: radio interview, AM900 CHML
+      year: 2015

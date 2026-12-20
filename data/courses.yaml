@@ -1,0 +1,79 @@
+intro: >-
+  Courses I have taught, at McMaster University and online. You may use the material in any way:
+  most of it is licensed Creative Commons Attribution-ShareAlike 4.0, so you can remix, transform
+  and build upon it for any purpose, even commercially.
+
+# Logos are files of the old site, still served from learnche.org/assets/.
+courses:
+  - code: ""
+    title: Experimentation for Improvement
+    url: https://yint.org/experiments
+    logo: /assets/EFI-logo.jpg
+    blurb: >-
+      A free course on designed experiments. It started as McMaster University's first MOOC,
+      on Coursera, in 2014; by August 2019 more than 20,000 people had enrolled.
+  - code: ""
+    title: (Self)learn basic Python
+    url: https://github.com/kgdunn/python-basic-notebooks
+    logo: /assets/python-logo-inkscape.png
+    blurb: A series of notebooks on the basics of Python, statistics, visualization and data science.
+  - code: "765"
+    title: Latent variable methods for engineering
+    url: https://learnche.org/latent/
+    logo: /assets/765-logo.jpg
+    blurb: A graduate course on PCA, PLS and their use in engineering, with notes, videos and data sets.
+  - code: 4C3
+    title: Statistics for engineers
+    url: https://learnche.org/4C3/
+    logo: /assets/4C3-logo.jpg
+    blurb: >-
+      Data analysis for final-year chemical engineers, built on the book Process Improvement using
+      Data. Every assignment has a full solution.
+    extra: >-
+      Videos of every class are in a
+      <a href="https://www.youtube.com/playlist?list=PLHUnYbefLmeOPRuT1sukKmRyOVd4WSxJE">YouTube playlist</a>,
+      and an <a href="https://learnche.org/4C3/Software_tutorial">R tutorial</a> is there for self-study.
+  - code: 4G3
+    title: Optimization for chemical engineers
+    url: https://learnche.org/4G3/
+    logo: /assets/4G3-logo.jpg
+    blurb: Linear, nonlinear and constrained optimization, applied to chemical engineering problems.
+  - code: 4N4
+    title: Engineering economics and problem solving
+    url: https://learnche.org/4N4/
+    logo: /assets/4N4-logo.jpg
+    blurb: Cash flows, project evaluation and structured problem solving for engineers.
+  - code: 4M3
+    title: Separation processes
+    url: https://learnche.org/4M3/
+    logo: /assets/4M3-logo.jpg
+    blurb: Distillation, absorption, extraction and the other unit operations that separate mixtures.
+  - code: 3K4
+    title: Introduction to reactor design
+    url: https://learnche.org/3K4/
+    logo: /assets/3K4-logo.jpg
+    blurb: Reaction kinetics and the design of batch, stirred-tank and plug-flow reactors.
+  - code: 3P4
+    title: Process control
+    url: https://learnche.org/3P4/
+    logo: /assets/3P4-logo.jpg
+    blurb: Dynamic models, feedback control and controller tuning.
+  - code: 3E4
+    title: Numerical methods
+    url: https://learnche.org/3E4/
+    logo: /assets/3E4-logo.jpg
+    blurb: Process model formulation and solution, with numerical methods to solve the models.
+
+teaching:
+  - >-
+    My <a href="/assets/Teaching-Portfolio-Kevin-Dunn-McMaster-University.pdf">teaching portfolio (PDF)</a>
+    describes the ways I tried to improve my teaching at McMaster University.
+  - >-
+    The textbook <a href="/pid/">Process Improvement using Data</a> is free and licensed Creative Commons.
+    It is used at several universities for undergraduate engineering statistics courses.
+  - >-
+    <a href="https://openmv.net">openmv.net</a> collects the data sets I use in teaching. Many come from
+    real applications, so they have missing values, strong collinearity and noise. Use them in any way you like.
+  - >-
+    The <a href="https://literature.learnche.org">latent variable literature</a> database collects the papers
+    on these methods, searchable.
