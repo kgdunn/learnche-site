@@ -29,6 +29,14 @@ Picture that output prediction as a hill standing over the space of your inputs.
 
 In the cheddar-cheese example from the book [see link below], 18.3% of everything that varies in the three inputs - acetic acid, hydrogen sulfide and lactic acid - moves you along that contour and doesn’t change the predicted taste. That variation is systematic and repeatable, well beyond anything measurement noise would account for, and it has no bearing on the outcome.
 
+<div class="demo" data-demo="null-walk.js">
+<p>Interactive figure: moving along the null space changes the three inputs and leaves the predicted taste where it was. It needs JavaScript.</p>
+</div>
+<p class="demo-caption">The cheddar-cheese model from the book. Each dot is a cheese, and each line joins
+the points that predict one taste. Move the handle along the ochre line: three different recipes at every
+step, and a predicted taste of 20.9 throughout. Move it across the lines and the taste changes at once.
+Each bar spans the range of that input in the cheeses used to build the model.</p>
+
 This is worth having for two reasons. It tells you what you do **not** have to control tightly. And it means the model has handed you a choice: many recipes reach the same target, so you can *make additional choices based on safety, costs, whichever raw material you can actually get this week, alternatives suited to regional preferences and regulations, process robustness, and so on*. Aspects not taken into account during the original model-building stage now come to light.
 
 ## Two fields found it, and gave it two names

@@ -31,6 +31,15 @@ But wait a second, “*you only mentioned four response-surface designs, not the
 
 That single curvature signal is the cue to add axial runs, which is how candidate 2, the face-centered composite design was inspired. So having eliminated those two factorial designs, we are down to four full-rank candidate designs which we compare from here onwards.
 
+<div class="demo" data-demo="design-cube.js">
+<p>Interactive figure: the design families drawn as runs on a cube, with the variance and the efficiency of each. It needs JavaScript.</p>
+</div>
+<p class="demo-caption">The same families in three factors, where the runs can be drawn. The model has
+seven terms: an intercept, three linear effects and three pure quadratics. The variance is the average
+variance of a prediction over the cube, in units of the noise variance, so lower is better. The efficiency
+is the D-efficiency, which divides by the number of runs. Fill a 13-run design up to all 27 points: the
+variance falls from 0.5 to 0.19, and the efficiency stays between 41% and 44%.</p>
+
 There are 3-Ps: power, precision, and prediction.
 
 ## 1. Power

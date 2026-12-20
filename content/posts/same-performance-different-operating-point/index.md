@@ -73,6 +73,15 @@ The payoff came in two parts. First, finding compound B as the closest match, wi
 
 Second, the four knobs move the height of the color curve, but not its drifting tail. This is invaluable knowledge (design rules, uncovered). The shape is baked into the molecule. So if a candidate’s curve has the wrong shape, no amount of knob-twiddling will fix it. You can make the color deeper or shallower, but you cannot make a drifting curve not drift.
 
+<div class="demo" data-demo="match-curve.js">
+<p>Interactive figure: four dials and a candidate compound, to match a target curve. It needs JavaScript.</p>
+</div>
+<p class="demo-caption">The simulation behind the case study, without measurement noise. The dashed curve is
+the target: the incumbent, compound A, with every dial at its middle. Choose a candidate and move the four
+dials, or run the model backwards. Compound B comes within half the measurement noise of the target. D and E
+do not, whatever the settings. Run the model backwards more than once: the dials move to other settings,
+and the curve stays where it is.</p>
+
 Since it is all expressed as an optimization, you can add and remove constraints. Let the inverted recipe explore out into spaces away from the model, just as a look-see to find out what can be achieved. Spoiler: it couldn’t reach the target for every chemical.
 
 ## The seventh reagent
