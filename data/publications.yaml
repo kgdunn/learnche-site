@@ -1,4 +1,4 @@
-# Newest first within each section.
+# Newest first within each section. A paper with a `doi` links to it; `url` is for one without.
 - id: books
   title: Book and software
   items:
@@ -26,27 +26,27 @@
       year: 2021
     - authors: T. R. McCurdy, K. Volterman, R. Shiell, M. Zeadin, K. Dunn, J. De Melo, P. Helli
       title: Enhancing two-stage collaborative exams by incorporating immediate feedback
-      url: http://ir.lib.uwo.ca/wcsedust/vol1/iss1/9/
+      url: https://ojs.lib.uwo.ca/index.php/wcsedust/article/view/3762
       where: "Discussions on University Science Teaching: Proceedings of the Western Conference on Science Education, 1, article 9"
       year: 2017
     - authors: E. S. Takács, M. R. Thompson, J. Vlachopoulos, K. G. Dunn, K. E. Nielsen, F. A. Brandys
       title: Factors affecting gloss and color of decorative pressure sensitive adhesive films during thermo-mechanical deformation
-      url: https://doi.org/10.1002/pen.24369
+      doi: 10.1002/pen.24369
       where: Polymer Engineering and Science, 56, 1357-1365
       year: 2016
     - authors: F. P. C. Gomes, A. Bovell, G. P. Balamurugan, M. R. Thompson, K. G. Dunn
       title: Evaluating the influence of contacting fluids on polyethylene using acoustic emissions analysis
-      url: https://doi.org/10.1016/j.polymertesting.2014.07.007
+      doi: 10.1016/j.polymertesting.2014.07.007
       where: Polymer Testing, 39, 61-69
       year: 2014
     - authors: S. Wold, N. Kettaneh-Wold, J. F. MacGregor, K. G. Dunn
       title: Batch process modeling and MSPC (multivariate statistical process control)
-      url: https://literature.learnche.org/item/155/batch-process-modeling-and-mspc
+      doi: 10.1016/B978-044452701-1.00108-3
       where: "Comprehensive Chemometrics, S. Brown, R. Tauler, B. Walczak (eds.), 2, 163-197, Elsevier"
       year: 2009
     - authors: J. Liu, M. H. Bharati, K. G. Dunn, J. F. MacGregor
       title: Automatic masking in multivariate image analysis using support vector machines
-      url: https://literature.learnche.org/item/42/automatic-masking-in-multivariate-image-analysis-using-support-vector-machines
+      doi: 10.1016/j.chemolab.2005.03.004
       where: Chemometrics and Intelligent Laboratory Systems, 79, 42-54
       year: 2005
 

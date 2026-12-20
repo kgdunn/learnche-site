@@ -11,7 +11,9 @@
     {% for item in section['items'] %}
     <li data-reveal>
       {% if item.get('authors') %}<span class="authors">{{ item.authors }}</span>, {% endif %}
-      {% if item.get('url') %}<a href="{{ item.url }}">{{ item.title }}</a>{% else %}{{ item.title }}{% endif %}{% if item.get('where') %}, <span class="where">{{ item.where }}</span>{% endif %}{% if item.get('year') %}, {{ item.year }}{% endif %}.
+      {% set link = item.get('url') or ('https://doi.org/' ~ item.doi if item.get('doi')) %}
+      {% if link %}<a href="{{ link }}">{{ item.title }}</a>{% else %}{{ item.title }}{% endif %}{% if item.get('where') %}, <span class="where">{{ item.where }}</span>{% endif %}{% if item.get('year') %}, {{ item.year }}{% endif %}.
+      {% if item.get('doi') %}<a class="doi" href="https://doi.org/{{ item.doi }}">doi:{{ item.doi }}</a>{% endif %}
       {% if item.get('note') %}<span class="note">{{ item.note }}</span>{% endif %}
     </li>
     {% endfor %}

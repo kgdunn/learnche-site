@@ -4,15 +4,16 @@ description: Kevin Dunn, chemical engineer working with data, in Delft, the Neth
 ---
 
 For over 25 years I have built systems that turn scientific data into decisions. I am a chemical
-engineer, and since August 2018 I have worked at dsm-firmenich in Delft, the Netherlands.
+engineer, and I work at dsm-firmenich in Delft, the Netherlands, which I joined in August 2018.
 
-I love working where chemical engineering meets data science: knowledge graphs in Neo4j that
-connect fragmented R&D and manufacturing data, agentic interfaces so scientists can interrogate
-it, and chemometric models (PCA, PLS, T-PLS) for fermentation, process and sensory data.
+I love working where chemical engineering meets data science. Designed experiments are among the
+most important parts of my work. I also build graphs in Neo4j that connect fragmented R&D and
+manufacturing data; agentic interfaces, so scientists can talk to, analyze, and extract value from
+that data; and chemometric models (PCA, PLS, T-PLS) for fermentation, process and sensory data.
 
 Increasingly I build these with AI coding agents, which has changed how fast a prototype becomes
-something colleagues use every week. I also run an internal community of practice on AI and LLMs,
-now in its fourth year and past 35 sessions.
+something colleagues use every week. I also jointly run an internal community of practice on AI
+and LLMs, now in its fourth year and past 35 sessions.
 
 The articles, code and other work on this site are my own. They are separate from my work at
 dsm-firmenich and do not represent my employer.
