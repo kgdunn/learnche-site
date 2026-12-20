@@ -8,7 +8,7 @@ import pytest
 from playwright.sync_api import expect, sync_playwright
 
 import build
-from tools.make_pdfs import serve
+from tools.make_pdfs import PRINT_LAYOUT, READY, SCROLL_THROUGH, serve
 
 pytestmark = pytest.mark.browser
 
@@ -137,6 +137,36 @@ def test_the_light_dark_switch_cycles_is_kept_and_is_shared_with_the_book(browse
     page.locator(".mode-switch").click()  # on a dark system, the first click goes light
     expect(page.locator("body")).to_have_css("background-color", LIGHT)
     page.close()
+
+
+def test_print_floats_figures_wraps_text_round_a_narrow_plot_and_keeps_captions_with_figures(browser):
+    chromium, base = browser
+    page = chromium.new_page(viewport={"width": 680, "height": 1000})  # A4's text width, 180 mm
+    page.goto(base + "/articles/running-a-model-backwards-for-design/", wait_until="networkidle")
+    page.evaluate(SCROLL_THROUGH)
+    page.wait_for_function(READY)
+    page.evaluate(PRINT_LAYOUT)
+    page.emulate_media(media="print")
+    layout = page.evaluate("""() => {
+      const prose = document.querySelector(".prose"), plot = prose.querySelector("figure");
+      const line = document.createRange();
+      line.selectNodeContents(plot.nextElementSibling);
+      return {
+        floats: [...prose.querySelectorAll(":scope > :is(figure, .demo)")].map((el) => getComputedStyle(el).float),
+        beside: [...prose.querySelectorAll(":scope > figure")].map((figure) => figure.matches(".beside")),
+        plot: plot.getBoundingClientRect().toJSON(), prose: prose.getBoundingClientRect().width,
+        firstLine: line.getClientRects()[0].toJSON(),
+        captions: [":scope > .demo > .demo-caption", ":scope > .demo-caption"]
+          .map((selector) => prose.querySelectorAll(selector).length),
+      };
+    }""")
+    page.close()
+    assert "none" not in layout["floats"]
+    assert layout["beside"] == [True, False, True]  # width over height: 1.23, 2.13 and 1.04
+    assert layout["plot"]["width"] == pytest.approx(layout["prose"] / 2, abs=2)  # not overruled by a screen rule
+    assert layout["firstLine"]["right"] <= layout["plot"]["left"]  # the next paragraph starts beside the plot
+    assert layout["firstLine"]["top"] < layout["plot"]["bottom"]
+    assert layout["captions"] == [1, 0]  # inside its frame, so it cannot be left on the page before
 
 
 def test_a_figure_redraws_in_the_colours_the_reader_picks(browser):

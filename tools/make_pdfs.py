@@ -37,6 +37,19 @@ SCROLL_THROUGH = """async () => {
 READY = """() => [...document.images].every((img) => img.complete)
   && document.querySelectorAll(".math:not(:has(.katex))").length === 0"""
 
+# Two changes for paper that CSS cannot make (site.css section 10). A plot no wider than 1.3 times its
+# height, printed 8.5 cm high, leaves 7 cm of the line: it is marked `beside`, and the text flows round it.
+# An interactive figure's caption moves into its frame, so that the two always reach the same page.
+PRINT_LAYOUT = """() => {
+  for (const figure of document.querySelectorAll(".prose > figure")) {
+    const [img, ...more] = figure.querySelectorAll("img");
+    figure.classList.toggle("beside", !!img && !more.length && img.naturalWidth <= 1.3 * img.naturalHeight);
+  }
+  for (const caption of document.querySelectorAll(".prose > .demo + .demo-caption")) {
+    caption.previousElementSibling.append(caption);
+  }
+}"""
+
 
 def serve() -> str:
     """Serve _site/ on a free local port, in the background, and return its address."""
@@ -62,6 +75,7 @@ def make_pdfs(slugs: list[str]) -> list[Path]:
             page.goto(f"{base}/articles/{slug}/", wait_until="networkidle")
             page.evaluate(SCROLL_THROUGH)
             page.wait_for_function(READY, timeout=60_000)
+            page.evaluate(PRINT_LAYOUT)
             target = SITE / "articles" / slug / f"{slug}.pdf"
             page.pdf(
                 path=target,

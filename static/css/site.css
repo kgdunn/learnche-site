@@ -139,7 +139,8 @@ main { padding-inline: clamp(1rem, 4vw, 2.5rem); }
 .draft-flag { color: var(--ochre); font-weight: 600; }
 .prose { display: grid; grid-template-columns: 1fr min(var(--measure), 100%) 1fr; font-size: 1.08rem; }
 .prose > * { grid-column: 2; min-width: 0; }
-.prose > :is(figure, .demo, .scrolly, .run-python, .math.block, table) { grid-column: 1 / -1; width: min(var(--wide), 100%); justify-self: center; }
+/* :where keeps this as weak as `.prose > *`, so the print rules (section 10) can change the width. */
+.prose > :where(figure, .demo, .scrolly, .run-python, .math.block, table) { grid-column: 1 / -1; width: min(var(--wide), 100%); justify-self: center; }
 .prose :is(h2, h3) { margin-top: 2.2em; }
 .prose .header-anchor { opacity: 0; margin-left: -1.1em; padding-right: 0.3em; text-decoration: none; }
 .prose :is(h2, h3):hover .header-anchor { opacity: 0.6; }
@@ -264,7 +265,11 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
 
 /* 10. Print, which is also how each article's PDF is made (tools/make_pdfs.py). Light colours
    on white whatever the reader's theme; no navigation or buttons; motion off; every scroll
-   frame shown at once, as small multiples. */
+   frame shown at once, as small multiples. Figures float, as in a typeset book: one that does
+   not fit moves to the top of the next page, and the text after it fills the space left. A
+   section heading waits for its section's figures. make_pdfs.py marks a narrow plot `beside`,
+   to take half the width with the text flowing round it, and moves an interactive figure's
+   caption into its frame. */
 @media print {
   @page { size: A4; margin: 16mm 15mm 18mm; }
   :root {
@@ -280,14 +285,19 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
   .print-only { display: block; color: var(--muted); font-size: 0.85rem; }
   .post-head { margin-top: 0; max-width: none; }
   .prose figure img { max-height: 8.5cm; width: auto; }
-  .demo { max-width: 15cm; margin-inline: auto; }
   .prose { display: block; font-size: 1.05rem; }
+  .prose > :is(figure, .demo, .scrolly) { float: left; width: 100%; box-sizing: border-box; }
+  .prose > .demo { width: 15cm; margin-inline: calc(50% - 7.5cm); }
+  .demo > .demo-caption { max-width: none; margin: 0.8rem 0 0; }
+  .prose > figure.beside { float: right; width: 50%; margin: 0.3rem 0 1rem 6mm; }
+  .prose h2, .post-foot { clear: both; }
   .js .prose > *, .js [data-reveal] { opacity: 1 !important; translate: none !important; transition: none !important; }
   .js .scrolly { height: auto; }
   .js .scrolly-stage { position: static; grid-template-columns: repeat(4, 1fr); gap: 3mm; }
   .js .scrolly-stage > img { grid-area: auto; opacity: 1; max-height: none; width: 100%; }
   .demo::after { content: "Interactive on the web page."; display: block; color: var(--muted); font-size: 0.85rem; }
   pre { white-space: pre-wrap; overflow: visible; }
+  .prose > :is(pre, .run-python) { display: flow-root; min-width: 60%; }  /* below a plot beside the text, never squeezed next to it */
   figure, img, .demo, .math.block, pre, .cite, .scrolly-stage > img { break-inside: avoid; }
   h2, h3 { break-after: avoid; }
 }
