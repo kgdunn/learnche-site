@@ -4,7 +4,7 @@ description: Kevin Dunn, chemical engineer working with data, in Delft, the Neth
 ---
 
 For over 25 years I have built systems that turn scientific data into decisions. I am a chemical
-engineer. Since August 2018 I work at dsm-firmenich in Delft, the Netherlands.
+engineer, and I work at dsm-firmenich in Delft, the Netherlands, which I joined in August 2018.
 
 I love working where chemical engineering meets data science. Designed experiments are among the
 most important parts of my work. I also build graphs in Neo4j that connect fragmented R&D and

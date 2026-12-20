@@ -171,6 +171,16 @@ def test_every_shell_step_of_the_workflow_parses():
             assert check.returncode == 0, f"{step.get('name')}: {check.stderr}"
 
 
+def test_a_paper_with_a_doi_links_to_it(site):
+    papers = next(s for s in yaml.safe_load((ROOT / "data/publications.yaml").read_text()) if s["id"] == "papers")
+    page = (build.OUT / "publications/index.html").read_text()
+    for item in papers["items"]:
+        if doi := item.get("doi"):
+            assert re.fullmatch(r"10\.\d{4,9}/\S+", doi), doi
+            doi = re.escape(doi)
+            assert re.search(rf'<a class="doi" href="https://doi.org/{doi}"[^>]*>doi:{doi}</a>', page), doi
+
+
 def test_no_sandbox_doi_reaches_the_site():
     for source in ROOT.glob("content/posts/*/index.md"):
         meta, _ = build.split_front_matter(source.read_text())
