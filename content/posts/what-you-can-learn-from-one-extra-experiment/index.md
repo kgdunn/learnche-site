@@ -86,6 +86,15 @@ So, from these 3 data points we have learnt that:
 
 Many experimenters stop here after these 3 runs.
 
+Before reading on, make your own prediction for the fourth.
+
+<div class="demo" data-demo="guess-fourth.js">
+<p>Interactive figure: predict the outcome of the fourth experiment, then run it. It needs JavaScript.</p>
+</div>
+<p class="demo-caption">The three experiments so far: 15 minutes at the baseline, 16 with more butter, 20
+with regular flour. Drag the open circle to your prediction for more butter and regular flour together,
+then bake it.</p>
+
 Let’s **add one more experiment**: relative to the baseline point, use extra butter ***and*** simultaneously switch over to regular flour. We obtain a baking time of 25 minutes. Let’s interpret what extra learnings we can make (illustrated in the plot to help us):
 
 <figure>

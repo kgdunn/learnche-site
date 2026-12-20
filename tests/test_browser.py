@@ -94,6 +94,63 @@ def test_echoes_are_read_from_the_line_of_a_print_and_the_lines_below():
     assert echoes(code) == [" 1", " 2", " 3"]
 
 
+def open_demo(browser, slug, name, errors):
+    """The page of an article, with reduced motion, and its interactive figure once it has drawn."""
+    chromium, base = browser
+    page = chromium.new_page(viewport={"width": 375, "height": 800}, reduced_motion="reduce")
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(f"{base}/blog/{slug}/", wait_until="networkidle")
+    demo = page.locator(f"[data-demo='{name}.js']")
+    demo.scroll_into_view_if_needed()
+    demo.locator("canvas").first.wait_for()
+    return page, demo
+
+
+def test_the_fourth_experiment_is_predicted_and_then_baked(browser):
+    errors = []
+    page, demo = open_demo(browser, "what-you-can-learn-from-one-extra-experiment", "guess-fourth", errors)
+    demo.locator("input").fill("21")
+    demo.get_by_role("button", name="Bake it").click()
+    note = demo.locator(".note")
+    note.filter(has_text="The oven says 25").wait_for()
+    assert "You said 21 minutes, the two effects simply added" in note.inner_text()
+    assert "4 minutes that neither experiment could show" in note.inner_text()
+    demo.get_by_role("button", name="Guess again").click()
+    assert demo.locator("input").is_enabled()
+    page.close()
+    assert not errors
+
+
+def test_the_adaptation_rate_has_a_best_value_in_between(browser):
+    errors = []
+    page, demo = open_demo(browser, "keeping-a-model-current-without-chasing-noise-or-lagging", "adapt-rate", errors)
+    error, verdict = demo.locator(".error"), demo.locator("output")
+    lowest = float(demo.locator(".readout b").last.inner_text())
+    assert verdict.inner_text() == "about right" and float(error.inner_text()) == lowest  # it opens at the best rate
+    demo.locator("input").fill("5")
+    assert verdict.inner_text() == "too slow: it lags the drift" and float(error.inner_text()) > 2 * lowest
+    demo.locator("input").fill("100")
+    assert verdict.inner_text() == "too fast: it chases the noise" and float(error.inner_text()) > 1.2 * lowest
+    page.close()
+    assert not errors
+
+
+def test_the_product_game_counts_experiments_and_reveals_the_surface(browser):
+    errors = []
+    page, demo = open_demo(browser, "why-product-development-is-difficult", "find-spec", errors)
+    box = demo.locator("canvas").bounding_box()
+    for across, up in [(0.3, 0.3), (0.6, 0.5), (0.9, 0.7)]:
+        page.mouse.click(box["x"] + box["width"] * across, box["y"] + box["height"] * up)
+    assert demo.locator(".count").inner_text() == "3"
+    assert demo.locator(".closest").inner_text().endswith(" g")
+    demo.get_by_role("button", name="Reveal the surface").click()
+    assert "many answers, not one" in demo.locator(".note").inner_text()
+    demo.get_by_role("button", name="New product").click()
+    assert demo.locator(".count").inner_text() == "0"
+    page.close()
+    assert not errors
+
+
 def test_r_squared_figures_respond_to_the_reader(browser):
     chromium, base = browser
     page = chromium.new_page(viewport={"width": 375, "height": 800}, reduced_motion="reduce")
