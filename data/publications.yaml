@@ -4,6 +4,7 @@
   items:
     - title: Process Improvement using Data
       url: https://learnche.org/pid/
+      doi: 10.5281/zenodo.20284934
       where: free online textbook, CC BY-SA
       note: Used at McMaster University, the University of Western Ontario and other universities.
     - title: process-improve, a Python package for process improvement using data
@@ -80,10 +81,12 @@
       note: The collected tips for building a course with other people's material.
     - title: The effect of giving students unlimited time to complete a test
       url: https://yint.org/unlimited-time-tests
+      doi: 10.24908/pceea.v0i0.5806
       year: 2015
       note: "Result: little to no boost to the grade, but other benefits for assessment."
     - title: Using MOOC materials in a flipped or blended campus class
       url: https://yint.org/flipped-mooc
+      doi: 10.24908/pceea.v0i0.5751
       where: Learning Technologies Symposium, McMaster University
       year: 2015
     - title: Collaborative testing for improved student learning
