@@ -59,6 +59,10 @@ installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
   PDF). Each article gets its own kind of interaction: do not repeat one trick on every page.
 - `<div class="scrolly">` around images: one sticky frame at a time, chosen by scroll position;
   each image's alt text is its caption. In print the frames are laid out as a grid.
+- In print, and so in each PDF, figures float as in a typeset book (`site.css` section 10, with
+  `make_pdfs.PRINT_LAYOUT`): a figure that does not fit moves to the next page and the text fills
+  the space, and a narrow plot sits beside the text. A screen rule that sizes figures uses
+  `:where()`, so the print rules can override it; a browser test checks.
 - Static assets are linked with `asset('css/site.css')`, which appends a content hash.
 - `pages` in `build()` lists every page in reading order. The sitemap is made from it, and
   `tools/visits.py` counts exactly the sitemap's pages: a new kind of page goes into `pages`.
