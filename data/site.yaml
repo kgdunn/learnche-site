@@ -7,6 +7,7 @@ description: >-
 blog_description: Articles on designed experiments, regression, latent variable models and process improvement.
 courses_description: Free course material from McMaster University and online courses, licensed CC BY-SA.
 publications_description: Papers, a book chapter, talks on teaching, and software.
+stats_description: How many people read each page, counted from the server's logs, without cookies or trackers.
 author: Kevin Dunn
 cite_as: Dunn, K. G.  # author, as a citation writes it
 orcid: 0000-0002-0681-6794

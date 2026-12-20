@@ -1,6 +1,6 @@
 /* learnche.org. One stylesheet, no framework. Sections:
    1 tokens  2 base  3 header and footer  4 home  5 cards  6 articles  7 code and math
-   8 interactive parts  9 motion  10 print and PDF */
+   8 interactive parts  9 motion  10 print and PDF  11 finding your way: article links, statistics, 404 */
 
 /* 1. Tokens: every colour is here, once for light and once for dark. */
 :root {
@@ -45,8 +45,8 @@ main { padding-inline: clamp(1rem, 4vw, 2.5rem); }
 }
 .brand { font-weight: 700; font-size: 1.15rem; color: var(--fg); text-decoration: none; }
 .brand span { display: block; font-weight: 400; font-size: 0.8rem; color: var(--muted); }
-.site-header nav { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
-.site-header ul { display: flex; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
+/* The menu wraps rather than scrolls: on a phone every item stays in sight. */
+.site-header ul { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
 .site-header nav a {
   display: block; padding: 0.4rem clamp(0.45rem, 1.5vw, 0.75rem); border-radius: 999px; color: var(--fg);
   text-decoration: none; white-space: nowrap;
@@ -204,7 +204,8 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
   }
   html { font-size: 10pt; }
   .site-header, .site-footer, .skip, .run-bar, .run-result, .demo .controls, .header-anchor,
-  .post-head .meta a[download], .draft-flag, .post-foot > p:last-child, .scrolly-caption, .scrolly-progress { display: none !important; }
+  .post-head .meta a[download], .draft-flag, .post-foot > p:last-child, .scrolly-caption, .scrolly-progress,
+  .crumb, .readers, .next-prev { display: none !important; }
   .print-only { display: block; color: var(--muted); font-size: 0.85rem; }
   .post-head { margin-top: 0; max-width: none; }
   .prose figure img { max-height: 8.5cm; width: auto; }
@@ -218,4 +219,36 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
   pre { white-space: pre-wrap; overflow: visible; }
   figure, img, .demo, .math.block, pre, .cite, .scrolly-stage > img { break-inside: avoid; }
   h2, h3 { break-after: avoid; }
+}
+
+/* 11. Finding your way. Each article links up to Writing and across to its neighbours; the reader
+   counts are small and muted, and the statistics page lists every page with its own line. */
+.crumb { margin: 0 0 0.6rem; font-size: 0.9rem; }
+.crumb a { text-decoration: none; }
+.crumb a::before { content: "← "; }
+.readers { color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
+.spark { width: 120px; height: 22px; vertical-align: middle; overflow: visible; }
+.spark polyline { fill: none; stroke: var(--accent); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.spark polygon { fill: var(--accent-soft); }
+.next-prev { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; margin: 2rem 0 1rem; }
+.next-prev a { display: block; padding: 0.9rem 1.1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); text-decoration: none; color: var(--fg); }
+.next-prev a:hover, .next-prev a:focus-visible { border-color: var(--accent); }
+.next-prev span { display: block; font-size: 0.8rem; color: var(--muted); }
+.next-prev .older span::before { content: "← "; }
+.next-prev .newer { text-align: right; grid-column: -2; }
+.next-prev .newer span::after { content: " →"; }
+.stats, .stats-note, .lost { max-width: var(--wide); margin: 0 auto 2rem; padding: 0 1.25rem; }
+.stats-total { margin: 0 0 2rem; }
+.stats-total .spark { width: 100%; height: 90px; }
+.stats-total figcaption { color: var(--muted); font-size: 0.9rem; }
+.stats-pages { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.stats-pages caption { text-align: left; color: var(--muted); margin-bottom: 0.5rem; }
+.stats-pages :is(th, td) { padding: 0.45rem 0.4rem; border-bottom: 1px solid var(--line); text-align: left; }
+.stats-pages :is(th, td):last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.stats-pages td:nth-child(2) { width: 130px; }
+.stats-note { color: var(--muted); font-size: 0.9rem; }
+.lost li { margin-bottom: 0.4rem; }
+@media (max-width: 34rem) {
+  .stats-pages td:nth-child(2), .stats-pages th:nth-child(2) { display: none; }
+  .next-prev .newer { grid-column: auto; }
 }

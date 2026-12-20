@@ -105,6 +105,60 @@ Commit the `doi:` line it writes. The page's "Cite this article" box and the PDF
   CNAMEs, DMARC), then create the mailbox `kevin.dunn`. Then add the address to the About page.
 - [ ] **LinkedIn posts:** LinkedIn, Settings, Data privacy, Get a copy of your data: Articles and
   Posts. The zip goes into an importer still to write.
+- [ ] **Page views at `/stats/`.** `tools/visits.py` runs the book's nightly counter over the same
+  logs, for this site's pages, and writes `/_stats/site.json`. Until it runs, the counts stay
+  hidden. On the server:
+
+  ```bash
+  ssh deploy@178.104.167.195
+  sudo -v
+  ```
+
+  ```bash
+  sudo git clone https://github.com/kgdunn/learnche-site.git /opt/learnche-site
+  ```
+
+  ```bash
+  sudo nano /etc/cron.d/learnche-site-stats
+  ```
+
+  The one line, 20 minutes after the book's count:
+
+  ```
+  37 4 * * *  root  cd /opt/learnche-site && git pull -q --ff-only && python3 tools/visits.py >> /var/log/learnche-site-stats.log 2>&1
+  ```
+
+  Try it once, then check the file is served:
+
+  ```bash
+  sudo python3 /opt/learnche-site/tools/visits.py
+  curl -s https://learnche.org/_stats/site.json | head -c 300
+  ```
+
+  Record the cron file in the hetzner-server README, in the same change.
+- [ ] **Page-not-found page.** In the learnche.org site file under `/etc/caddy/` (find it with
+  `sudo grep -rl "learnche.org" /etc/caddy/`), inside the site block:
+
+  ```bash
+  sudo nano /etc/caddy/<the site file>
+  ```
+
+  ```
+  handle_errors {
+      @missing expression {err.status_code} == 404
+      handle @missing {
+          rewrite * /404.html
+          file_server
+      }
+  }
+  ```
+
+  Then validate as the caddy user and restart (never reload: the admin API is off):
+
+  ```bash
+  sudo -u caddy caddy validate --config /etc/caddy/Caddyfile
+  sudo systemctl restart caddy
+  ```
 
 ## Reminders
 

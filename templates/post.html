@@ -17,6 +17,7 @@
 <article class="post">
   <header class="post-head">
     {% if post.draft %}<p class="draft-flag">Draft: not on the published site yet</p>{% endif %}
+    <p class="crumb"><a href="/blog/">Writing</a></p>
     <h1>{{ post.title }}</h1>
     <p class="meta">
       <time datetime="{{ post.date }}">{{ post.date | date }}</time> · {{ post.minutes }} min read
@@ -37,7 +38,13 @@
         {% set link = "https://doi.org/" ~ post.doi if post.doi else site.url ~ post.url %}<a href="{{ link }}">{{ link }}</a></p>
     </aside>
     {% if post.tags %}<p class="tags">{% for tag in post.tags %}<span>{{ tag }}</span>{% endfor %}</p>{% endif %}
-    <p><a href="/blog/">← All articles</a></p>
+    {# Filled by readers.js from the server's nightly counts; stays hidden where there are none #}
+    <p class="readers" data-readers="{{ post.url }}" hidden></p>
+    <nav class="next-prev" aria-label="More articles">
+      {% if older %}<a class="older" href="{{ older.url }}"><span>Older</span>{{ older.title }}</a>{% endif %}
+      {% if newer %}<a class="newer" href="{{ newer.url }}"><span>Newer</span>{{ newer.title }}</a>{% endif %}
+    </nav>
+    <p><a href="/blog/">All articles</a></p>
   </footer>
 </article>
 {% endblock %}

@@ -18,7 +18,12 @@ experiments.
   is still free to use.
 - **2014: McMaster's first MOOC.** [Experimentation for Improvement](https://www.coursera.org/learn/experimentation)
   ran on Coursera from 7 July to 15 August 2014, and has been an on-demand course since 2015.
-  By August 2019 more than 20,000 people had enrolled.
+  By August 2019 more than 20,000 people had enrolled, and more than 1,200 had completed it.
+
+## Education
+
+- **2002:** Masters in Chemical Engineering, McMaster University, Canada.
+- **1999:** Bachelors in Chemical Engineering, University of Cape Town, South Africa.
 
 ## What I work on
 

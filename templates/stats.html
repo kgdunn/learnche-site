@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block main %}
+<header class="page-head">
+  <h1>Statistics</h1>
+  <p class="lead">How many people read each page of this site over the last 180 days. The server counts
+    each address once a day for each page, leaves out search engines and other robots, and keeps no
+    address in the counts. Nothing runs in your browser to count you: see <a href="/privacy/">privacy</a>.</p>
+</header>
+{# readers.js fills this from /_stats/site.json, which the server rebuilds every night #}
+<div class="stats" data-stats>
+  <p class="stats-empty">No statistics yet: they appear here once the server has counted a full day of visits.</p>
+  <figure class="stats-total" hidden>
+    <div class="spark-wide"></div>
+    <figcaption></figcaption>
+  </figure>
+  <table class="stats-pages" hidden>
+    <caption>Page views by page, last 180 days, most read first</caption>
+    <thead><tr><th scope="col">Page</th><th scope="col">Per day</th><th scope="col">Views</th></tr></thead>
+    <tbody></tbody>
+  </table>
+</div>
+<script type="application/json" id="site-pages">{{ pages | map(attribute="url") | list | tojson }}</script>
+<script type="application/json" id="site-titles">{{ pages | map(attribute="title") | list | tojson }}</script>
+<p class="stats-note">The newest day is yesterday, so every day shown is complete. The same counts are
+  in <a href="/_stats/site.json">site.json</a>; the book has its <a href="/pid/stats">own statistics</a>.</p>
+{% endblock %}

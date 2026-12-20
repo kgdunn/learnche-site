@@ -1,11 +1,12 @@
-"""The tools: the Medium import, the Zenodo record, and the PDF of an article."""
+"""The tools: the Medium import, the Zenodo record, the PDF of an article, and the reader counts."""
 
 import datetime as dt
+import json
 
 import pytest
 
 import build
-from tools import import_posts, make_pdfs, zenodo
+from tools import import_posts, make_pdfs, visits, zenodo
 
 FEED = """<rss xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><item>
 <title>Avoid R-squared</title>
@@ -106,3 +107,43 @@ def test_article_prints_to_pdf():
     assert pdf == build.OUT / f"blog/{slug}/{slug}.pdf"
     assert pdf.read_bytes().startswith(b"%PDF")
     assert pdf.stat().st_size > 500_000  # its 21 figures are in it
+
+
+def caddy(ip, uri, when, status=200, agent="Mozilla/5.0 (X11; Linux x86_64)"):
+    request = {"client_ip": ip, "method": "GET", "uri": uri, "headers": {"User-Agent": [agent]}}
+    return json.dumps({"ts": when.timestamp(), "msg": "handled request", "request": request, "status": status})
+
+
+def test_readers_are_counted_once_a_day_per_page_with_the_books_counter(tmp_path):
+    """visits.py runs the book's counter (fetched from kgdunn/pid-book) on this site's pages."""
+    site = tmp_path / "site"
+    site.mkdir()
+    (site / "sitemap.xml").write_text(
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+        "<url><loc>https://learnche.org/</loc></url>"
+        "<url><loc>https://learnche.org/blog/a/</loc></url></urlset>"
+    )
+    day = dt.datetime.now(dt.UTC).replace(hour=9) - dt.timedelta(days=1)
+    lines = [
+        caddy("10.0.0.1", "/blog/a/", day),
+        caddy("10.0.0.1", "/blog/a/?utm_source=x", day),  # the same reader again: counted once
+        caddy("10.0.0.2", "/blog/a/index.html", day),
+        caddy("10.0.0.3", "/blog/a/", day, agent="Googlebot/2.1"),  # a robot
+        caddy("10.0.0.4", "/blog/a/figure.png", day),  # not a page
+        caddy("10.0.0.5", "/pid/contents", day),  # the book counts its own pages
+        caddy("10.0.0.6", "/blog/b/", day, status=404),
+        caddy("10.0.0.7", "/", day - dt.timedelta(days=1)),
+    ]
+    (tmp_path / "access.log").write_text("\n".join(lines) + "\n")
+    counter = build.fetch_source("pid", "scripts/server/build-sparklines.py")
+    output = tmp_path / "site.json"
+    visits.main(
+        ["--site", str(site), "--output", str(output), "--book-counter", str(counter),
+         "--config", str(tmp_path / "none.conf"), "--logs", str(tmp_path / "access.log"),
+         "--bot-list", str(tmp_path / "none.txt")]
+    )  # fmt: skip
+    counts = json.loads(output.read_text())
+    assert counts == {
+        "/blog/a/": [[day.date().isoformat(), 2]],
+        "/": [[(day - dt.timedelta(days=1)).date().isoformat(), 1]],
+    }
