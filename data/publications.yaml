@@ -21,7 +21,7 @@
   items:
     - authors: K. Dunn
       title: Avoid R-squared to judge regression model performance
-      url: /blog/avoid-r-squared-to-judge-regression-model-performance/
+      url: /articles/avoid-r-squared-to-judge-regression-model-performance/
       where: Towards Data Science
       year: 2021
     - authors: T. R. McCurdy, K. Volterman, R. Shiell, M. Zeadin, K. Dunn, J. De Melo, P. Helli

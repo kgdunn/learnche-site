@@ -1,6 +1,6 @@
 # Agent guide for learnche-site
 
-The source of learnche.org: Kevin Dunn's profile, courses, publications and blog. This file is
+The source of learnche.org: Kevin Dunn's profile, courses, publications and articles. This file is
 for AI coding agents and contributors; `CLAUDE.md` only imports it. `README.md` is for the
 public: what the site is, how to build it and write for it. Keep it in step when a workflow changes,
 and keep the owner's to-dos and the server's details out of it: they go in an issue, or in the
@@ -81,6 +81,8 @@ installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
   hand edits.
 - A printed number in a runnable block is echoed in a comment (`# 0.691`), and it must be what
   the code prints.
+- The site's writing is "articles", at `/articles/<slug>/`: never "blog", in addresses or in the
+  site's own text. The old `/blog/` addresses only forward; a test checks.
 - No em-dashes (U+2014) anywhere; a test checks content and data. Dates are written day first:
   20 December 2026. Say "Python code", never "the Python".
 - Never name a competing product in commits, pull requests or issues.

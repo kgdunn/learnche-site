@@ -56,7 +56,7 @@ class Post:
 
     @property
     def url(self) -> str:
-        return f"/blog/{self.slug}/"
+        return f"/articles/{self.slug}/"
 
     @property
     def minutes(self) -> int:
@@ -157,7 +157,7 @@ def load_posts(include_drafts: bool) -> tuple[list[Post], dict[str, set[str]]]:
         date, draft = meta["date"], bool(meta.get("draft"))
         if (draft or date > today) and not include_drafts:
             continue
-        out = OUT / "blog" / source.parent.name
+        out = OUT / "articles" / source.parent.name
         shutil.copytree(source.parent, out, ignore=shutil.ignore_patterns("*.md"))
         html, needs = render_markdown(text, out)
         post = Post(
@@ -235,7 +235,7 @@ def build(include_drafts: bool = False) -> list[Post]:
     # Every page, in reading order: the sitemap lists them, and the statistics count them.
     pages = [
         {"url": "/", "title": "Home"},
-        {"url": "/blog/", "title": "Writing"},
+        {"url": "/articles/", "title": "Articles"},
         *({"url": post.url, "title": post.title, "date": post.date} for post in posts),
         {"url": "/courses/", "title": "Courses"},
         {"url": "/publications/", "title": "Publications and talks"},
@@ -248,11 +248,18 @@ def build(include_drafts: bool = False) -> list[Post]:
         write(path, env.get_template(template).render(url=url, **data, **context))
 
     page("home.html", "index.html", "/", posts=posts[:3], title=None, description=SITE["description"])
-    page("blog.html", "blog/index.html", "/blog/", posts=posts, title="Writing", description=SITE["blog_description"])
+    page(
+        "articles.html",
+        "articles/index.html",
+        "/articles/",
+        posts=posts,
+        title="Articles",
+        description=SITE["articles_description"],
+    )
     for i, post in enumerate(posts):  # newest first
         page(
             "post.html",
-            f"blog/{post.slug}/index.html",
+            f"articles/{post.slug}/index.html",
             post.url,
             post=post,
             newer=posts[i - 1] if i else None,
@@ -276,7 +283,11 @@ def build(include_drafts: bool = False) -> list[Post]:
     page("stats.html", "stats/index.html", "/stats/", pages=pages, **stats)
     lost = {"title": "Page not found", "description": "This page does not exist."}
     page("404.html", "404.html", "/404.html", posts=posts[:3], **lost)
-    for old, new in SITE["redirects"].items():  # pages of the old site, so old links keep working
+    # The articles were at /blog/ for their first day. Those addresses forward, and building the
+    # folder lets the deploy clear out the copies the server still holds there.
+    moved = SITE["redirects"] | {"blog/index.html": "/articles/"}
+    moved |= {f"blog/{post.slug}/index.html": post.url for post in posts}
+    for old, new in moved.items():  # pages of the old site, so old links keep working
         page("redirect.html", old, new, title="Moved", description="This page has moved.", target=new)
     page("feed.xml", "feed.xml", "/feed.xml", posts=posts[:20])
     page("sitemap.xml", "sitemap.xml", "/sitemap.xml", pages=pages)

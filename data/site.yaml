@@ -3,8 +3,8 @@ tagline: Process improvement using data
 url: https://learnche.org
 description: >-
   Kevin Dunn: chemical engineer working on data analysis, designed experiments, latent variable
-  methods and process improvement. Writing, courses, publications and free teaching material.
-blog_description: Articles on designed experiments, regression, latent variable models and process improvement.
+  methods and process improvement. Articles, courses, publications and free teaching material.
+articles_description: Articles on designed experiments, regression, latent variable models and process improvement.
 courses_description: Free course material from McMaster University and online courses, licensed CC BY-SA.
 publications_description: Papers, a book chapter, talks on teaching, and software.
 stats_description: How many people read each page, counted from the server's logs, without cookies or trackers.
@@ -18,7 +18,7 @@ links:
   - {label: Medium, url: "https://kgdunn.medium.com"}
 
 nav:
-  - {label: Writing, url: /blog/}
+  - {label: Articles, url: /articles/}
   - {label: Courses, url: /courses/}
   - {label: Publications, url: /publications/}
   - {label: About, url: /about/}

@@ -9,20 +9,20 @@
       regression and latent variable models, and the software that makes them easy to use. I write about it
       here, and the courses I taught at McMaster University are free to use.</p>
     <p class="actions">
-      <a class="button" href="/blog/">Read the articles</a>
+      <a class="button" href="/articles/">Read the articles</a>
       <a class="button ghost" href="/about/">About me</a>
     </p>
   </div>
 </section>
 
 <section class="band" aria-labelledby="latest">
-  <h2 id="latest" data-reveal>Latest writing</h2>
+  <h2 id="latest" data-reveal>Latest articles</h2>
   <div class="cards">
     {% for post in posts %}
     {% with i = loop.index0 % 3 %}{% include "card.html" %}{% endwith %}
     {% endfor %}
   </div>
-  <p data-reveal><a class="more" href="/blog/">All articles →</a></p>
+  <p data-reveal><a class="more" href="/articles/">All articles →</a></p>
 </section>
 
 <section class="band" aria-labelledby="built">

@@ -20,7 +20,7 @@ uv run pytest                       # the checks the pull request runs
 
 ## Write an article
 
-1. Make a folder `content/posts/<slug>/`. The slug becomes the address, `/blog/<slug>/`.
+1. Make a folder `content/posts/<slug>/`. The slug becomes the address, `/articles/<slug>/`.
 2. Put `index.md` in it, with its images, and start it with:
 
    ```markdown

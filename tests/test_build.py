@@ -54,7 +54,7 @@ def test_every_published_post_has_a_page_and_a_feed_entry(site):
     feed = ET.parse(build.OUT / "feed.xml").getroot()
     entries = {e.findtext("{http://www.w3.org/2005/Atom}title") for e in feed}
     for post in site:
-        assert (build.OUT / f"blog/{post.slug}/index.html").exists()
+        assert (build.OUT / f"articles/{post.slug}/index.html").exists()
         assert post.title in entries or site.index(post) >= 20
     assert not any(post.draft for post in site)
 
@@ -121,6 +121,17 @@ def test_links_to_other_sites_open_in_a_new_tab(site):
 def test_old_pages_redirect(site):
     for old, new in build.SITE["redirects"].items():
         assert f'url={new}"' in (build.OUT / old).read_text()
+
+
+def test_articles_live_under_articles_and_old_blog_addresses_forward(site):
+    """The site never says "blog": the old /blog/ addresses only forward to /articles/."""
+    for post in site:
+        assert post.url == f"/articles/{post.slug}/"
+        assert f'url={post.url}"' in (build.OUT / f"blog/{post.slug}/index.html").read_text()
+    pages = [path for path in build.OUT.rglob("*.html") if "blog" not in path.relative_to(build.OUT).parts]
+    assert not [path for path in pages if 'href="/blog/' in path.read_text()]
+    own_words = [*ROOT.glob("templates/*"), *ROOT.glob("data/*.yaml"), *ROOT.glob("content/pages/*.md")]
+    assert not [path.name for path in own_words if "blog" in path.read_text().lower()]
 
 
 @pytest.mark.parametrize("file", CONTENT, ids=lambda p: str(p.relative_to(ROOT)))

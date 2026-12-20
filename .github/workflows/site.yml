@@ -96,6 +96,6 @@ jobs:
           DEPLOY_HOST: ${{ secrets.LEARNCHE_DEPLOY_HOST }}
         run: |
           rsync -avz _site/ "$SSH_USER@$DEPLOY_HOST:/"
-          for folder in $(cd _site && ls -d */); do  # blog/ site-assets/ courses/ ... : all built here
+          for folder in $(cd _site && ls -d */); do  # articles/ site-assets/ courses/ ... : all built here
             rsync -avz --delete-after "_site/$folder" "$SSH_USER@$DEPLOY_HOST:/$folder"
           done

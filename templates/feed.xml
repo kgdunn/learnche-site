@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
-  <title>{{ site.title }}: writing</title>
-  <subtitle>{{ site.blog_description }}</subtitle>
+  <title>{{ site.title }}: articles</title>
+  <subtitle>{{ site.articles_description }}</subtitle>
   <link href="{{ site.url }}/feed.xml" rel="self"/>
-  <link href="{{ site.url }}/blog/"/>
-  <id>{{ site.url }}/blog/</id>
+  <link href="{{ site.url }}/articles/"/>
+  <id>{{ site.url }}/articles/</id>
   <updated>{{ (posts[0].date if posts else now.date()) | rfc3339 }}</updated>
   <author><name>{{ site.author }}</name></author>
   {% for post in posts %}
