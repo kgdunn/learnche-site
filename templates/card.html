@@ -1,0 +1,8 @@
+<a class="card post-card" href="{{ post.url }}" data-reveal style="--i: {{ i }}">
+  {% if post.image and not post.image.startswith("http") %}
+  <img src="{{ post.url }}{{ post.image }}" alt="" loading="lazy" decoding="async">
+  {% endif %}
+  <h3>{{ post.title }}</h3>
+  <p>{{ post.summary }}</p>
+  <span class="meta"><time datetime="{{ post.date }}">{{ post.date | date }}</time> · {{ post.minutes }} min read</span>
+</a>

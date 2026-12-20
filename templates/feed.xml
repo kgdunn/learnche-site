@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>{{ site.title }}: writing</title>
+  <subtitle>{{ site.blog_description }}</subtitle>
+  <link href="{{ site.url }}/feed.xml" rel="self"/>
+  <link href="{{ site.url }}/blog/"/>
+  <id>{{ site.url }}/blog/</id>
+  <updated>{{ (posts[0].date if posts else now.date()) | rfc3339 }}</updated>
+  <author><name>{{ site.author }}</name></author>
+  {% for post in posts %}
+  <entry>
+    <title>{{ post.title }}</title>
+    <link href="{{ site.url }}{{ post.url }}"/>
+    <id>{{ site.url }}{{ post.url }}</id>
+    <published>{{ post.date | rfc3339 }}</published>
+    <updated>{{ post.date | rfc3339 }}</updated>
+    <summary>{{ post.summary }}</summary>
+    {# xml:base makes the post's relative image links resolve in a feed reader #}
+    <content type="html" xml:base="{{ site.url }}{{ post.url }}">{{ post.html }}</content>
+  </entry>
+  {% endfor %}
+</feed>

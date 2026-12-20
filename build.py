@@ -1,0 +1,272 @@
+"""Build learnche.org from Markdown and YAML into _site/.
+
+    uv run build.py            # the site as it will be published
+    uv run build.py --drafts   # also drafts, and posts dated in the future
+    uv run build.py --serve    # build, then serve it on http://localhost:8000
+
+A post is a folder, content/posts/<slug>/, holding index.md and anything the post
+uses (images, demo scripts). Everything in the folder is copied next to the page.
+"""
+
+import argparse
+import datetime as dt
+import functools
+import hashlib
+import html
+import http.server
+import re
+import shutil
+import urllib.request
+from dataclasses import dataclass
+from email.utils import format_datetime
+from pathlib import Path
+
+import yaml
+from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
+from markdown_it import MarkdownIt
+from markdown_it.renderer import RendererHTML
+from mdit_py_plugins.anchors import anchors_plugin
+from mdit_py_plugins.attrs import attrs_block_plugin, attrs_plugin
+from mdit_py_plugins.dollarmath import dollarmath_plugin
+from mdit_py_plugins.footnote import footnote_plugin
+from pygments import highlight
+from pygments.formatters import HtmlFormatter
+from pygments.lexers import get_lexer_by_name
+from pygments.util import ClassNotFound
+
+ROOT = Path(__file__).parent
+OUT = ROOT / "_site"
+SITE = yaml.safe_load((ROOT / "data/site.yaml").read_text())
+WORDS_PER_MINUTE = 230
+
+
+@dataclass
+class Post:
+    slug: str
+    title: str
+    date: dt.date
+    summary: str
+    html: str
+    tags: list[str]
+    image: str | None  # the card shown when the post is shared, relative to the post
+    original: dict | None  # where it first appeared: {"site": "Medium", "url": ...}
+    words: int
+    draft: bool
+    doi: str | None  # minted on Zenodo by tools/zenodo.py, which writes it into the front matter
+
+    @property
+    def url(self) -> str:
+        return f"/blog/{self.slug}/"
+
+    @property
+    def minutes(self) -> int:
+        return max(1, round(self.words / WORDS_PER_MINUTE))
+
+
+def split_front_matter(text: str) -> tuple[dict, str]:
+    """Return the YAML header between the first two '---' lines, and the Markdown after it."""
+    if not text.startswith("---\n"):
+        return {}, text
+    head, _, body = text[4:].partition("\n---\n")
+    return yaml.safe_load(head) or {}, body
+
+
+def fetch_source(name: str, path: str) -> Path:
+    """A file from another repository named in site.yaml `sources`, e.g. figures:doe/cube.png.
+
+    A checkout (or symbolic link) at sources/<name> wins, so a figure not yet pushed still
+    builds. Otherwise the file is downloaded once from GitHub and kept in sources/.
+    """
+    local = ROOT / "sources" / name / path
+    if not local.exists():
+        url = f"https://raw.githubusercontent.com/{SITE['sources'][name]}/HEAD/{path}"
+        local.parent.mkdir(parents=True, exist_ok=True)
+        urllib.request.urlretrieve(url, local)
+    return local
+
+
+def render_image(self, tokens, idx, options, env) -> str:
+    """Images load lazily; a `figures:path` source is fetched and copied next to the page."""
+    token = tokens[idx]
+    name, colon, path = token.attrGet("src").partition(":")
+    if colon and name in SITE["sources"]:
+        file = fetch_source(name, path)
+        shutil.copy2(file, env["out"] / file.name)
+        token.attrSet("src", file.name)
+    token.attrSet("loading", "lazy")
+    token.attrSet("decoding", "async")
+    return RendererHTML.image(self, tokens, idx, options, env)
+
+
+def render_fence(self, tokens, idx, options, env) -> str:
+    """A ```python run block gets a Run button in the browser (static/js/run-python.js)."""
+    html = RendererHTML.fence(self, tokens, idx, options, env)
+    if "run" in tokens[idx].info.split()[1:]:
+        env["features"].add("python")
+        return f'<div class="run-python">{html}</div>\n'
+    return html
+
+
+def pygments_highlight(code: str, lang: str, _attrs: str) -> str:
+    try:
+        lexer = get_lexer_by_name(lang)
+    except ClassNotFound:
+        return ""  # markdown-it then escapes the code itself
+    return highlight(code, lexer, HtmlFormatter(nowrap=True))
+
+
+@functools.cache
+def markdown() -> MarkdownIt:
+    md = (
+        MarkdownIt("commonmark", {"html": True, "typographer": True, "highlight": pygments_highlight})
+        .enable(["table", "strikethrough"])
+        .disable("replacements")  # keep smart quotes, but never turn "--" into a dash
+        .use(dollarmath_plugin, allow_space=False, allow_digits=False)  # "$5 and $10" is not math
+        .use(footnote_plugin)
+        .use(attrs_plugin)
+        .use(attrs_block_plugin)
+        .use(anchors_plugin, min_level=2, max_level=3, permalink=True, permalinkSymbol="#")
+    )
+    md.add_render_rule("image", render_image)
+    md.add_render_rule("fence", render_fence)
+    return md
+
+
+def render_markdown(text: str, out: Path) -> tuple[str, set[str]]:
+    """Markdown to HTML. Also returns which browser features the page needs: math, python."""
+    out.mkdir(parents=True, exist_ok=True)
+    env = {"out": out, "features": set()}
+    html = markdown().render(text, env)
+    if 'class="math' in html:
+        env["features"].add("math")
+    return html, env["features"]
+
+
+def first_paragraph(text: str, limit: int = 220) -> str:
+    paragraphs = (html.unescape(re.sub(r"<[^>]+>", "", p)).strip() for p in re.findall(r"<p>(.*?)</p>", text, re.S))
+    text = next((p for p in paragraphs if p), "")  # skip a paragraph that holds only an image
+    return text if len(text) <= limit else text[:limit].rsplit(" ", 1)[0] + "..."
+
+
+def load_posts(include_drafts: bool) -> tuple[list[Post], dict[str, set[str]]]:
+    """Every post due today or earlier, newest first. Copies each post's folder into _site/."""
+    today = dt.datetime.now(dt.UTC).date()
+    posts, features = [], {}
+    for source in sorted((ROOT / "content/posts").glob("*/index.md")):
+        meta, text = split_front_matter(source.read_text())
+        date, draft = meta["date"], bool(meta.get("draft"))
+        if (draft or date > today) and not include_drafts:
+            continue
+        out = OUT / "blog" / source.parent.name
+        shutil.copytree(source.parent, out, ignore=shutil.ignore_patterns("*.md"))
+        html, needs = render_markdown(text, out)
+        post = Post(
+            slug=source.parent.name,
+            title=meta["title"],
+            date=date,
+            summary=meta.get("summary") or first_paragraph(html),
+            html=html,
+            tags=meta.get("tags", []),
+            image=meta.get("image") or next(iter(re.findall(r'<img src="([^"]+)"', html)), None),
+            original=meta.get("original"),
+            words=len(re.sub(r"<[^>]+>", " ", html).split()),
+            draft=draft or date > today,
+            doi=meta.get("doi"),
+        )
+        posts.append(post)
+        features[post.slug] = needs
+    return sorted(posts, key=lambda p: p.date, reverse=True), features
+
+
+def day_month_year(date: dt.date) -> str:
+    return f"{date.day} {date:%B %Y}"  # 30 July 2026, never July 30, 2026
+
+
+@functools.cache
+def asset_url(path: str) -> str:
+    """URL of a file in static/, with a content hash so a changed file is never served stale."""
+    digest = hashlib.sha256((ROOT / "static" / path).read_bytes()).hexdigest()[:10]
+    return f"/static/{path}?v={digest}"
+
+
+def templates() -> Environment:
+    env = Environment(
+        loader=FileSystemLoader(ROOT / "templates"),
+        autoescape=select_autoescape(["html", "xml"]),
+        undefined=StrictUndefined,
+        trim_blocks=True,
+        lstrip_blocks=True,
+    )
+    env.filters["date"] = day_month_year
+    env.filters["rfc3339"] = lambda d: f"{d:%Y-%m-%d}T00:00:00Z"
+    env.filters["rfc2822"] = lambda d: format_datetime(dt.datetime(d.year, d.month, d.day, tzinfo=dt.UTC))
+    env.globals.update(site=SITE, asset=asset_url, now=dt.datetime.now(dt.UTC))
+    return env
+
+
+def write(path: str, html: str) -> None:
+    target = OUT / path
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(html)
+
+
+def build(include_drafts: bool = False) -> list[Post]:
+    shutil.rmtree(OUT, ignore_errors=True)
+    shutil.copytree(ROOT / "static", OUT / "static")
+    env = templates()
+    data = {
+        name: yaml.safe_load((ROOT / f"data/{name}.yaml").read_text())
+        for name in ("courses", "publications", "projects")
+    }
+    posts, features = load_posts(include_drafts)
+
+    def page(template: str, path: str, url: str, **context) -> None:
+        context.setdefault("features", set())
+        write(path, env.get_template(template).render(url=url, **data, **context))
+
+    page("home.html", "index.html", "/", posts=posts[:3], title=None, description=SITE["description"])
+    page("blog.html", "blog/index.html", "/blog/", posts=posts, title="Writing", description=SITE["blog_description"])
+    for post in posts:
+        page(
+            "post.html",
+            f"blog/{post.slug}/index.html",
+            post.url,
+            post=post,
+            title=post.title,
+            description=post.summary,
+            features=features[post.slug],
+        )
+    page("courses.html", "courses/index.html", "/courses/", title="Courses", description=SITE["courses_description"])
+    page(
+        "publications.html",
+        "publications/index.html",
+        "/publications/",
+        title="Publications and talks",
+        description=SITE["publications_description"],
+    )
+    for source in sorted((ROOT / "content/pages").glob("*.md")):
+        meta, text = split_front_matter(source.read_text())
+        html, needs = render_markdown(text, OUT / source.stem)
+        page("page.html", f"{source.stem}/index.html", f"/{source.stem}/", body=html, features=needs, **meta)
+    for old, new in SITE["redirects"].items():  # pages of the old site, so old links keep working
+        page("redirect.html", old, new, title="Moved", description="This page has moved.", target=new)
+    page("feed.xml", "feed.xml", "/feed.xml", posts=posts[:20])
+    page("sitemap.xml", "sitemap.xml", "/sitemap.xml", posts=posts)
+    return posts
+
+
+def serve(port: int = 8000) -> None:
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=OUT)
+    print(f"Serving _site/ on http://localhost:{port} (Ctrl+C stops)")
+    http.server.ThreadingHTTPServer(("localhost", port), handler).serve_forever()
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--drafts", action="store_true", help="include drafts and posts dated in the future")
+    parser.add_argument("--serve", action="store_true", help="serve _site/ on localhost after building")
+    args = parser.parse_args()
+    built = build(include_drafts=args.drafts)
+    print(f"Built {len(built)} posts into {OUT.relative_to(ROOT)}/")
+    if args.serve:
+        serve()

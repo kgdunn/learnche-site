@@ -1,0 +1,45 @@
+title: Kevin Dunn
+tagline: Process improvement using data
+url: https://learnche.org
+description: >-
+  Kevin Dunn: chemical engineer working on data analysis, designed experiments, latent variable
+  methods and process improvement. Writing, courses, publications and free teaching material.
+blog_description: Articles on designed experiments, regression, latent variable models and process improvement.
+courses_description: Free course material from McMaster University and online courses, licensed CC BY-SA.
+publications_description: Papers, a book chapter, talks on teaching, and software.
+author: Kevin Dunn
+cite_as: Dunn, K. G.  # author, as a citation writes it
+orcid: 0000-0002-0681-6794
+
+links:
+  - {label: LinkedIn, url: "https://www.linkedin.com/in/kgdunn"}
+  - {label: GitHub, url: "https://github.com/kgdunn"}
+  - {label: Medium, url: "https://kgdunn.medium.com"}
+
+nav:
+  - {label: Writing, url: /blog/}
+  - {label: Courses, url: /courses/}
+  - {label: Publications, url: /publications/}
+  - {label: About, url: /about/}
+  - {label: Book, url: /pid/}
+
+# Repositories that posts may take files from, as `name:path` in an image source.
+# Example: ![The ANOVA decomposition](figures:least-squares/ANOVA-graphically.png)
+sources:
+  figures: kgdunn/figures
+  pid: kgdunn/pid-book
+  process-improve: kgdunn/process-improve
+
+# Pages of the old site (2013 to 2026). Each becomes a stub that forwards to the new page.
+redirects:
+  about-kevin.html: /about/
+  contact-info.html: /about/#contact
+  resources.html: /courses/
+  teaching.html: /courses/#teaching
+  pid.html: /pid/
+
+# Versions of the libraries that pages load from jsDelivr when they need them.
+cdn:
+  katex: "0.19.1"
+  pyodide: "314.0.8"
+  plotly: "4.3.1"

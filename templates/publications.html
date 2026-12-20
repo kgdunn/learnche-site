@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block main %}
+<header class="page-head">
+  <h1>Publications and talks</h1>
+  <p class="lead">{{ site.publications_description }}</p>
+</header>
+{% for section in publications %}
+<section class="band prose" aria-labelledby="{{ section.id }}">
+  <h2 id="{{ section.id }}" data-reveal>{{ section.title }}</h2>
+  <ol class="refs" reversed>
+    {% for item in section['items'] %}
+    <li data-reveal>
+      {% if item.get('authors') %}<span class="authors">{{ item.authors }}</span>, {% endif %}
+      {% if item.get('url') %}<a href="{{ item.url }}">{{ item.title }}</a>{% else %}{{ item.title }}{% endif %}{% if item.get('where') %}, <span class="where">{{ item.where }}</span>{% endif %}{% if item.get('year') %}, {{ item.year }}{% endif %}.
+      {% if item.get('note') %}<span class="note">{{ item.note }}</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+{% endfor %}
+{% endblock %}
