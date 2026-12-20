@@ -57,7 +57,7 @@ def metadata(post: build.Post, meta: dict) -> dict:
         related.append({"identifier": original["url"], "relation": "isVariantFormOf", "scheme": "url"})
     return {
         "upload_type": "publication",
-        "publication_type": "other",  # Zenodo has no type for a blog article
+        "publication_type": "other",  # Zenodo has no type for an article on a website
         "title": post.title,
         "creators": [{"name": f"{last}, {first}", "orcid": site["orcid"]}],
         "description": f"<p>{html.escape(post.summary)}</p>"

@@ -3,7 +3,7 @@
 Runs nightly on the server, after the book's statistics. It runs the book's own counter,
 kgdunn/pid-book scripts/server/build-sparklines.py, with its settings, logs and bot list, and
 changes one thing: which requests count, and under what name. Here that is every page in this
-site's sitemap.xml, named by its path (/blog/<slug>/). So both count readers the same way:
+site's sitemap.xml, named by its path (/articles/<slug>/). So both count readers the same way:
 once a day per address, without bots, and no address is kept.
 
     python3 visits.py [--site /var/www/learnche.org] [--output .../_stats/site.json] [book flags]

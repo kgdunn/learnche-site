@@ -12,10 +12,10 @@ from tools.make_pdfs import serve
 
 pytestmark = pytest.mark.browser
 
-PAGES = ["/", "/blog/", "/courses/", "/publications/", "/about/", "/stats/", "/privacy/", "/404.html"]
+PAGES = ["/", "/articles/", "/courses/", "/publications/", "/about/", "/stats/", "/privacy/", "/404.html"]
 SOURCES = sorted(build.ROOT.glob("content/posts/*/index.md"))
-POSTS = [f"/blog/{source.parent.name}/" for source in SOURCES]
-RUNNABLE = [f"/blog/{source.parent.name}/" for source in SOURCES if "```python run" in source.read_text()]
+POSTS = [f"/articles/{source.parent.name}/" for source in SOURCES]
+RUNNABLE = [f"/articles/{source.parent.name}/" for source in SOURCES if "```python run" in source.read_text()]
 
 
 @pytest.fixture(scope="module")
@@ -99,7 +99,7 @@ def open_demo(browser, slug, name, errors):
     chromium, base = browser
     page = chromium.new_page(viewport={"width": 375, "height": 800}, reduced_motion="reduce")
     page.on("pageerror", lambda error: errors.append(str(error)))
-    page.goto(f"{base}/blog/{slug}/", wait_until="networkidle")
+    page.goto(f"{base}/articles/{slug}/", wait_until="networkidle")
     demo = page.locator(f"[data-demo='{name}.js']")
     demo.scroll_into_view_if_needed()
     demo.locator("canvas").first.wait_for()
@@ -133,7 +133,7 @@ def test_the_light_dark_switch_cycles_is_kept_and_is_shared_with_the_book(browse
     page.close()
 
     page = chromium.new_page(color_scheme="dark")
-    page.goto(base + "/blog/", wait_until="networkidle")
+    page.goto(base + "/articles/", wait_until="networkidle")
     page.locator(".mode-switch").click()  # on a dark system, the first click goes light
     expect(page.locator("body")).to_have_css("background-color", LIGHT)
     page.close()
@@ -263,7 +263,7 @@ def test_the_course_plan_writes_a_request_to_copy(browser):
     page = chromium.new_page(viewport={"width": 375, "height": 800}, reduced_motion="reduce")
     page.context.grant_permissions(["clipboard-read", "clipboard-write"])
     page.on("pageerror", lambda error: errors.append(str(error)))
-    page.goto(f"{base}/blog/{slug}/", wait_until="networkidle")
+    page.goto(f"{base}/articles/{slug}/", wait_until="networkidle")
     demo = page.locator("[data-demo='course-plan.js']")
     demo.scroll_into_view_if_needed()
     ask, spaced = demo.locator(".ask"), demo.locator(".lane").nth(1)
@@ -290,7 +290,7 @@ def test_r_squared_figures_respond_to_the_reader(browser):
     page = chromium.new_page(viewport={"width": 375, "height": 800}, reduced_motion="reduce")
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
-    page.goto(base + "/blog/avoid-r-squared-to-judge-regression-model-performance/", wait_until="networkidle")
+    page.goto(base + "/articles/avoid-r-squared-to-judge-regression-model-performance/", wait_until="networkidle")
     inked = "c => [...c.getContext('2d').getImageData(0, 0, c.width, c.height).data].some(Boolean)"
     for name in ["build", "swap", "spread", "more-data"]:
         demo = page.locator(f"[data-demo='r2-{name}.js']")

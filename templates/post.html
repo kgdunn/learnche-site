@@ -17,7 +17,7 @@
 <article class="post">
   <header class="post-head">
     {% if post.draft %}<p class="draft-flag">Draft: not on the published site yet</p>{% endif %}
-    <p class="crumb"><a href="/blog/">Writing</a></p>
+    <p class="crumb"><a href="/articles/">Articles</a></p>
     <h1>{{ post.title }}</h1>
     <p class="meta">
       <time datetime="{{ post.date }}">{{ post.date | date }}</time> · {{ post.minutes }} min read
@@ -44,7 +44,7 @@
       {% if older %}<a class="older" href="{{ older.url }}"><span>Older</span>{{ older.title }}</a>{% endif %}
       {% if newer %}<a class="newer" href="{{ newer.url }}"><span>Newer</span>{{ newer.title }}</a>{% endif %}
     </nav>
-    <p><a href="/blog/">All articles</a></p>
+    <p><a href="/articles/">All articles</a></p>
   </footer>
 </article>
 {% endblock %}

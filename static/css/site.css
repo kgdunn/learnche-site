@@ -292,7 +292,7 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
   h2, h3 { break-after: avoid; }
 }
 
-/* 11. Finding your way. Each article links up to Writing and across to its neighbours; the reader
+/* 11. Finding your way. Each article links up to Articles and across to its neighbours; the reader
    counts are small and muted, and the statistics page lists every page with its own line. */
 .crumb { margin: 0 0 0.6rem; font-size: 0.9rem; }
 .crumb a { text-decoration: none; }

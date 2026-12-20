@@ -1,4 +1,4 @@
-"""Print each built article to a PDF beside its page: _site/blog/<slug>/<slug>.pdf.
+"""Print each built article to a PDF beside its page: _site/articles/<slug>/<slug>.pdf.
 
     uv run build.py && uv run tools/make_pdfs.py          # every article
     uv run tools/make_pdfs.py <slug> [<slug> ...]          # only these
@@ -59,17 +59,17 @@ def make_pdfs(slugs: list[str]) -> list[Path]:
         # Reduced motion: each interactive figure shows its finished state, not the start of its animation.
         page = browser.new_page(color_scheme="light", reduced_motion="reduce")
         for slug in slugs:
-            page.goto(f"{base}/blog/{slug}/", wait_until="networkidle")
+            page.goto(f"{base}/articles/{slug}/", wait_until="networkidle")
             page.evaluate(SCROLL_THROUGH)
             page.wait_for_function(READY, timeout=60_000)
-            target = SITE / "blog" / slug / f"{slug}.pdf"
+            target = SITE / "articles" / slug / f"{slug}.pdf"
             page.pdf(
                 path=target,
                 format="A4",
                 print_background=True,
                 display_header_footer=True,
                 header_template="<span></span>",
-                footer_template=FOOTER.format(url=f"{URL}/blog/{slug}/"),
+                footer_template=FOOTER.format(url=f"{URL}/articles/{slug}/"),
                 prefer_css_page_size=True,
             )
             made.append(target)
@@ -82,7 +82,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("slugs", nargs="*", help="articles to print (default: every built article)")
     args = parser.parse_args()
-    built = sorted(p.parent.name for p in (SITE / "blog").glob("*/index.html"))
+    built = sorted(p.parent.name for p in (SITE / "articles").glob("*/index.html"))
     if unknown := set(args.slugs) - set(built):
         parser.error(f"not built: {', '.join(sorted(unknown))}")
     make_pdfs(args.slugs or built)
