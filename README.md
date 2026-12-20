@@ -1,82 +1,117 @@
-# learnche.org
+# learnche.org: how I run it
 
-The website of Kevin Dunn: writing, courses, publications and a profile. Plain HTML, CSS and
-JavaScript, built from Markdown and YAML by one Python file, `build.py`.
+The source of learnche.org: my profile, courses, publications and writing. A pull request into
+`main` publishes, once its checks are green. Agents read `AGENTS.md`; this file is for me.
+
+## Preview on my Mac
 
 ```bash
-uv sync --dev                     # once
-uv run build.py --serve           # build into _site/ and serve it on http://localhost:8000
-uv run build.py --drafts --serve  # the same, with drafts and articles dated in the future
-uv run pytest                     # tests; the browser ones need Chromium: uv run playwright install chromium
+uv sync --dev                       # once
+uv run build.py --drafts --serve    # http://localhost:8000, drafts and future articles included
 ```
 
-## Writing an article
+## Write and publish an article
 
-An article is a folder, `content/posts/<slug>/`, holding `index.md` and anything it uses. The
-folder name is the URL: `/blog/<slug>/`.
+1. Make a folder `content/posts/<slug>/`: the slug becomes the address, `/blog/<slug>/`.
+2. Put `index.md` in it, with any images, and start it with:
 
-```markdown
----
-title: Avoid R-squared to judge regression model performance
-date: 2026-12-20        # a future date publishes the article on that day
-summary: One sentence for the list of articles and for sharing.  # optional: else the first paragraph
-tags: [regression, metrics]
-draft: true             # optional: built only with --drafts
-original: {site: Medium, url: "https://..."}  # optional: where it first appeared
-doi: 10.5281/zenodo.123 # written by tools/zenodo.py
----
-```
+   ```markdown
+   ---
+   title: Running a model backwards for design
+   date: 2027-01-15
+   summary: One sentence for the list of articles and for LinkedIn's preview.
+   tags: [designed experiments, PLS]
+   draft: true
+   ---
+   ```
 
-What the Markdown can hold, beyond the usual:
+3. Preview it, then remove `draft: true`.
+4. Open a pull request and merge it once it is green. A future `date` waits: the site is rebuilt
+   every morning and the article appears on that day.
+5. Share the address on LinkedIn: the preview card comes from the title, summary and first image.
 
-| You write | You get |
+What an article can hold:
+
+| I write | Readers get |
 |---|---|
-| `$x_i$`, and `$$ ... $$` on lines of their own | Equations, set by KaTeX |
-| `![Caption](figures:least-squares/fit.png)` | A figure from the kgdunn/figures repository (also `pid:` and `process-improve:`; see `data/site.yaml`) |
-| A code block opened with ` ```python run ` | A Run button: the code runs in the reader's browser (Pyodide), numpy, pandas, Plotly and process-improve included |
-| `<div class="scrolly">` around several images | One sticky figure whose frames change as the reader scrolls; each image's alt text is its caption |
-| `<div class="demo" data-demo="my-demo.js">` | An interactive figure: a JavaScript module in the article's folder, exporting `default (element, {still}) => ({start(), stop()})`. It runs only while on screen |
+| `$x_i$`, and `$$ ... $$` on lines of their own | Typeset equations |
+| `![Caption](figures:least-squares/fit.png)` | A figure from my figures repository, fetched at build time |
+| A code block that opens with ` ```python run ` | A Run button; the code runs in their browser, process-improve included |
+| `<div class="scrolly">` around several images | A figure that changes frame as they scroll; each alt text is its caption |
+| `<div class="demo" data-demo="my-demo.js">` | An interactive figure from a JavaScript file in the article's folder |
+| `[^1]` and `[^1]: The note.` | Footnotes |
 
-Figures, demos, equations and code blocks rise into view as the reader scrolls. Readers who ask
-their system for reduced motion get none of it, and without JavaScript everything is visible.
+The R-squared article uses each of these: copy from it.
 
-Articles from Medium: `uv run tools/import_posts.py medium https://kgdunn.medium.com/feed`.
+## Give an article a DOI
 
-## Publishing
-
-Merging to `main` publishes: `.github/workflows/site.yml` tests, builds, prints every article to
-PDF and copies the site to the server. It also runs daily, for articles dated in the future. It
-adds and replaces files at the site root but deletes only inside the folders it builds, because
-the root also holds the book (`/pid/`), the course wikis and `/ulendo/`.
-
-It needs three repository secrets, the same kind as the book's: `LEARNCHE_SSH_KEY` (a private
-key that the server restricts to rsync into the site folder), `LEARNCHE_SSH_USER` (`deploy`) and
-`LEARNCHE_KNOWN_HOSTS`. Without them, the deploy steps are skipped.
-
-## A DOI for an article
-
-`tools/zenodo.py` archives an article's PDF on Zenodo, which gives it a DOI:
+Needs a Zenodo personal token (Zenodo, Applications, Personal access tokens; scopes
+`deposit:write` and `deposit:actions`) in `ZENODO_TOKEN`. Rehearse on sandbox.zenodo.org with its
+own token in `ZENODO_SANDBOX_TOKEN`.
 
 ```bash
-uv run tools/zenodo.py <slug> --dry-run   # what would be sent
-uv run tools/zenodo.py <slug> --sandbox   # rehearse on sandbox.zenodo.org (ZENODO_SANDBOX_TOKEN)
-uv run tools/zenodo.py <slug>             # reserve the DOI, upload the PDF; a draft to check
-uv run tools/zenodo.py <slug> --publish   # publish: permanent
+uv run tools/zenodo.py <slug> --dry-run    # what would be sent
+uv run tools/zenodo.py <slug> --sandbox    # rehearse; then delete the doi: line it wrote
+uv run tools/zenodo.py <slug>              # reserve the DOI and upload the PDF: a draft to check
+uv run tools/zenodo.py <slug> --publish    # publish: permanent
 ```
 
-The DOI is written into the article's front matter: commit it, and the page shows it in its
-"Cite this article" box, the PDF carries it, and Google Scholar's tags include it.
+Commit the `doi:` line it writes. The page's "Cite this article" box and the PDF then carry the DOI.
 
-## Layout
+## Other changes
 
-```
-build.py            the builder
-content/posts/      articles, one folder each
-content/pages/      other pages: about.md becomes /about/
-data/               site.yaml (title, menu, links, redirects), courses, publications, projects
-templates/          Jinja2 templates
-static/             css/site.css, js/ (motion, math, the Python runner, the home page's figure)
-tools/              import_posts.py, make_pdfs.py, zenodo.py
-```
+- Profile: `content/pages/about.md`. Courses, publications, projects: `data/*.yaml`.
+- Menu, links, redirects from the old site's pages: `data/site.yaml`.
+- Articles from Medium: `uv run tools/import_posts.py medium https://kgdunn.medium.com/feed`.
+  It skips articles already here, so my edits to them are safe.
 
-Text and figures are licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+## One-time setup (to do)
+
+- [ ] **Make `main` the default branch:** GitHub, the repository, Settings, General, Default branch.
+- [ ] **Deploy key.** Reuse the book's key file if I still have it. Otherwise, on the Mac:
+
+  ```bash
+  ssh-keygen -t ed25519 -N "" -C "learnche-site deploy" -f ~/.ssh/learnche_site_deploy
+  cat ~/.ssh/learnche_site_deploy.pub
+  ```
+
+  On the server, as `deploy`, add one line to `~/.ssh/authorized_keys`:
+
+  ```bash
+  ssh deploy@178.104.167.195
+  ```
+
+  ```bash
+  nano ~/.ssh/authorized_keys
+  ```
+
+  The line, with the public key printed above in place of `ssh-ed25519 AAAA...`:
+
+  ```
+  restrict,command="/usr/bin/rrsync -wo /home/deploy/learnche/site" ssh-ed25519 AAAA... learnche-site deploy
+  ```
+
+  Then, on the Mac, the three repository secrets:
+
+  ```bash
+  gh secret set LEARNCHE_SSH_KEY -R kgdunn/learnche-site < ~/.ssh/learnche_site_deploy
+  gh secret set LEARNCHE_SSH_USER -R kgdunn/learnche-site --body deploy
+  ssh-keyscan -H 178.104.167.195 | gh secret set LEARNCHE_KNOWN_HOSTS -R kgdunn/learnche-site
+  ```
+
+  Record the new key in the hetzner-server README, in the same change.
+- [ ] **Email `Kevin.Dunn@learnche.org`** (Migadu, as for factori.al): add learnche.org in Migadu,
+  enter the DNS records it lists in Cloudflare (two MX, SPF, its verification TXT, three DKIM
+  CNAMEs, DMARC), then create the mailbox `kevin.dunn`. Then add the address to the About page.
+- [ ] **LinkedIn posts:** LinkedIn, Settings, Data privacy, Get a copy of your data: Articles and
+  Posts. The zip goes into an importer still to write.
+
+## Reminders
+
+- [ ] **Medium, "Avoid R-squared":** the R comments say `R^2 = 0.657`. That is R's adjusted
+  R-squared; R-squared is 0.691. Corrected here on 20 December 2026; correct it on Medium too.
+
+## If a deploy goes wrong
+
+Revert the change on `main` with a pull request: the workflow redeploys the version before. It
+never deletes `/pid/`, the course wikis or `/ulendo/`, which other repositories deploy.
