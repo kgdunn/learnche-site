@@ -46,6 +46,8 @@ process data with untapped value.
 - [factori.al](https://factori.al/), for web-based design, analysis and optimization of systems.
 - [openmv.net](https://openmv.net/), an open repository of process and industrial datasets, which
   I maintain.
+- [literature.learnche.org](https://literature.learnche.org/), a collection of references on
+  latent-variable methods and applications.
 
 ## Contact
 
