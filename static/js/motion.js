@@ -3,7 +3,8 @@
 //  2. [data-demo="url.js"] elements load that module the first time they are seen, then get
 //     start() when visible and stop() when not, so nothing animates off screen.
 //  3. .scrolly blocks show one sticky frame at a time, chosen by how far the reader has scrolled.
-// A demo module exports: default (element) => ({ start() {}, stop() {} }).
+// A demo module exports: default (element, { still }) => ({ start() {}, stop() {} }), or an async function
+// if it reads data first. An element gets data-ready once its figure stands.
 
 document.documentElement.classList.add("motion");
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -12,11 +13,11 @@ const demos = new WeakMap();
 async function toggleDemo(el, visible) {
   if (!demos.has(el)) {
     if (!visible) return;
-    const module = await import(new URL(el.dataset.demo, location.href));
-    demos.set(el, module.default(el, { still }));
+    demos.set(el, import(new URL(el.dataset.demo, location.href)).then((module) => module.default(el, { still })));
   }
-  const demo = demos.get(el);
-  visible && !still ? demo.start() : demo.stop();
+  const demo = await demos.get(el);
+  el.dataset.ready = "";
+  el.classList.contains("in-view") && !still ? demo.start() : demo.stop();  // it may have left the screen by now
 }
 
 const observer = new IntersectionObserver((entries) => {

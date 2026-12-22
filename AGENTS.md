@@ -52,8 +52,9 @@ installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
   a click first runs earlier blocks not yet run. `python-worker.js` is a copy of
   kgdunn/pid-book `_static/js/run-in-browser-worker.js`: fix both, and keep them in step.
 - `<div class="demo" data-demo="x.js">`: `x.js` sits in the article's folder and exports
-  `default (element, {still}) => ({start(), stop()})`. `motion.js` imports it when it first comes
-  into view and calls `start` / `stop` as it enters and leaves the screen.
+  `default (element, {still}) => ({start(), stop()})`, or an async function if it reads data first.
+  `motion.js` imports it when it first comes into view, and calls `start` / `stop` as it enters and
+  leaves the screen. A script that makes a figure's data, with its command, sits beside the data.
   A figure on a canvas draws with `/site-assets/js/plot.js`. Every figure plays by itself until the
   reader touches it, and shows its finished state when `still` is true (reduced motion, and the
   PDF). Each article gets its own kind of interaction: do not repeat one trick on every page.
