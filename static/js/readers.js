@@ -1,7 +1,7 @@
 // Page views, counted by the server from its logs (tools/visits.py writes /_stats/site.json every
 // night). This script only reads that file from the site itself: it sends nothing, and sets nothing.
 // Where the file is missing, on a local build or a copy of the site elsewhere, nothing is shown.
-const DAYS = 180;
+const DAYS = 180;  // the longest period shown; shorter while there are fewer days
 const SVG = "http://www.w3.org/2000/svg";
 
 const response = await fetch("/_stats/site.json").catch(() => null);
@@ -9,10 +9,12 @@ const data = response?.ok ? await response.json().catch(() => null) : null;
 if (data && typeof data === "object") show(data);
 
 function show(data) {
-  // The last day in the file is the newest complete day; count back DAYS days from it.
-  const last = Object.values(data).flat().map(([day]) => day).sort().at(-1);
+  // From the first day counted, or the last DAYS days, to the newest complete day in the file.
+  const counted = Object.values(data).flat().map(([day]) => day).sort(), last = counted.at(-1);
   if (!last) return;
-  const days = Array.from({ length: DAYS }, (_, k) => isoDay(last, k - DAYS + 1));
+  const length = Math.min(DAYS, (Date.parse(last) - Date.parse(counted[0])) / 864e5 + 1);
+  const days = Array.from({ length }, (_, k) => isoDay(last, k - length + 1));
+  const period = length < DAYS ? `since ${longDate(days[0])}` : `in the last ${DAYS} days`;
   const series = (page) => {
     const counts = new Map(data[page] ?? []);
     return days.map((day) => counts.get(day) ?? 0);
@@ -22,7 +24,7 @@ function show(data) {
   for (const mount of document.querySelectorAll("[data-readers]")) {
     const values = series(mount.dataset.readers);
     if (!sum(values)) continue;
-    mount.append(spark(values, 120, 22), ` ${sum(values).toLocaleString("en")} page views in the last ${DAYS} days · `,
+    mount.append(spark(values, 120, 22), ` ${sum(values).toLocaleString("en")} page views ${period} · `,
       Object.assign(document.createElement("a"), { href: "/stats/", textContent: "Statistics" }));
     mount.hidden = false;
   }
@@ -37,7 +39,7 @@ function show(data) {
   const figure = stats.querySelector(".stats-total");
   figure.querySelector(".spark-wide").append(spark(total, 600, 90));
   figure.querySelector("figcaption").textContent =
-    `${sum(total).toLocaleString("en")} page views on the whole site, ${days[0]} to ${last}.`;
+    `${sum(total).toLocaleString("en")} page views on the whole site, from ${longDate(days[0])} to ${longDate(last)}.`;
   figure.hidden = false;
   const body = stats.querySelector("tbody");
   for (const row of rows.sort((a, b) => sum(b.values) - sum(a.values))) {
@@ -55,10 +57,14 @@ function isoDay(day, offset) {
   return date.toISOString().slice(0, 10);
 }
 
+function longDate(day) {
+  return new Date(day).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+}
+
 // A line over the days, with the area under it shaded; scaled to its own highest day.
 function spark(values, width, height) {
   const top = Math.max(...values, 1);
-  const x = (k) => ((k / (values.length - 1)) * width).toFixed(1);
+  const x = (k) => ((k / Math.max(1, values.length - 1)) * width).toFixed(1);
   const y = (v) => (height - 1 - (v / top) * (height - 2)).toFixed(1);
   const line = values.map((v, k) => `${x(k)},${y(v)}`).join(" ");
   const svg = document.createElementNS(SVG, "svg");
