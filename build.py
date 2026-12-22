@@ -49,7 +49,7 @@ class Post:
     html: str
     tags: list[str]
     image: str | None  # the card shown when the post is shared, relative to the post
-    original: dict | None  # where it first appeared: {"site": "Medium", "url": ...}
+    original: dict | None  # where it first appeared: {"site": "Medium", "url": ...}, the url optional
     words: int
     draft: bool
     doi: str | None  # minted on Zenodo by tools/zenodo.py, which writes it into the front matter

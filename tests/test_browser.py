@@ -94,7 +94,7 @@ def test_echoes_are_read_from_the_line_of_a_print_and_the_lines_below():
     assert echoes(code) == [" 1", " 2", " 3"]
 
 
-def open_demo(browser, slug, name, errors):
+def open_demo(browser, slug, name, errors, ready="canvas"):
     """The page of an article, with reduced motion, and its interactive figure once it has drawn."""
     chromium, base = browser
     page = chromium.new_page(viewport={"width": 375, "height": 800}, reduced_motion="reduce")
@@ -102,8 +102,43 @@ def open_demo(browser, slug, name, errors):
     page.goto(f"{base}/articles/{slug}/", wait_until="networkidle")
     demo = page.locator(f"[data-demo='{name}.js']")
     demo.scroll_into_view_if_needed()
-    demo.locator("canvas").first.wait_for()
+    demo.locator(ready).first.wait_for()
     return page, demo
+
+
+def test_the_house_names_its_worst_suspect_at_each_outdoor_temperature(browser):
+    errors = []
+    page, demo = open_demo(browser, "interviewing-my-house", "suspects", errors, ready="svg")
+    demo.get_by_role("button", name="Windows").click()
+    expect(demo.locator(".ask")).to_contain_text("It is the shared wall, with 950 W. You accused the windows: 610 W.")
+    demo.locator("input").fill("15")  # the soil stays cold when the weather does not
+    expect(demo.locator(".ask")).to_contain_text("It is the floor and the soil, with 250 W.")
+    demo.get_by_role("button", name="Ask again").click()
+    expect(demo.locator(".ask")).to_contain_text("Which of these six lets the most heat out?")
+    page.close()
+    assert not errors
+
+
+def test_the_reader_draws_the_heat_and_the_room_follows(browser):
+    errors = []
+    page, demo = open_demo(browser, "interviewing-my-house", "heat-ahead", errors)
+    note, today = demo.locator(".note"), demo.locator(".readout b").first
+    demo.get_by_role("button", name="Thermostat").click()
+    expect(today).to_have_text("€7.97")  # what the article's Python block prints: a test runs it
+    demo.get_by_role("button", name="Best plan").click()
+    expect(today).to_have_text("€7.57")
+    expect(note).to_have_text("Comfortable all day, and €0.40 cheaper than the thermostat.")
+    bars = demo.locator("canvas").first
+    bars.scroll_into_view_if_needed()
+    box = bars.bounding_box()
+    for height, verdict in ((0.12, "Too warm"), (0.8, "Too cold")):  # one stroke along the top, one near the bottom
+        page.mouse.move(box["x"] + 40, box["y"] + height * box["height"])
+        page.mouse.down()
+        page.mouse.move(box["x"] + box["width"] - 14, box["y"] + height * box["height"], steps=4)
+        page.mouse.up()
+        expect(note).to_contain_text(verdict)
+    page.close()
+    assert not errors
 
 
 LIGHT, DARK, PAPER = "rgb(251, 250, 247)", "rgb(16, 20, 24)", "rgb(255, 255, 255)"

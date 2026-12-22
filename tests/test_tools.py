@@ -91,6 +91,12 @@ def test_zenodo_record_links_the_article_and_where_it_first_appeared():
     ]
 
 
+def test_zenodo_metadata_of_an_article_first_published_without_an_address():
+    original = {"site": "LinkedIn"}
+    record = zenodo.metadata(post(original=original), {"original": original})
+    assert [link["relation"] for link in record["related_identifiers"]] == ["isIdenticalTo"]
+
+
 def test_zenodo_doi_goes_at_the_end_of_the_front_matter(tmp_path):
     source = tmp_path / "index.md"
     source.write_text("---\ntitle: A post\ndate: 2026-12-20\n---\n\nText with --- inside.\n")

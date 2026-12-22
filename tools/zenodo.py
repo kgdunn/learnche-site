@@ -53,8 +53,8 @@ def metadata(post: build.Post, meta: dict) -> dict:
     url = f"{site['url']}{post.url}"
     first, _, last = site["author"].rpartition(" ")
     related = [{"identifier": url, "relation": "isIdenticalTo", "scheme": "url"}]
-    if original := meta.get("original"):
-        related.append({"identifier": original["url"], "relation": "isVariantFormOf", "scheme": "url"})
+    if original := (meta.get("original") or {}).get("url"):
+        related.append({"identifier": original, "relation": "isVariantFormOf", "scheme": "url"})
     return {
         "upload_type": "publication",
         "publication_type": "other",  # Zenodo has no type for an article on a website

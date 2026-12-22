@@ -247,6 +247,29 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
 .demo .interval i { position: absolute; top: 0.35rem; height: 0.5rem; border-radius: 99px; background: var(--accent); }
 .demo .interval b { position: absolute; top: 0; width: 2px; height: 1.2rem; background: var(--ochre); }
 .demo .interval span { position: absolute; top: 1.3rem; transform: translateX(-50%); white-space: nowrap; }
+/* A drawing of a house in the dark, with a lamp on one part at a time; once `lit`, a circle on each part. */
+.house-scene { max-width: 34rem; margin-inline: auto; }
+.house-scene svg { display: block; width: 100%; height: auto; }
+.house-scene :is(.house, .far, .thin, .duct) { stroke: var(--muted); stroke-width: 1.5; fill: none; }
+.house-scene .house { fill: var(--accent-soft); stroke: var(--fg); stroke-width: 2.5; }
+.house-scene .far { stroke: var(--line); }
+.house-scene .far.solid { fill: var(--card); stroke: var(--muted); }
+.house-scene .thin { stroke-width: 1; }
+.house-scene .duct { stroke-width: 4; }
+.house-scene .pane { fill: var(--card); stroke: var(--muted); }
+.house-scene .ground { fill: var(--code-bg); }
+.house-scene text { fill: var(--muted); font: 11px var(--sans); text-anchor: middle; }
+.house-scene text.left { text-anchor: start; }
+.house-scene mask circle { transition: cx 0.8s, cy 0.8s; }
+.house-scene .dark { fill: var(--bg); opacity: 0.82; transition: opacity 0.6s; }
+.house-scene.lit .dark { opacity: 0; }
+.house-scene .heat { opacity: 0; transition: opacity 0.6s; }
+.house-scene.lit .heat { opacity: 1; }
+.house-scene .heat circle { fill: var(--accent); transition: r 0.6s; }
+.house-scene .heat.most circle { fill: var(--ochre); }
+.house-scene .heat text { fill: var(--bg); font-weight: 600; }
+.demo canvas:is(.bars, .temps) { aspect-ratio: 16 / 5; }  /* two charts of one day, one above the other */
+@media (max-width: 34rem) { .demo canvas:is(.bars, .temps) { aspect-ratio: 16 / 8; } }
 /* Without JavaScript the frames are a plain column of figures. With it, the container is tall
    and one sticky frame changes as the reader scrolls through it (static/js/motion.js). */
 .js .scrolly { position: relative; height: calc(var(--frames, 1) * 38vh + 60vh); }
@@ -298,6 +321,7 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
   .prose > :is(figure, .demo, .scrolly) { float: left; width: 100%; box-sizing: border-box; }
   .prose > .demo { width: 15cm; margin-inline: calc(50% - 7.5cm); }
   .demo > .demo-caption { max-width: none; margin: 0.8rem 0 0; }
+  .house-scene { max-width: 8cm; }
   .prose > figure.beside { float: right; width: 50%; margin: 0.3rem 0 1rem 6mm; }
   .prose h2, .post-foot { clear: both; }
   .js .prose > *, .js [data-reveal] { opacity: 1 !important; translate: none !important; transition: none !important; }
@@ -307,7 +331,8 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
   .demo::after { content: "Interactive on the web page."; display: block; color: var(--muted); font-size: 0.85rem; }
   pre { white-space: pre-wrap; overflow: visible; }
   .prose > :is(pre, .run-python) { display: flow-root; min-width: 60%; }  /* below a plot beside the text, never squeezed next to it */
-  figure, img, .demo, .math.block, pre, .cite, .scrolly-stage > img { break-inside: avoid; }
+  pre { orphans: 8; widows: 8; }  /* only code of 16 lines or more may continue on the next page */
+  figure, img, .demo, .math.block, .cite, .scrolly-stage > img { break-inside: avoid; }
   h2, h3 { break-after: avoid; }
 }
 

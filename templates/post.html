@@ -21,7 +21,7 @@
     <h1>{{ post.title }}</h1>
     <p class="meta">
       <time datetime="{{ post.date }}">{{ post.date | date }}</time> · {{ post.minutes }} min read
-      {% if post.original %}· First published on <a href="{{ post.original.url }}">{{ post.original.site }}</a>{% endif %}
+      {% if post.original %}· First published on {% if post.original.get('url') %}<a href="{{ post.original.url }}">{{ post.original.site }}</a>{% else %}{{ post.original.site }}{% endif %}{% endif %}
       · <a href="{{ post.slug }}.pdf" download>Download PDF</a>
     </p>
     {# Only in the PDF and on paper: where the article lives #}
