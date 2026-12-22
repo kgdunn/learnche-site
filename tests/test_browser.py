@@ -430,8 +430,10 @@ def test_reader_counts_draw_on_articles_and_the_statistics_page(browser):
         assert page.evaluate("document.documentElement.scrollWidth - innerWidth") <= 0
         counts["/"].insert(0, ["2026-01-01", 5])  # more than 180 days of counts: the last 180 show
         (stats / "site.json").write_text(json.dumps(counts))
+        page.close()
+        page = chromium.new_page()  # a new session: this one's cache may hold the first file
         page.goto(base + POSTS[0])
-        readers.filter(has_text="7 page views in the last 180 days").wait_for()
+        page.locator(".readers").filter(has_text="7 page views in the last 180 days").wait_for()
         page.close()
     finally:
         (stats / "site.json").unlink()
