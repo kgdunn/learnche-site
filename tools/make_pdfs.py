@@ -35,7 +35,7 @@ SCROLL_THROUGH = """async () => {
 
 # Ready to print once every image has loaded and every equation is typeset.
 READY = """() => [...document.images].every((img) => img.complete)
-  && document.querySelectorAll(".math:not(:has(.katex))").length === 0"""
+  && !document.querySelector(".math:not(:has(.katex)), [data-demo]:not([data-ready])")"""
 
 # Two changes for paper that CSS cannot make (site.css section 10). A plot no wider than 1.3 times its
 # height, printed 8.5 cm high, leaves 7 cm of the line: it is marked `beside`, and the text flows round it.

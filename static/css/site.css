@@ -270,6 +270,9 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
 .house-scene .heat text { fill: var(--bg); font-weight: 600; }
 .demo canvas:is(.bars, .temps) { aspect-ratio: 16 / 5; }  /* two charts of one day, one above the other */
 @media (max-width: 34rem) { .demo canvas:is(.bars, .temps) { aspect-ratio: 16 / 8; } }
+.demo canvas.unfold { aspect-ratio: 4 / 3; max-width: 40rem; margin-inline: auto; }
+.demo canvas.strip { aspect-ratio: 16 / 4; }  /* one of several charts against the same time */
+@media (max-width: 34rem) { .demo canvas.strip { aspect-ratio: 16 / 7; } }
 /* Without JavaScript the frames are a plain column of figures. With it, the container is tall
    and one sticky frame changes as the reader scrolls through it (static/js/motion.js). */
 .js .scrolly { position: relative; height: calc(var(--frames, 1) * 38vh + 60vh); }

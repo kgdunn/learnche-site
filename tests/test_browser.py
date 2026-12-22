@@ -94,7 +94,7 @@ def test_echoes_are_read_from_the_line_of_a_print_and_the_lines_below():
     assert echoes(code) == [" 1", " 2", " 3"]
 
 
-def open_demo(browser, slug, name, errors, ready="canvas"):
+def open_demo(browser, slug, name, errors):
     """The page of an article, with reduced motion, and its interactive figure once it has drawn."""
     chromium, base = browser
     page = chromium.new_page(viewport={"width": 375, "height": 800}, reduced_motion="reduce")
@@ -102,13 +102,13 @@ def open_demo(browser, slug, name, errors, ready="canvas"):
     page.goto(f"{base}/articles/{slug}/", wait_until="networkidle")
     demo = page.locator(f"[data-demo='{name}.js']")
     demo.scroll_into_view_if_needed()
-    demo.locator(ready).first.wait_for()
+    page.locator(f"[data-demo='{name}.js'][data-ready]").wait_for()
     return page, demo
 
 
 def test_the_house_names_its_worst_suspect_at_each_outdoor_temperature(browser):
     errors = []
-    page, demo = open_demo(browser, "interviewing-my-house", "suspects", errors, ready="svg")
+    page, demo = open_demo(browser, "interviewing-my-house", "suspects", errors)
     demo.get_by_role("button", name="Windows").click()
     expect(demo.locator(".ask")).to_contain_text("It is the shared wall, with 950 W. You accused the windows: 610 W.")
     demo.locator("input").fill("15")  # the soil stays cold when the weather does not
@@ -137,6 +137,52 @@ def test_the_reader_draws_the_heat_and_the_room_follows(browser):
         page.mouse.move(box["x"] + box["width"] - 14, box["y"] + height * box["height"], steps=4)
         page.mouse.up()
         expect(note).to_contain_text(verdict)
+    page.close()
+    assert not errors
+
+
+def test_the_cube_of_batches_unfolds_to_a_table_and_a_map_that_answers_a_tap(browser):
+    errors = []
+    page, demo = open_demo(browser, "batch-processes-can-be-mysterious", "unfold", errors)
+    note, slider = demo.locator(".note"), demo.locator("input")
+    for place, text in (("0", "A cube of data."), ("1", "Now it is a table."), ("2", "A map of all 55 batches.")):
+        slider.fill(place)
+        expect(note).to_contain_text(text)
+    canvas = demo.locator("canvas")
+    canvas.scroll_into_view_if_needed()
+    x, y = canvas.evaluate(
+        """async (canvas) => {
+          const { scales } = await import('/site-assets/js/plot.js');
+          const { nylon } = await (await fetch('batches.json')).json();
+          const s = scales(canvas, { x: [-52, 76], y: [-36, 48] }), [a, b] = nylon.scores[nylon.batches.indexOf(54)];
+          return [s.px(a), s.py(b)];
+        }"""
+    )
+    canvas.click(position={"x": x, "y": y})
+    expect(note).to_have_text("Batch 54: poor quality. It lies far from the others.")
+    page.close()
+    assert not errors
+
+
+def test_the_reader_stops_a_batch_and_hears_what_the_model_and_the_laboratory_found(browser):
+    chromium, base = browser
+    errors = []
+    page = chromium.new_page(viewport={"width": 375, "height": 900})  # with motion: the batches run
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(f"{base}/articles/batch-processes-can-be-mysterious/", wait_until="networkidle")
+    demo = page.locator("[data-demo='watch.js']")
+    demo.scroll_into_view_if_needed()
+    page.locator("[data-demo='watch.js'][data-ready]").wait_for()
+    note, stop, following = demo.locator(".note"), *(demo.get_by_role("button", name=n) for n in ("Stop", "Next"))
+    expect(note).to_contain_text("Batch 1 of 4 is running.")
+    stop.click()
+    expect(note).to_contain_text("before anything had happened; the model raised its alarm at sample 105.")
+    expect(note).to_contain_text("2.0 standard deviations below normal")
+    following.click()
+    stop.click()
+    expect(note).to_contain_text("nothing was wrong: a false alarm.")
+    following.click()
+    expect(note).to_contain_text("Batch 3 of 4 is running.")
     page.close()
     assert not errors
 
