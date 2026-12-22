@@ -187,6 +187,51 @@ def test_the_reader_stops_a_batch_and_hears_what_the_model_and_the_laboratory_fo
     assert not errors
 
 
+def test_each_candidate_for_the_cell_fills_the_column_and_says_why_it_fails_or_works(browser):
+    errors = []
+    page, demo = open_demo(browser, "a-trade-off-table-for-omars-designs", "cell-entry", errors)
+    note, rows = demo.locator(".note"), demo.locator("tbody tr")
+    expect(rows).to_have_count(10)  # 9 to 27 runs
+    demo.get_by_role("button", name="Entanglement").click()
+    rise = "from 13 to 15 runs it rises from 0.30 to 0.38, and from 21 to 23 runs it rises from 0.05 to 0.18"
+    expect(note).to_contain_text(rise)
+    expect(demo.locator("tr.worse")).to_have_count(2)
+    demo.get_by_role("button", name="D-optimality").click()
+    expect(note).to_contain_text("every cell says 0.42 to 0.44")
+    demo.get_by_role("button", name="Power").click()
+    with_19_runs = rows.nth(5).locator("td b")
+    expect(with_19_runs).to_have_text(["0.91", "0.83", "0.42"])  # the book: 0.4154 for a quadratic
+    demo.locator("input").fill("6")
+    expect(demo.locator("output")).to_have_text(re.compile("^2 . the noise$"))
+    expect(with_19_runs.last).to_have_text("0.93")
+    demo.get_by_role("button", name="Fit and spare runs").click()
+    expect(rows.nth(2).locator("b").first).to_have_text("Full 3")
+    page.close()
+    assert not errors
+
+
+def test_a_cell_of_the_trade_off_table_folds_its_runs_and_explains_itself(browser):
+    chromium, base = browser
+    errors = []
+    page = chromium.new_page(viewport={"width": 375, "height": 900})  # with motion: the pairs fold
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(f"{base}/articles/a-trade-off-table-for-omars-designs/", wait_until="networkidle")
+    demo = page.locator("[data-demo='staircase.js']")
+    demo.scroll_into_view_if_needed()
+    page.locator("[data-demo='staircase.js'][data-ready]").wait_for()
+    note, cell = demo.locator(".note"), lambda runs: demo.get_by_role("button", name=f"{runs} runs, 4 factors")
+    cell(15).click()
+    expect(demo.locator("svg.fold:not(.folded) circle.mirror")).to_have_count(7)  # the runs first, in two rows
+    expect(note).to_contain_text("as many runs as the 15 terms of the full model, and still it cannot be fitted")
+    expect(demo.locator("svg.fold.folded rect.missing")).to_have_count(3)  # then the fold: 3 interactions lack a row
+    cell(21).click()
+    expect(cell(21)).to_have_attribute("aria-pressed", "true")
+    expect(note).to_contain_text("11 distinct rows are left. That is enough for all 11")
+    expect(demo.locator("svg.fold rect.missing")).to_have_count(0)
+    page.close()
+    assert not errors
+
+
 LIGHT, DARK, PAPER = "rgb(251, 250, 247)", "rgb(16, 20, 24)", "rgb(255, 255, 255)"
 
 
