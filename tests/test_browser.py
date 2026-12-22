@@ -417,16 +417,21 @@ def test_reader_counts_draw_on_articles_and_the_statistics_page(browser):
         page = chromium.new_page(viewport={"width": 375, "height": 800})
         page.goto(base + POSTS[0])
         readers = page.locator(".readers")
-        readers.filter(has_text="7 page views in the last 180 days").wait_for()
+        readers.filter(has_text="7 page views since 18 December 2026").wait_for()
         assert readers.locator("svg.spark").count() == 1
         page.goto(base + "/stats/")
         page.locator(".stats-pages").wait_for()
         rows = page.locator(".stats-pages tbody tr")
         assert rows.count() == (build.OUT / "sitemap.xml").read_text().count("<loc>")  # every page, once
         assert rows.first.inner_text().split()[-1] == "7"  # most read first
-        assert "12 page views on the whole site" in page.locator(".stats-total").inner_text()
+        whole = "12 page views on the whole site, from 18 December 2026 to 19 December 2026."
+        assert whole in page.locator(".stats-total").inner_text()
         assert "elsewhere" not in page.locator(".stats-pages").inner_text()  # only this site's pages
         assert page.evaluate("document.documentElement.scrollWidth - innerWidth") <= 0
+        counts["/"].insert(0, ["2026-01-01", 5])  # more than 180 days of counts: the last 180 show
+        (stats / "site.json").write_text(json.dumps(counts))
+        page.goto(base + POSTS[0])
+        readers.filter(has_text="7 page views in the last 180 days").wait_for()
         page.close()
     finally:
         (stats / "site.json").unlink()

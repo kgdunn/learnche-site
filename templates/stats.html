@@ -2,9 +2,9 @@
 {% block main %}
 <header class="page-head">
   <h1>Statistics</h1>
-  <p class="lead">How many people read each page of this site over the last 180 days. The server counts
-    each address once a day for each page, leaves out search engines and other robots, and keeps no
-    address in the counts. Nothing runs in your browser to count you: see <a href="/privacy/">privacy</a>.</p>
+  <p class="lead">How many people read each page of this site, since 20 December 2026 and over 180 days
+    at most. The server counts each address once a day for each page, leaves out search engines and
+    other robots, and keeps no address in the counts. Nothing runs in your browser to count you: see <a href="/privacy/">privacy</a>.</p>
 </header>
 {# readers.js fills this from /_stats/site.json, which the server rebuilds every night #}
 <div class="stats" data-stats>
@@ -14,7 +14,7 @@
     <figcaption></figcaption>
   </figure>
   <table class="stats-pages" hidden>
-    <caption>Page views by page, last 180 days, most read first</caption>
+    <caption>Page views by page, most read first</caption>
     <thead><tr><th scope="col">Page</th><th scope="col">Per day</th><th scope="col">Views</th></tr></thead>
     <tbody></tbody>
   </table>

@@ -4,7 +4,8 @@ Runs nightly on the server, after the book's statistics. It runs the book's own 
 kgdunn/pid-book scripts/server/build-sparklines.py, with its settings, logs and bot list, and
 changes one thing: which requests count, and under what name. Here that is every page in this
 site's sitemap.xml, named by its path (/articles/<slug>/). So both count readers the same way:
-once a day per address, without bots, and no address is kept.
+once a day per address, without bots, and no address is kept. Counting starts on OPENED: before
+that day the home page was another site's, and robots visited it by the thousand.
 
     python3 visits.py [--site /var/www/learnche.org] [--output .../_stats/site.json] [book flags]
 
@@ -13,6 +14,7 @@ docs/telemetry/sparklines-schema.md.
 """
 
 import argparse
+import datetime as dt
 import importlib.util
 from pathlib import Path
 from types import ModuleType
@@ -21,6 +23,7 @@ from xml.etree import ElementTree
 
 BOOK_COUNTER = "/opt/pid-book/scripts/server/build-sparklines.py"
 SITE = "/var/www/learnche.org"
+OPENED = dt.date(2026, 12, 20)  # templates/stats.html names this day too
 SITEMAP = "{http://www.sitemaps.org/schemas/sitemap/0.9}loc"
 
 
@@ -54,7 +57,9 @@ def main(argv: list[str] | None = None) -> None:
     args, book_flags = parser.parse_known_args(argv)
     book = load(args.book_counter)
     book.normalise_pagename = page_name(site_pages(Path(args.site) / "sitemap.xml"))
-    book.main([*book_flags, "--output", args.output or f"{args.site}/_stats/site.json"])
+    # The book's window ends yesterday, and so has as many days as have passed since OPENED.
+    days = min((dt.datetime.now(dt.UTC).date() - OPENED).days, 365)
+    book.main(["--days", str(days), *book_flags, "--output", args.output or f"{args.site}/_stats/site.json"])
 
 
 if __name__ == "__main__":

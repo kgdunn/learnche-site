@@ -120,7 +120,7 @@ def caddy(ip, uri, when, status=200, agent="Mozilla/5.0 (X11; Linux x86_64)"):
     return json.dumps({"ts": when.timestamp(), "msg": "handled request", "request": request, "status": status})
 
 
-def test_readers_are_counted_once_a_day_per_page_with_the_books_counter(tmp_path):
+def test_readers_are_counted_once_a_day_per_page_with_the_books_counter(tmp_path, monkeypatch):
     """visits.py runs the book's counter (fetched from kgdunn/pid-book) on this site's pages."""
     site = tmp_path / "site"
     site.mkdir()
@@ -139,7 +139,9 @@ def test_readers_are_counted_once_a_day_per_page_with_the_books_counter(tmp_path
         caddy("10.0.0.5", "/pid/contents", day),  # the book counts its own pages
         caddy("10.0.0.6", "/articles/b/", day, status=404),
         caddy("10.0.0.7", "/", day - dt.timedelta(days=1)),
+        caddy("10.0.0.8", "/", day - dt.timedelta(days=2)),  # before the site opened
     ]
+    monkeypatch.setattr(visits, "OPENED", (day - dt.timedelta(days=1)).date())
     (tmp_path / "access.log").write_text("\n".join(lines) + "\n")
     counter = build.fetch_source("pid", "scripts/server/build-sparklines.py")
     output = tmp_path / "site.json"
