@@ -466,6 +466,21 @@ def test_the_light_dark_switch_sits_at_the_top_right_on_the_row_of_the_name(brow
     assert width - (switch["x"] + switch["width"]) < 50  # at the right edge, inside the header's padding
 
 
+@pytest.mark.parametrize("width", [375, 820, 1280])
+def test_no_card_of_the_things_built_stands_alone_on_a_row(browser, width):
+    """Five cards: a column on a phone, three and two on a tablet, one row on a desktop."""
+    chromium, base = browser
+    page = chromium.new_page(viewport={"width": width, "height": 800}, reduced_motion="reduce")
+    page.goto(base + "/", wait_until="networkidle")
+    cards = page.locator(".cards.compact .card")
+    titles = cards.locator("h3").all_inner_texts()
+    tops = cards.evaluate_all("cards => cards.map(card => Math.round(card.getBoundingClientRect().top))")
+    page.close()
+    assert titles[-2:] == ["openmv.net", "Latent variable literature"]
+    per_row = [tops.count(top) for top in sorted(set(tops))]
+    assert len(per_row) == len(tops) or min(per_row) > 1, per_row  # a single column, or no row of one
+
+
 def test_print_floats_figures_wraps_text_round_a_narrow_plot_and_keeps_captions_with_figures(browser):
     chromium, base = browser
     page = chromium.new_page(viewport={"width": 680, "height": 1000})  # A4's text width, 180 mm

@@ -27,12 +27,13 @@
 
 <section class="band" aria-labelledby="built">
   <h2 id="built" data-reveal>Things I have built</h2>
-  <div class="cards four">
+  <div class="cards compact">
     {% for project in projects %}
     <a class="card project" href="{{ project.url }}" data-reveal style="--i: {{ loop.index0 }}">
       <h3>{{ project.title }}</h3>
       <p>{{ project.blurb }}</p>
-      <span class="where">{{ project.url | replace("https://", "") | trim("/") }}</span>
+      {#- A long address breaks after a slash, never inside a word. The addresses are ours, from data/projects.yaml. #}
+      <span class="where">{{ project.url | replace("https://", "") | trim("/") | replace("/", "/<wbr>") | safe }}</span>
     </a>
     {% endfor %}
   </div>
