@@ -21,8 +21,11 @@ async function toggleDemo(el, visible) {
 }
 
 const observer = new IntersectionObserver((entries) => {
-  for (const { target, isIntersecting } of entries) {
+  for (const { target, isIntersecting, boundingClientRect } of entries) {
     target.classList.toggle("in-view", isIntersecting);
+    // Out of view above the screen: the style then hides it upwards. Hidden downwards, as below the
+    // screen, it would sink back into view, be shown, rise out of view again, and so pulse.
+    target.classList.toggle("passed", !isIntersecting && boundingClientRect.top < 0);
     if (target.dataset.demo) toggleDemo(target, isIntersecting);
   }
 }, { threshold: 0.12 });

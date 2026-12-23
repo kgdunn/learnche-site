@@ -87,6 +87,9 @@ installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
   redraws through `plot.js` `redrawOn`, which follows the switch.
 - Motion respects `prefers-reduced-motion`, and without JavaScript nothing stays hidden (the
   head script removes the `js` class if `motion.js` has not started within 2.5 s).
+- Many readers have a slow connection. A page downloads nothing large before the reader asks:
+  Python on a click of Run, and a film on a press of play (`preload="none"`, a `poster`, no
+  `autoplay`, under 4 MB; a test checks). A caption says what a film costs to download.
 - Articles keep the author's wording. Changes to an imported article are limited to notation,
   formatting, and additions that are plainly additive (an interactive figure, a runnable block).
 - `tools/import_posts.py` never overwrites a post folder without `--force`: imported posts carry
