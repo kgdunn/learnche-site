@@ -311,6 +311,45 @@ def test_a_figure_that_left_by_the_top_does_not_sink_back_into_view(browser):
     assert max(tops) - min(tops) < 1, tops
 
 
+def test_the_same_idea_is_matched_under_its_two_names(browser):
+    chromium, base = browser
+    errors = []
+    page = chromium.new_page(viewport={"width": 375, "height": 900})  # with motion: nothing is matched yet
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(f"{base}/articles/can-a-knowledge-graph-measure-how-similar-two-documents-are/", wait_until="networkidle")
+    demo = page.locator("[data-demo^='same-idea.js']")
+    demo.scroll_into_view_if_needed()
+    page.locator("[data-demo^='same-idea.js'][data-ready]").wait_for()
+    note, name = demo.locator(".note"), lambda text: demo.get_by_role("button", name=text, exact=True)
+    name("Disturbance").click()
+    name("nonadditivity").click()
+    expect(note).to_have_text('Not the same idea as "Disturbance". Try another name.')
+    name("nuisance factor").click()
+    expect(note).to_contain_text("4 to go.")
+    expect(demo.locator(".found")).to_have_count(2)
+    same_row = "(buttons) => buttons.map((b) => b.style.gridRow)"
+    assert len(set(demo.locator(".found").evaluate_all(same_row))) == 1  # the pair stands on one row
+    name("Show me").click()
+    expect(demo.locator(".found")).to_have_count(10)
+    expect(note).to_contain_text("65 of the chapter's 237 terms turned up under one")
+    page.close()
+    assert not errors
+
+
+def test_a_topic_of_the_map_says_what_only_the_chapter_has(browser):
+    errors = []
+    page, demo = open_demo(browser, "can-a-knowledge-graph-measure-how-similar-two-documents-are", "coverage", errors)
+    note = demo.locator(".note")
+    expect(note).to_contain_text("The textbook defines 124 of the chapter's 237 terms as the chapter does.")
+    demo.get_by_role("button", name="DSD and OMARS").click()
+    expect(note).to_contain_text("the textbook defines 5 of the 16 terms as the chapter does")
+    expect(note).to_contain_text("OMARS trade-off table")
+    demo.get_by_role("button", name="Composite designs").click()
+    expect(note).to_contain_text("Nothing here is the chapter's alone.")
+    page.close()
+    assert not errors
+
+
 LIGHT, DARK, PAPER = "rgb(251, 250, 247)", "rgb(16, 20, 24)", "rgb(255, 255, 255)"
 
 

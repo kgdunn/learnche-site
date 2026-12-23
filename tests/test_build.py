@@ -1,5 +1,6 @@
 """The builder: Markdown rendering, the built site, its links and feeds, and the house style."""
 
+import json
 import re
 import subprocess
 import xml.etree.ElementTree as ET
@@ -202,6 +203,16 @@ def test_a_film_downloads_only_when_the_reader_plays_it(site):
         assert 'preload="none"' in tag and "poster=" in tag and "autoplay" not in tag, tag
     for film in build.OUT.rglob("*.mp4"):
         assert film.stat().st_size < 4_000_000, f"{film.name} is {film.stat().st_size / 1e6:.1f} MB"
+
+
+def test_the_summary_of_the_concept_map_adds_up():
+    folder = ROOT / "content/posts/can-a-knowledge-graph-measure-how-similar-two-documents-are"
+    data = json.loads((folder / "map.json").read_text())
+    topics = data["topics"]
+    assert sum(topic["terms"] for topic in topics) == data["terms"]
+    assert sum(topic["same"] for topic in topics) == data["same"]
+    assert all(len(topic["only"]) == topic["terms"] - topic["same"] for topic in topics)
+    assert len(data["pairs"]) == 5 and all(term != other for term, other in data["pairs"])
 
 
 def test_no_sandbox_doi_reaches_the_site():
