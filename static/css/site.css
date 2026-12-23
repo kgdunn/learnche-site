@@ -366,6 +366,7 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
   transition: opacity 0.7s ease, translate 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
   transition-delay: calc(var(--i, 0) * 90ms);
 }
+.js .passed[data-reveal], .js .prose > :is(figure, .demo, .math.block, .run-python, blockquote, pre).passed { translate: 0 -1.5rem; }
 /* Same selector plus .in-view, so the "show" rule always outranks the "hide" rule above. */
 .js .in-view[data-reveal], .js .prose > :is(figure, .demo, .math.block, .run-python, blockquote, pre).in-view {
   opacity: 1; translate: 0 0;

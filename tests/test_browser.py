@@ -294,6 +294,23 @@ def test_one_pipe_is_followed_across_four_drawings_and_then_seen_as_one_space(br
     assert not [url for url in asked_for if url.endswith(".mp4")], "the film downloads only when the reader plays it"
 
 
+def test_a_figure_that_left_by_the_top_does_not_sink_back_into_view(browser):
+    """A hidden figure sits 24 px lower. Above the screen that brought it back into view, and it pulsed."""
+    chromium, base = browser
+    page = chromium.new_page(viewport={"width": 1000, "height": 1000})
+    page.goto(f"{base}/articles/forty-plant-drawings-one-physical-space/", wait_until="networkidle")
+    film = "document.querySelector('figure.video').getBoundingClientRect()"
+    # Leave a little less of the film on screen than the 12% that counts as in view: 24 px lower, it is over 12%.
+    page.evaluate(f"(() => {{ const box = {film}; scrollTo(0, scrollY + box.bottom - (0.12 * box.height - 8)); }})()")
+    page.wait_for_timeout(1500)
+    tops = []
+    for _ in range(6):
+        page.wait_for_timeout(200)
+        tops.append(page.evaluate(f"{film}.top"))
+    page.close()
+    assert max(tops) - min(tops) < 1, tops
+
+
 LIGHT, DARK, PAPER = "rgb(251, 250, 247)", "rgb(16, 20, 24)", "rgb(255, 255, 255)"
 
 
