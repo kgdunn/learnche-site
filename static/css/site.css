@@ -349,6 +349,27 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
   .sheets .flag.go path { animation: flag-calls 1.2s ease-in-out infinite alternate; }
   @keyframes flag-calls { to { fill-opacity: 0.55; } }
 }
+/* Two columns of names to match: a pair that is found lines up on one row. */
+.demo .pairs { display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem 0.6rem; }
+.demo .pairs p { margin: 0; font-size: 0.85rem; color: var(--muted); }
+.demo .pairs button { padding: 0.45rem 0.6rem; border-radius: 8px; box-shadow: inset 0 0 0 1.5px var(--line); background: none; color: var(--fg); font-weight: 500; text-align: left; line-height: 1.25; }
+.demo .pairs .mine { grid-column: 1; }
+.demo .pairs .theirs { grid-column: 2; }
+.demo .pairs button:is([aria-pressed="true"], .hint) { box-shadow: inset 0 0 0 2px var(--accent); }
+.demo .pairs button.found { background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px var(--accent); opacity: 1; cursor: default; }
+/* A bar for each topic: its length is the topic's size, and the filled part is what another text also covers. */
+.demo .bars { display: grid; gap: 2px; }
+.demo .bars button {
+  display: grid; grid-template-columns: 9.5rem 1fr 4.2rem; align-items: center; gap: 0.6rem; width: 100%;
+  padding: 0.3rem 0.5rem; border-radius: 6px; box-shadow: none; background: none; color: var(--fg);
+  font-size: 0.85rem; font-weight: 500; text-align: left; line-height: 1.2;
+}
+.demo .bars button[aria-pressed="true"] { background: var(--accent-soft); }
+.demo .bars i {
+  display: block; height: 0.7rem; width: calc(var(--terms) * 100%); border-radius: 99px;
+  background: linear-gradient(to right, var(--accent) calc(var(--same) * 100%), var(--line) 0);
+}
+.demo .bars b { font-weight: 400; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* Without JavaScript the frames are a plain column of figures. With it, the container is tall
    and one sticky frame changes as the reader scrolls through it (static/js/motion.js). */
 .js .scrolly { position: relative; height: calc(var(--frames, 1) * 38vh + 60vh); }
