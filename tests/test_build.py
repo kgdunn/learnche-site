@@ -194,6 +194,16 @@ def test_every_script_has_a_hash_of_its_content_in_its_address(site):
     assert ours and all(re.search(r"\?v=\w{10}$", src) for src in ours), ours
 
 
+def test_a_film_downloads_only_when_the_reader_plays_it(site):
+    """Many readers have a slow connection: until they press play, a film costs them its poster and no more."""
+    films = [tag for page in build.OUT.rglob("*.html") for tag in re.findall(r"<video[^>]*>", page.read_text())]
+    assert films
+    for tag in films:
+        assert 'preload="none"' in tag and "poster=" in tag and "autoplay" not in tag, tag
+    for film in build.OUT.rglob("*.mp4"):
+        assert film.stat().st_size < 4_000_000, f"{film.name} is {film.stat().st_size / 1e6:.1f} MB"
+
+
 def test_no_sandbox_doi_reaches_the_site():
     for source in ROOT.glob("content/posts/*/index.md"):
         meta, _ = build.split_front_matter(source.read_text())

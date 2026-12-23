@@ -268,6 +268,32 @@ def test_a_cell_of_the_trade_off_table_folds_its_runs_and_explains_itself(browse
     assert not errors
 
 
+def test_one_pipe_is_followed_across_four_drawings_and_then_seen_as_one_space(browser):
+    chromium, base = browser
+    errors, asked_for = [], []
+    page = chromium.new_page(viewport={"width": 375, "height": 900})  # with motion: it starts at the first drawing
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("request", lambda request: asked_for.append(request.url))
+    page.goto(f"{base}/articles/forty-plant-drawings-one-physical-space/", wait_until="networkidle")
+    demo = page.locator("[data-demo^='follow-pipe.js']")
+    demo.scroll_into_view_if_needed()
+    page.locator("[data-demo^='follow-pipe.js'][data-ready]").wait_for()
+    note, opened = demo.locator(".note"), demo.locator(".opened b")
+    demo.get_by_role("button", name="Follow the pipe to sheet 36").click()
+    expect(note).to_contain_text("Sheet 36, the chilled-water header.")
+    demo.locator("svg .flag.go").click()  # the flag on the drawing does what the button does
+    expect(note).to_contain_text("Sheet 37, the pipe rack.")
+    demo.get_by_role("button", name="Follow the pipe to sheet 41").click()
+    expect(opened).to_have_text(["22", "36", "37", "41"])
+    demo.get_by_role("button", name="See the four as one space").click()
+    expect(note).to_contain_text("28 m of pipe")
+    expect(note).to_contain_text("on sheet 07, blows its hot exhaust through the wall 3 m from")
+    expect(demo.locator("svg.space .unit")).to_have_count(5)
+    page.close()
+    assert not errors
+    assert not [url for url in asked_for if url.endswith(".mp4")], "the film downloads only when the reader plays it"
+
+
 LIGHT, DARK, PAPER = "rgb(251, 250, 247)", "rgb(16, 20, 24)", "rgb(255, 255, 255)"
 
 

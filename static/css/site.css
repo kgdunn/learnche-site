@@ -308,6 +308,47 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
 .fold .missing { fill: none; stroke: var(--ochre); stroke-width: 1.5; stroke-dasharray: 3 2; }
 .fold path { stroke: var(--muted); }
 .fold text { fill: var(--muted); font: 9px var(--sans); text-anchor: middle; }
+/* A film in an article: it downloads only when the reader presses play (preload="none", and a poster). */
+.prose figure.video video { display: block; width: 100%; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
+/* Plant drawings, one at a time, and then the plant as one space. Thin ink, with one line drawn heavier. */
+.demo .opened { margin: 0 0 0.5rem; font-size: 0.9rem; color: var(--muted); }
+.demo .opened b { display: inline-block; margin-right: 0.3rem; padding: 0 0.4rem; border-radius: 4px; background: var(--accent-soft); color: var(--fg); font-variant-numeric: tabular-nums; }
+.demo .sheets { display: block; width: 100%; max-width: 40rem; margin-inline: auto; }
+.sheets text { fill: var(--muted); font: 9px var(--sans); }
+.sheets .paper { fill: var(--bg); stroke: var(--muted); }
+.sheets .title { fill: none; stroke: var(--muted); }
+.sheets .number { fill: var(--fg); font-weight: 700; font-size: 13px; }
+.sheets .ink { fill: none; stroke: var(--muted); stroke-width: 1.2; }
+.sheets :is(.water, .branch) { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linejoin: round; }
+.sheets .branch { stroke-width: 1.5; opacity: 0.6; }
+.sheets .valve { fill: var(--card); stroke: var(--fg); stroke-width: 1.2; }
+.sheets .reading { fill: var(--fg); }
+.sheets .flag path { fill: var(--card); stroke: var(--muted); }
+.sheets .flag text { text-anchor: middle; }
+.sheets .flag.go { cursor: pointer; }
+.sheets .flag.go path { fill: var(--accent); stroke: var(--accent); }
+.sheets .flag.go text { fill: var(--bg); font-weight: 600; }
+.sheets .ground { fill: var(--card); stroke: var(--line); }
+.sheets .outdoors { fill: var(--code-bg); }
+.sheets .wall { fill: var(--muted); opacity: 0.25; }
+.sheets .unit polygon { fill: var(--line); stroke: var(--muted); stroke-width: 0.8; stroke-linejoin: round; }
+.sheets .unit .roof { fill: var(--card); }
+.sheets .unit.far { opacity: 0.55; }
+.sheets .unit.hot polygon { stroke: var(--ochre); }
+.sheets .duct { fill: none; stroke: var(--ochre); stroke-width: 4; stroke-linejoin: round; }
+.sheets .plume { fill: var(--ochre); opacity: 0.35; }
+.sheets .measure { fill: none; stroke: var(--fg); stroke-width: 1; stroke-dasharray: 3 2; }
+.sheets text.hot { fill: var(--ochre); font-weight: 700; }
+.sheets text.name { fill: var(--fg); font-size: 10.5px; }
+.sheets .lead { fill: none; stroke: var(--muted); stroke-width: 0.7; }
+.sheets text.blue { fill: var(--accent); font-weight: 600; }
+.sheets text.far { opacity: 0.7; }
+.sheets .sheet-tag rect { fill: var(--fg); }
+.sheets .sheet-tag text { fill: var(--bg); font-weight: 700; text-anchor: middle; }
+@media (prefers-reduced-motion: no-preference) {
+  .sheets .flag.go path { animation: flag-calls 1.2s ease-in-out infinite alternate; }
+  @keyframes flag-calls { to { fill-opacity: 0.55; } }
+}
 /* Without JavaScript the frames are a plain column of figures. With it, the container is tall
    and one sticky frame changes as the reader scrolls through it (static/js/motion.js). */
 .js .scrolly { position: relative; height: calc(var(--frames, 1) * 38vh + 60vh); }
@@ -360,6 +401,8 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
   .prose > .demo { width: 15cm; margin-inline: calc(50% - 7.5cm); }
   .demo > .demo-caption { max-width: none; margin: 0.8rem 0 0; }
   .house-scene { max-width: 8cm; }
+  video::-webkit-media-controls { display: none !important; }  /* a film prints as its poster, with no buttons */
+  figure.video video { width: 11cm; margin-inline: auto; }
   .demo .staircase button[aria-pressed] { padding: 0.08rem 0; }  /* a lower table: it shares its page with text */
   .demo .staircase small { display: inline; margin-left: 0.3em; }
   .demo .fold { max-width: 9cm; }
