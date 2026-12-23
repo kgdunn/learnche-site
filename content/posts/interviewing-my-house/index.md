@@ -9,6 +9,7 @@ tags:
 - data science
 original:
   site: LinkedIn
+  url: https://www.linkedin.com/feed/update/urn:li:share:7532577201771327489/
 ---
 
 Our house was renovated from top to bottom, and a heat pump moved in last year. It came with no explanation. It just hummed. Expensively. Cutting off the gas was not supposed to lead to €1,500 of electricity for heating, at only 2 kWh heat/kWh, where similar homes reach about 3.
