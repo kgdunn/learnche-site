@@ -384,6 +384,17 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
   .demo button.hint { animation: button-calls 1.4s ease-in-out infinite alternate; }
   @keyframes button-calls { to { box-shadow: 0 0 0 5px var(--accent-soft); } }
 }
+/* A search of a log: the box, the entries found, and for each the fix that was tried. */
+.demo .search input { flex: 1 1 12rem; min-width: 0; padding: 0.4rem 0.6rem; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--fg); font: inherit; font-size: 0.95rem; }
+.demo .log { margin: 0.8rem 0 0; padding: 0; list-style: none; display: grid; gap: 0.5rem; }
+.demo .log li { display: grid; gap: 0.1rem; padding: 0.5rem 0.7rem; border-left: 3px solid var(--line); background: var(--bg); border-radius: 0 6px 6px 0; font-size: 0.92rem; }
+.demo .log small { color: var(--muted); }
+.demo .log q { font-family: var(--mono); font-size: 0.86rem; }
+.demo .log .worked { color: var(--accent); }
+.demo .log .failed { color: var(--ochre); }
+.demo .tries { justify-content: flex-start; margin-top: 0.5rem; }
+.demo .tries span { font-size: 0.85rem; color: var(--muted); }
+.demo .doubt { justify-content: flex-start; margin-top: 1.2rem; padding-top: 0.9rem; border-top: 1px solid var(--line); }
 /* Without JavaScript the frames are a plain column of figures. With it, the container is tall
    and one sticky frame changes as the reader scrolls through it (static/js/motion.js). */
 .js .scrolly { position: relative; height: calc(var(--frames, 1) * 38vh + 60vh); }
@@ -441,6 +452,7 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
   figure.video video { width: 11cm; margin-inline: auto; }
   .demo .staircase button[aria-pressed] { padding: 0.08rem 0; }  /* a lower table: it shares its page with text */
   .demo .staircase small { display: inline; margin-left: 0.3em; }
+  .demo .log { grid-template-columns: 1fr 1fr; }  /* the log's entries two abreast: the article ends on its second page */
   .demo .fold { max-width: 9cm; }
   .prose > figure.beside { float: right; width: 50%; margin: 0.3rem 0 1rem 6mm; }
   .prose h2, .post-foot { clear: both; }
