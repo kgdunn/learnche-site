@@ -62,6 +62,8 @@ def test_python_blocks_print_what_they_echo(browser, path):
     """Run every block of a page in Pyodide; each number in a `print(...)  # 0.691` comment must be printed."""
     chromium, base = browser
     page = chromium.new_page()
+    asked_for = []
+    page.on("request", lambda request: asked_for.append(request.url))
     page.goto(base + path, wait_until="networkidle")
     for block in page.locator(".run-python").all():
         block.get_by_role("button").click()
@@ -73,6 +75,13 @@ def test_python_blocks_print_what_they_echo(browser, path):
             for number in re.findall(r"-?\d+(?:\.\d+)?", echo):
                 assert number in output, f"{path}: the comment {echo.strip()!r} is not what {output!r} printed"
     page.close()
+    python = [url for url in asked_for if "/pyodide/" in url]
+    assert python and all("/pyc/" in url for url in python), "Python's packages come compiled, from the pyc folder"
+    # Code that names no part of process-improve but its designed experiments downloads nothing to fit or draw with.
+    code = SOURCES[POSTS.index(path)].read_text()
+    if set(re.findall(r"process_improve\.(\w+)", code)) == {"experiments"} and "plotly" not in code:
+        heavy = [url for url in asked_for if re.search("statsmodels|scikit_learn|plotly|openpyxl", url)]
+        assert not heavy, f"{path} downloaded {heavy}"
 
 
 def echoes(code):
@@ -87,6 +96,33 @@ def echoes(code):
         else:
             printing = "print(" in line
     return found
+
+
+def test_a_package_imported_out_of_sight_is_loaded_and_the_blocks_run_again_from_the_top(browser):
+    """The second block imports tqdm where the worker cannot see it, after a line that must not run twice."""
+    chromium, base = browser
+    page = chromium.new_page()
+    asked_for = []
+    page.on("request", lambda request: asked_for.append(request.url))
+    page.goto(base + "/404.html")
+    second = (
+        "import importlib\nseen.append(1)\nbar = importlib.import_module('tq' + 'dm')\nprint(len(seen), bar.__name__)"
+    )
+    replies = page.evaluate(
+        """async ([version, blocks]) => {
+          const worker = new Worker(`/site-assets/js/python-worker.js?pyodide=${version}`, { type: "module" });
+          const run = (id) => new Promise((resolve) => {
+            worker.addEventListener("message", ({ data }) => { if (data.id === id) resolve(data.result); });
+            worker.postMessage({ id, source: blocks[id], filename: "article.py", datasets: {} });
+          });
+          return [await run(0), await run(1), await run(2)];
+        }""",
+        [build.SITE["cdn"]["pyodide"], ["seen = []", second, "print(len(seen))"]],
+    )
+    page.close()
+    assert [reply["error"] for reply in replies] == [None, None, None]
+    assert [reply["stdout"] for reply in replies] == ["", "1 tqdm\n", "1\n"]
+    assert any("tqdm" in url for url in asked_for), "tqdm was downloaded when the code asked for it"
 
 
 def test_echoes_are_read_from_the_line_of_a_print_and_the_lines_below():
