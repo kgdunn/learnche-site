@@ -22,7 +22,8 @@ static/js/          motion.js (scroll reveal, demos, scroll figures), math.js (K
                     plot.js (helpers for the articles' figures: scales, least squares, dragging)
                     mode.js (the light/dark switch; keeps the choice under the book's keys)
 tools/              import_posts.py (Medium), make_pdfs.py (Chromium), zenodo.py (DOIs),
-                    visits.py (nightly on the server: page views, with the book's counter)
+                    visits.py (nightly on the server: page views, with the book's counter),
+                    make_icons.py (the PNG copies of static/favicon.svg)
 tests/              pytest; the `browser` marker drives Chromium
 ```
 
@@ -72,6 +73,10 @@ installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
   script has one: Cloudflare and browsers keep a script for 4 hours, and under an unchanged address
   a reader gets the old one. The builder adds it to a figure's `data-demo`; the Python worker's
   address comes from `data-worker`; `plot.js` gets it through the import map in `base.html`.
+- The icon is `static/favicon.svg`. Every page links it, and its two PNG copies: 32 px for a browser
+  that takes no SVG icon, 180 px for a phone's home screen. After changing the SVG, run
+  `uv run tools/make_icons.py` and commit the copies. The server answers `/favicon.ico` itself, with
+  an empty file, so the pages link the icon under `/site-assets/`.
 - `pages` in `build()` lists every page in reading order. The sitemap is made from it, and
   `tools/visits.py` counts exactly the sitemap's pages: a new kind of page goes into `pages`.
 

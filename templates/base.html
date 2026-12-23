@@ -29,7 +29,9 @@
   <meta property="og:description" content="{{ description }}">
   <meta property="og:url" content="{{ site.url }}{{ url }}">
   {% block social %}<meta property="og:type" content="website">{% endblock %}
-  <link rel="icon" href="/favicon.ico">
+  <link rel="icon" href="{{ asset('favicon-32.png') }}" type="image/png" sizes="32x32">
+  <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
   <link rel="stylesheet" href="{{ asset('css/site.css') }}">
   {% if 'math' in features %}
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@{{ site.cdn.katex }}/dist/katex.min.css" crossorigin="anonymous">
