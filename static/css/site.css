@@ -370,6 +370,20 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
   background: linear-gradient(to right, var(--accent) calc(var(--same) * 100%), var(--line) 0);
 }
 .demo .bars b { font-weight: 400; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* A plan typed in plain words: a row of boxes for each factor, then the plan as a sentence and a run sheet. */
+.demo .factors { display: grid; grid-template-columns: minmax(0, 1fr) 4.4rem 4.4rem 3.6rem; gap: 0.35rem 0.4rem; margin-bottom: 0.4rem; }
+.demo .factors p { margin: 0; font-size: 0.8rem; color: var(--muted); }
+.demo :is(.factors input, input[type="number"]) {
+  width: 100%; min-width: 0; padding: 0.35rem 0.45rem; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--bg); color: var(--fg); font: inherit; font-size: 0.92rem;
+}
+.demo .controls input[type="number"] { width: 3.6rem; }
+.demo .note.fix { color: var(--ochre); font-weight: 600; }
+.demo table.sheet { width: 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .demo button.hint { animation: button-calls 1.4s ease-in-out infinite alternate; }
+  @keyframes button-calls { to { box-shadow: 0 0 0 5px var(--accent-soft); } }
+}
 /* Without JavaScript the frames are a plain column of figures. With it, the container is tall
    and one sticky frame changes as the reader scrolls through it (static/js/motion.js). */
 .js .scrolly { position: relative; height: calc(var(--frames, 1) * 38vh + 60vh); }
