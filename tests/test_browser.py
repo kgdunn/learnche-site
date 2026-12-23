@@ -136,9 +136,9 @@ def open_demo(browser, slug, name, errors):
     page = chromium.new_page(viewport={"width": 375, "height": 800}, reduced_motion="reduce")
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(f"{base}/articles/{slug}/", wait_until="networkidle")
-    demo = page.locator(f"[data-demo='{name}.js']")
+    demo = page.locator(f"[data-demo^='{name}.js']")
     demo.scroll_into_view_if_needed()
-    page.locator(f"[data-demo='{name}.js'][data-ready]").wait_for()
+    page.locator(f"[data-demo^='{name}.js'][data-ready]").wait_for()
     return page, demo
 
 
@@ -206,9 +206,9 @@ def test_the_reader_stops_a_batch_and_hears_what_the_model_and_the_laboratory_fo
     page = chromium.new_page(viewport={"width": 375, "height": 900})  # with motion: the batches run
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(f"{base}/articles/batch-processes-can-be-mysterious/", wait_until="networkidle")
-    demo = page.locator("[data-demo='watch.js']")
+    demo = page.locator("[data-demo^='watch.js']")
     demo.scroll_into_view_if_needed()
-    page.locator("[data-demo='watch.js'][data-ready]").wait_for()
+    page.locator("[data-demo^='watch.js'][data-ready]").wait_for()
     note, stop, following = demo.locator(".note"), *(demo.get_by_role("button", name=n) for n in ("Stop", "Next"))
     expect(note).to_contain_text("Batch 1 of 4 is running.")
     stop.click()
@@ -252,9 +252,9 @@ def test_a_cell_of_the_trade_off_table_folds_its_runs_and_explains_itself(browse
     page = chromium.new_page(viewport={"width": 375, "height": 900})  # with motion: the pairs fold
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(f"{base}/articles/a-trade-off-table-for-omars-designs/", wait_until="networkidle")
-    demo = page.locator("[data-demo='staircase.js']")
+    demo = page.locator("[data-demo^='staircase.js']")
     demo.scroll_into_view_if_needed()
-    page.locator("[data-demo='staircase.js'][data-ready]").wait_for()
+    page.locator("[data-demo^='staircase.js'][data-ready]").wait_for()
     note, cell = demo.locator(".note"), lambda runs: demo.get_by_role("button", name=f"{runs} runs, 4 factors")
     cell(15).click()
     expect(demo.locator("svg.fold:not(.folded) circle.mirror")).to_have_count(7)  # the runs first, in two rows
@@ -467,7 +467,7 @@ def test_the_course_plan_writes_a_request_to_copy(browser):
     page.context.grant_permissions(["clipboard-read", "clipboard-write"])
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(f"{base}/articles/{slug}/", wait_until="networkidle")
-    demo = page.locator("[data-demo='course-plan.js']")
+    demo = page.locator("[data-demo^='course-plan.js']")
     demo.scroll_into_view_if_needed()
     ask, spaced = demo.locator(".ask"), demo.locator(".lane").nth(1)
     expect = "Please run this course as 5 sessions of 3 hours, one every week: 15 hours of contact in place of 21."
@@ -496,12 +496,12 @@ def test_r_squared_figures_respond_to_the_reader(browser):
     page.goto(base + "/articles/avoid-r-squared-to-judge-regression-model-performance/", wait_until="networkidle")
     inked = "c => [...c.getContext('2d').getImageData(0, 0, c.width, c.height).data].some(Boolean)"
     for name in ["build", "swap", "spread", "more-data"]:
-        demo = page.locator(f"[data-demo='r2-{name}.js']")
+        demo = page.locator(f"[data-demo^='r2-{name}.js']")
         demo.scroll_into_view_if_needed()
         demo.locator("canvas").wait_for()
         assert demo.locator("canvas").evaluate(inked), f"r2-{name}.js drew nothing"
 
-    build_it = page.locator("[data-demo='r2-build.js']")
+    build_it = page.locator("[data-demo^='r2-build.js']")
     build_it.get_by_role("button", name="1. Data").click()
     assert build_it.locator(".readout").inner_text().strip() == "R² = 0.691"  # known before any line is drawn
     build_it.get_by_role("button", name="4. Errors").click()
@@ -514,12 +514,12 @@ def test_r_squared_figures_respond_to_the_reader(browser):
     build_it.get_by_role("button", name="Reset").click()
     assert "R² = 0.691" in build_it.locator(".readout").inner_text()
 
-    swap = page.locator("[data-demo='r2-swap.js']")
+    swap = page.locator("[data-demo^='r2-swap.js']")
     assert swap.locator("tr.active").inner_text().split() == ["Predict", "y", "from", "x", "0.518", "1.21", "0.691"]
     swap.get_by_role("button").click()
     assert swap.locator("tr.active").inner_text().split() == ["Predict", "x", "from", "y", "1.334", "1.94", "0.691"]
 
-    more = page.locator("[data-demo='r2-more-data.js']")
+    more = page.locator("[data-demo^='r2-more-data.js']")
     width = "i => i.getBoundingClientRect().width"
     more.locator("input").fill("0")
     few = more.locator(".interval i").evaluate(width)

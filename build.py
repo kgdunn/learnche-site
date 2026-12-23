@@ -36,6 +36,7 @@ from pygments.util import ClassNotFound
 
 ROOT = Path(__file__).parent
 OUT = ROOT / "_site"
+DEMO = re.compile(r'data-demo="([\w.-]+\.js)"')  # an article's interactive figure: a script in its folder
 SITE = yaml.safe_load((ROOT / "data/site.yaml").read_text())
 WORDS_PER_MINUTE = 230
 
@@ -160,6 +161,8 @@ def load_posts(include_drafts: bool) -> tuple[list[Post], dict[str, set[str]]]:
         out = OUT / "articles" / source.parent.name
         shutil.copytree(source.parent, out, ignore=shutil.ignore_patterns("*.md"))
         html, needs = render_markdown(text, out)
+        # A figure's script, like a file of static/, gets a hash of its content in its address.
+        html = DEMO.sub(lambda found, at=source.parent: f'data-demo="{found[1]}?v={digest(at / found[1])}"', html)
         post = Post(
             slug=source.parent.name,
             title=meta["title"],
@@ -187,10 +190,17 @@ ASSETS = "site-assets"
 
 
 @functools.cache
+def digest(file: Path) -> str:
+    """A short hash of a file's content, for its address: a changed file then has a new address.
+
+    The site's scripts are kept for 4 hours, at Cloudflare and in the reader's browser. Under an
+    address that stays the same, a reader would get yesterday's script with today's page."""
+    return hashlib.sha256(file.read_bytes()).hexdigest()[:10]
+
+
 def asset_url(path: str) -> str:
     """URL of a file in static/, with a content hash so a changed file is never served stale."""
-    digest = hashlib.sha256((ROOT / "static" / path).read_bytes()).hexdigest()[:10]
-    return f"/{ASSETS}/{path}?v={digest}"
+    return f"/{ASSETS}/{path}?v={digest(ROOT / 'static' / path)}"
 
 
 def templates() -> Environment:

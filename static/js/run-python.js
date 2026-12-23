@@ -10,8 +10,8 @@ let worker, nextId = 0, busy = false, plotly;
 
 function getWorker(onStatus) {
   if (!worker) {
-    const url = new URL("python-worker.js", import.meta.url);
-    url.search = new URLSearchParams({ pyodide: script.dataset.pyodide });
+    const url = new URL(script.dataset.worker, location.href);  // with the hash of its content: never a stale worker
+    url.searchParams.set("pyodide", script.dataset.pyodide);
     worker = new Worker(url, { type: "module" });
     worker.onmessage = ({ data }) => {
       if (data.status) return worker.onStatus?.(data.status);
