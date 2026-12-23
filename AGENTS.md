@@ -49,8 +49,12 @@ installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
 - `![alt](figures:path/to.png)` fetches a file from a repository named in `site.yaml` `sources`
   (raw.githubusercontent.com, cached in `sources/`, which a local checkout there overrides).
 - A ` ```python run ` block gets a Run button. The blocks of a page share one Python namespace, and
-  a click first runs earlier blocks not yet run. `python-worker.js` is a copy of
-  kgdunn/pid-book `_static/js/run-in-browser-worker.js`: fix both, and keep them in step.
+  a click first runs earlier blocks not yet run. `python-worker.js` began as a copy of
+  kgdunn/pid-book `_static/js/run-in-browser-worker.js`: a fix to what the two share goes to both.
+  It loads less than the book's: Pyodide's packages compiled to bytecode, and for process-improve
+  only what a block's code imports. A package that code asks for out of sight (`ON_DEMAND`) is
+  loaded then, and the page's blocks run again from a new namespace. Python downloads only on a
+  click of Run: the privacy page says so.
 - `<div class="demo" data-demo="x.js">`: `x.js` sits in the article's folder and exports
   `default (element, {still}) => ({start(), stop()})`, or an async function if it reads data first.
   `motion.js` imports it when it first comes into view, and calls `start` / `stop` as it enters and
