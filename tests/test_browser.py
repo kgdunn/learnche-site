@@ -350,6 +350,40 @@ def test_a_topic_of_the_map_says_what_only_the_chapter_has(browser):
     assert not errors
 
 
+def test_a_plan_in_plain_words_becomes_python_code_that_runs(browser):
+    """The figure writes the reader's plan into the article's runnable block, and Run runs that."""
+    errors = []
+    page, demo = open_demo(browser, "you-keep-hearing-it-run-experiments", "plan", errors)
+    plain, note, code = demo.locator(".ask"), demo.locator(".note"), page.locator(".run-python code")
+    expect(plain).to_contain_text("This plan has 10 runs: all 8 combinations")
+    demo.get_by_role("button", name="Add a factor").click()
+    demo.get_by_label("Runs at the middle").fill("0")
+    demo.get_by_label("Name of factor 1").fill('Oven "top" heat')
+    expect(plain).to_contain_text("This plan has 16 runs: all 16 combinations of low and high for the 4 factors.")
+    expect(demo.locator("tbody tr")).to_have_count(16)
+    expect(code).to_contain_text('Factor(name="Oven \\"top\\" heat", low=160, high=180, units="°C"),')
+    expect(code).to_contain_text("print(design.n_runs)  # 16")
+    assert code.locator("span.s2").count() >= 8  # coloured as the page's other code is
+    # A plan that cannot be made says what to change, and leaves the code as it was.
+    demo.get_by_label("Low value of factor 2").fill("20")
+    expect(note).to_have_text("Give Time a low value below its high value.")
+    expect(code).to_contain_text('Factor(name="Time", low=10, high=14, units="min"),')
+    demo.get_by_label("Low value of factor 2").fill("11")
+    demo.get_by_label("Name of factor 3").fill("time")
+    expect(note).to_contain_text("Give each its own name.")
+    demo.get_by_label("Name of factor 3").fill("Butter")
+    expect(code).to_contain_text('Factor(name="Time", low=11, high=14, units="min"),')
+    block = page.locator(".run-python")
+    block.get_by_role("button").click()
+    status = block.locator(".run-status")
+    status.filter(has_text=re.compile("^(Done|Stopped)")).wait_for(timeout=180_000)
+    output = block.locator(".run-result").inner_text()
+    assert status.inner_text() == "Done.", output
+    assert 'Oven "top" heat' in output and "Sugar" in output and output.strip().endswith("16"), output
+    page.close()
+    assert not errors
+
+
 LIGHT, DARK, PAPER = "rgb(251, 250, 247)", "rgb(16, 20, 24)", "rgb(255, 255, 255)"
 
 
