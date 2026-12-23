@@ -9,6 +9,7 @@ tags:
 - statistics
 original:
   site: LinkedIn
+  url: https://www.linkedin.com/feed/update/urn:li:share:7513143501614936064/
 ---
 
 I've been fascinated by definitive screening and OMARS designs since I first learned about them in the work of Peter Goos and Jose Núñez Ares.
@@ -24,7 +25,7 @@ Building that table for quadratic models has some unexpected twists. Resolution 
 from 9 runs to all 27 points of the cube. Each number is the best that any OMARS design of that size reaches, with one
 centre run. DSD and BBD mark the sizes of the definitive screening and Box-Behnken designs.</p>
 
-A [new book section](https://learnche.org/pid/design-analysis-experiments/omars-designs) and [source code](https://kgdunn.github.io/process-improve/user_guide/design_evaluation.html) explores nine metrics, with a [case study](https://learnche.org/pid/design-analysis-experiments/omars-worked-study), that puts a number on the loss when you choose fewer runs.
+A [new book section](https://learnche.org/pid/design-analysis-experiments/omars-designs) and [source code](https://github.com/kgdunn/process-improve) explores nine metrics, with a [case study](https://kgdunn.github.io/process-improve/user_guide/case_studies/design-analysis-experiments/screen-then-optimise.html), that puts a number on the loss when you choose fewer runs.
 
 Each cell in the table shows the possible fit, and the spare runs left to test it. There are surprises: with four factors the full quadratic model has 15 terms, but you need 21 runs to estimate them at all, not the bare minimum of 15. So you do need some metrics and source code to help choose between designs.
 
