@@ -205,6 +205,23 @@ def test_a_film_downloads_only_when_the_reader_plays_it(site):
         assert film.stat().st_size < 4_000_000, f"{film.name} is {film.stat().st_size / 1e6:.1f} MB"
 
 
+def test_every_page_links_the_icon_as_a_browser_and_a_phone_ask_for_it(site):
+    """The server answers /favicon.ico with an empty file, so each page names the icon itself, under /site-assets/."""
+    home = (build.OUT / "index.html").read_text()
+    size = {"favicon-32.png": 32, "apple-touch-icon.png": 180}
+    asked = {"favicon-32.png": "icon", "favicon.svg": "icon", "apple-touch-icon.png": "apple-touch-icon"}
+    for name, rel in asked.items():
+        assert re.search(rf'<link rel="{rel}" href="/site-assets/{name}\?v=\w{{10}}"', home), name
+        assert (build.OUT / "site-assets" / name).stat().st_size > 0
+    assert all("/site-assets/favicon.svg?v=" in page.read_text() for page in build.OUT.rglob("index.html"))
+    for name, pixels in size.items():  # a PNG states its width, height, bit depth and colour type in bytes 16 to 26
+        header = (ROOT / "static" / name).read_bytes()[:26]
+        assert header[:8] == b"\x89PNG\r\n\x1a\n", name
+        assert (int.from_bytes(header[16:20]), int.from_bytes(header[20:24])) == (pixels, pixels), name
+    # Colour type 2 is RGB, with no transparency: a phone paints transparent corners black.
+    assert (ROOT / "static/apple-touch-icon.png").read_bytes()[25] == 2
+
+
 def test_the_summary_of_the_concept_map_adds_up():
     folder = ROOT / "content/posts/can-a-knowledge-graph-measure-how-similar-two-documents-are"
     data = json.loads((folder / "map.json").read_text())
