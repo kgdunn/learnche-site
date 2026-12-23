@@ -36,8 +36,11 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@{{ site.cdn.katex }}/dist/katex.min.js" crossorigin="anonymous"></script>
   <script defer src="{{ asset('js/math.js') }}"></script>
   {% endif %}
+  {# The figures' scripts import plot.js by its plain address. This gives that address its content hash too. #}
+  <script type="importmap">{"imports": {"/site-assets/js/plot.js": "{{ asset('js/plot.js') }}"}}</script>
   {% if 'python' in features %}
-  <script type="module" src="{{ asset('js/run-python.js') }}" data-pyodide="{{ site.cdn.pyodide }}" data-plotly="{{ site.cdn.plotly }}"></script>
+  <script type="module" src="{{ asset('js/run-python.js') }}" data-worker="{{ asset('js/python-worker.js') }}"
+    data-pyodide="{{ site.cdn.pyodide }}" data-plotly="{{ site.cdn.plotly }}"></script>
   {% endif %}
   <script type="module" src="{{ asset('js/motion.js') }}"></script>
   <script type="module" src="{{ asset('js/mode.js') }}"></script>

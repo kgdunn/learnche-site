@@ -68,7 +68,10 @@ installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
   `make_pdfs.PRINT_LAYOUT`): a figure that does not fit moves to the next page and the text fills
   the space, and a narrow plot sits beside the text. A screen rule that sizes figures uses
   `:where()`, so the print rules can override it; a browser test checks.
-- Static assets are linked with `asset('css/site.css')`, which appends a content hash.
+- Static assets are linked with `asset('css/site.css')`, which appends a content hash. Every
+  script has one: Cloudflare and browsers keep a script for 4 hours, and under an unchanged address
+  a reader gets the old one. The builder adds it to a figure's `data-demo`; the Python worker's
+  address comes from `data-worker`; `plot.js` gets it through the import map in `base.html`.
 - `pages` in `build()` lists every page in reading order. The sitemap is made from it, and
   `tools/visits.py` counts exactly the sitemap's pages: a new kind of page goes into `pages`.
 

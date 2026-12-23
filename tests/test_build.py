@@ -181,6 +181,19 @@ def test_a_publication_with_a_doi_links_to_it(site):
             assert re.search(rf'<a class="doi" href="https://doi.org/{doi}"[^>]*>doi:{doi}</a>', page), doi
 
 
+def test_every_script_has_a_hash_of_its_content_in_its_address(site):
+    """Scripts are kept for hours on the way to the reader: a changed one needs a new address."""
+    page = (build.OUT / "articles/interviewing-my-house/index.html").read_text()
+    for wanted in (
+        r'data-demo="suspects\.js\?v=\w{10}"',  # a figure of the article
+        r'data-worker="/site-assets/js/python-worker\.js\?v=\w{10}"',
+        r'"/site-assets/js/plot\.js": "/site-assets/js/plot\.js\?v=\w{10}"',  # the import map
+    ):
+        assert re.search(wanted, page), wanted
+    ours = re.findall(r'<script[^>]+src="(/[^"]+)"', page)
+    assert ours and all(re.search(r"\?v=\w{10}$", src) for src in ours), ours
+
+
 def test_no_sandbox_doi_reaches_the_site():
     for source in ROOT.glob("content/posts/*/index.md"):
         meta, _ = build.split_front_matter(source.read_text())
