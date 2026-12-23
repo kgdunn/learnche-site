@@ -394,6 +394,8 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
 .demo .log .failed { color: var(--ochre); }
 .demo .tries { justify-content: flex-start; margin-top: 0.5rem; }
 .demo .tries span { font-size: 0.85rem; color: var(--muted); }
+.demo .tries button.quiet { margin-left: 0; }
+.demo .tries { gap: 0.5rem; }
 .demo .doubt { justify-content: flex-start; margin-top: 1.2rem; padding-top: 0.9rem; border-top: 1px solid var(--line); }
 /* Without JavaScript the frames are a plain column of figures. With it, the container is tall
    and one sticky frame changes as the reader scrolls through it (static/js/motion.js). */
