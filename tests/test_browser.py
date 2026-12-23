@@ -384,6 +384,44 @@ def test_a_plan_in_plain_words_becomes_python_code_that_runs(browser):
     assert not errors
 
 
+def test_a_log_is_searched_as_written_and_with_its_terms_unified(browser):
+    errors = []
+    page, demo = open_demo(browser, "assembling-the-pieces-of-ai-assisted-troubleshooting", "case-file", errors)
+    found, entries, search = demo.locator(".ask"), demo.locator(".log li"), demo.get_by_label("Search the log")
+    expect(entries).to_have_count(7)  # shown finished: the terms unified
+    expect(found).to_contain_text("Found 7 of the 7 times that fermenter 2 foamed over. Read as: FV-02 + foam-over.")
+    demo.get_by_role("button", name="As written").click()
+    expect(entries).to_have_count(1)
+    search.fill("overflow")  # as written, the word also finds another tank's overflow
+    expect(found).to_have_text("Found 1 of the 7 times that fermenter 2 foamed over, and 1 entry about something else.")
+    demo.get_by_role("button", name="Terms unified").click()
+    expect(entries).to_have_count(7)
+    expect(demo.locator(".log .failed")).to_have_count(5)  # the fixes that did not work are kept
+    search.fill("FV-03 overflow")  # nothing foamed over on fermenter 3: the words still find its entry
+    expect(entries).to_have_count(1)
+    expect(found).to_contain_text("Found 0 of the 7 times")
+    demo.get_by_role("button", name="The air flow is too high").click()
+    expect(demo.locator(".note")).to_contain_text("23 November 2022: 20% less air stopped the foam")
+    page.close()
+    assert not errors
+
+
+def test_the_log_figure_keeps_its_height_while_it_plays(browser):
+    chromium, base = browser
+    page = chromium.new_page(viewport={"width": 375, "height": 900})  # with motion: the searches take turns
+    page.goto(f"{base}/articles/assembling-the-pieces-of-ai-assisted-troubleshooting/", wait_until="networkidle")
+    demo = page.locator("[data-demo^='case-file.js']")
+    demo.scroll_into_view_if_needed()
+    page.locator("[data-demo^='case-file.js'][data-ready]").wait_for()
+    heights = []
+    for phrase in ("foaming on fermenter 2", "foam-over F2", "FV-02 overflow"):
+        expect(demo.get_by_label("Search the log")).to_have_value(phrase, timeout=8000)
+        expect(demo.locator(".log li")).to_have_count(1)
+        heights.append(demo.bounding_box()["height"])
+    assert heights[1] >= heights[0] and heights[2] == heights[1], heights  # it may grow once, and never shrinks
+    page.close()
+
+
 LIGHT, DARK, PAPER = "rgb(251, 250, 247)", "rgb(16, 20, 24)", "rgb(255, 255, 255)"
 
 
