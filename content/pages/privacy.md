@@ -3,9 +3,10 @@ title: Privacy
 description: What this site records about its readers, and what it publishes.
 ---
 
-These pages set no cookies, store nothing in your browser, and load no trackers or analytics
-scripts. The book, [Process Improvement using Data](/pid/), has its own
-[privacy page](/pid/privacy).
+These pages set no cookies and load no trackers or analytics scripts. Your browser keeps two
+choices, and only if you make them with the switches at the top of the page: light or dark, and
+whether the figures move. They stay in your browser and are never sent to the server. The book,
+[Process Improvement using Data](/pid/), has its own [privacy page](/pid/privacy).
 
 ## What the server records
 

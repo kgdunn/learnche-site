@@ -48,8 +48,8 @@ main { padding-inline: clamp(1rem, 4vw, 2.5rem); }
 .skip:focus { left: 1rem; top: 1rem; background: var(--card); padding: 0.5rem 1rem; z-index: 10; }
 .lead { font-size: 1.15rem; color: var(--muted); max-width: var(--measure); }
 
-/* 3. Header and footer. The light/dark switch sits at the top right: beside the name on a phone,
-   with the menu on the row below, and after the menu where one row holds all three. */
+/* 3. Header and footer. The two switches (motion, light/dark) sit at the top right: beside the name
+   on a phone, with the menu on the row below, and after the menu where one row holds all three. */
 .site-header {
   display: grid; grid-template-columns: 1fr auto; grid-template-areas: "brand switch" "nav nav";
   align-items: center; gap: 0.5rem 2rem; padding: 1rem clamp(1rem, 4vw, 2.5rem); border-bottom: 1px solid var(--line);
@@ -57,7 +57,7 @@ main { padding-inline: clamp(1rem, 4vw, 2.5rem); }
 @media (min-width: 52rem) { .site-header { grid-template-columns: 1fr auto auto; grid-template-areas: "brand nav switch"; } }
 .site-header .brand { grid-area: brand; }
 .site-header nav { grid-area: nav; }
-.site-header .mode-switch { grid-area: switch; }
+.site-header .switches { grid-area: switch; display: flex; }
 .brand { font-weight: 700; font-size: 1.15rem; color: var(--fg); text-decoration: none; }
 .brand span { display: block; font-weight: 400; font-size: 0.8rem; color: var(--muted); }
 /* The menu wraps rather than scrolls: on a phone every item stays in sight. */
@@ -67,14 +67,16 @@ main { padding-inline: clamp(1rem, 4vw, 2.5rem); }
   text-decoration: none; white-space: nowrap;
 }
 .site-header nav a:hover, .site-header nav a[aria-current] { background: var(--accent-soft); color: var(--accent); }
-/* The light/dark switch, as on factori.al: one icon for the mode in force. */
-.mode-switch {
+/* The light/dark switch, as on factori.al: one icon for the mode in force. The motion switch beside
+   it shows what a press does: two bars stop the figures, a triangle plays them again. */
+.mode-switch, .motion-switch {
   display: block; padding: 0.4rem 0.5rem; border: 0; border-radius: 999px; background: none;
   color: var(--muted); line-height: 0; cursor: pointer;
 }
-.mode-switch[hidden] { display: none; }
-.mode-switch:hover, .mode-switch:focus-visible { background: var(--accent-soft); color: var(--accent); }
-.mode-switch svg { display: none; width: 1.25rem; height: 1.25rem; }
+.mode-switch[hidden], .motion-switch[hidden] { display: none; }
+:is(.mode-switch, .motion-switch):is(:hover, :focus-visible) { background: var(--accent-soft); color: var(--accent); }
+:is(.mode-switch, .motion-switch) svg { display: none; width: 1.25rem; height: 1.25rem; }
+:root:not([data-motion="off"]) .motion-switch [data-for="on"], :root[data-motion="off"] .motion-switch [data-for="off"],
 :root[data-mode="auto"] .mode-switch [data-for="auto"], :root:not([data-mode]) .mode-switch [data-for="auto"],
 :root[data-mode="light"] .mode-switch [data-for="light"],
 :root[data-mode="dark"] .mode-switch [data-for="dark"] { display: block; }
@@ -345,10 +347,8 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
 .sheets text.far { opacity: 0.7; }
 .sheets .sheet-tag rect { fill: var(--fg); }
 .sheets .sheet-tag text { fill: var(--bg); font-weight: 700; text-anchor: middle; }
-@media (prefers-reduced-motion: no-preference) {
-  .sheets .flag.go path { animation: flag-calls 1.2s ease-in-out infinite alternate; }
-  @keyframes flag-calls { to { fill-opacity: 0.55; } }
-}
+:root:not([data-motion="off"]) .sheets .flag.go path { animation: flag-calls 1.2s ease-in-out infinite alternate; }
+@keyframes flag-calls { to { fill-opacity: 0.55; } }
 /* Two columns of names to match: a pair that is found lines up on one row. */
 .demo .pairs { display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem 0.6rem; }
 .demo .pairs p { margin: 0; font-size: 0.85rem; color: var(--muted); }
@@ -380,10 +380,8 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
 .demo .controls input[type="number"] { width: 3.6rem; }
 .demo .note.fix { color: var(--ochre); font-weight: 600; }
 .demo table.sheet { width: 100%; }
-@media (prefers-reduced-motion: no-preference) {
-  .demo button.hint { animation: button-calls 1.4s ease-in-out infinite alternate; }
-  @keyframes button-calls { to { box-shadow: 0 0 0 5px var(--accent-soft); } }
-}
+:root:not([data-motion="off"]) .demo button.hint { animation: button-calls 1.4s ease-in-out infinite alternate; }
+@keyframes button-calls { to { box-shadow: 0 0 0 5px var(--accent-soft); } }
 /* A search of a log: the box, the entries found, and for each the fix that was tried. */
 .demo .search input { flex: 1 1 12rem; min-width: 0; padding: 0.4rem 0.6rem; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--fg); font: inherit; font-size: 0.95rem; }
 .demo .log { margin: 0.8rem 0 0; padding: 0; list-style: none; display: grid; gap: 0.5rem; }
@@ -407,8 +405,10 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
 .scrolly-progress { width: min(20rem, 80%); height: 4px; margin: 0.5rem auto 0; border-radius: 2px; background: var(--line); overflow: hidden; }
 .scrolly-progress > i { display: block; height: 100%; width: calc(var(--p, 0) * 100%); background: var(--accent); }
 
-/* 9. Motion. Marked elements rise into view and fade again when they leave it. Nothing moves for
-   readers who ask their system for reduced motion, and without JavaScript nothing is hidden. */
+/* 9. Motion. Marked elements rise into view and fade again when they leave it. Motion is the
+   reader's choice on this site, not the computer's setting, which work computers and remote desktops
+   often switch on unasked: the switch in the header sets data-motion="off" on <html>, and then
+   nothing moves. Without JavaScript nothing is hidden. */
 .js [data-reveal], .js .prose > :is(figure, .demo, .math.block, .run-python, blockquote, pre) {
   opacity: 0; translate: 0 1.5rem;
   transition: opacity 0.7s ease, translate 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -419,8 +419,8 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
 .js .in-view[data-reveal], .js .prose > :is(figure, .demo, .math.block, .run-python, blockquote, pre).in-view {
   opacity: 1; translate: 0 0;
 }
-@media (prefers-reduced-motion: reduce) {
-  .js [data-reveal], .js .prose > * { opacity: 1 !important; translate: none !important; transition: none !important; }
+[data-motion="off"] [data-reveal], [data-motion="off"] .prose > * {
+  opacity: 1 !important; translate: none !important; transition: none !important;
 }
 
 /* 10. Print, which is also how each article's PDF is made (tools/make_pdfs.py). Light colours

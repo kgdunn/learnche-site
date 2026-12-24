@@ -90,8 +90,15 @@ installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
   `<html>` and stores `mode` and `theme` in `localStorage`: the keys the book at `/pid/` uses, so
   one choice holds on both. Colours come only from the tokens in `site.css`; a canvas figure
   redraws through `plot.js` `redrawOn`, which follows the switch.
-- Motion respects `prefers-reduced-motion`, and without JavaScript nothing stays hidden (the
-  head script removes the `js` class if `motion.js` has not started within 2.5 s).
+- Motion is the reader's choice on this site, never the computer's `prefers-reduced-motion`: work
+  computers and remote desktops often have that on unasked, and their readers would get a still page
+  without knowing that anything plays. So every figure moves by default, and the switch in the header
+  stops them all: it stores `motion` = `off` in `localStorage`, the head script sets
+  `data-motion="off"` on `<html>`, and `motion.js` hands `still` to every figure. Never read the
+  media query in a figure or a style rule: use `still`, or `[data-motion="off"]`. A tool or a test
+  that needs the still form sets that key (`make_pdfs.STILL`).
+- Without JavaScript nothing stays hidden (the head script removes the `js` class if `motion.js`
+  has not started within 2.5 s).
 - Many readers have a slow connection. A page downloads nothing large before the reader asks:
   Python on a click of Run, and a film on a press of play (`preload="none"`, a `poster`, no
   `autoplay`, under 4 MB; a test checks). A caption says what a film costs to download.
