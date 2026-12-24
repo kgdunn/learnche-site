@@ -466,6 +466,17 @@ def test_the_light_dark_switch_sits_at_the_top_right_on_the_row_of_the_name(brow
     assert width - (switch["x"] + switch["width"]) < 50  # at the right edge, inside the header's padding
 
 
+def test_the_footer_is_one_line_on_a_desktop(browser):
+    chromium, base = browser
+    page = chromium.new_page(viewport={"width": 1280, "height": 800})
+    page.goto(base + "/", wait_until="networkidle")
+    footer = page.locator(".site-footer p")
+    lines = footer.evaluate("p => p.getBoundingClientRect().height / parseFloat(getComputedStyle(p).lineHeight)")
+    count = footer.count()
+    page.close()
+    assert count == 1 and round(lines) == 1
+
+
 @pytest.mark.parametrize("width", [375, 820, 1280])
 def test_no_card_of_the_things_built_stands_alone_on_a_row(browser, width):
     """Five cards: a column on a phone, three and two on a tablet, one row on a desktop."""
