@@ -72,14 +72,13 @@
     {% block main %}{% endblock %}
   </main>
   <footer class="site-footer">
+    {#- One line on a wide screen. A narrow screen wraps it where it must, never inside the licence's name. #}
     <p>
       {% for link in site.links %}<a href="{{ link.url }}">{{ link.label }}</a> · {% endfor %}
-      <a href="/feed.xml">Feed</a>
+      <a href="/feed.xml">Feed</a> · <a href="/stats/">Statistics</a> · <a href="/privacy/">Privacy</a> ·
+      <a href="https://github.com/kgdunn/learnche-site">Source</a> · Text and figures are licensed
+      <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC&nbsp;BY-SA&nbsp;4.0</a> unless stated otherwise.
     </p>
-    <p><a href="/stats/">Statistics</a> · <a href="/privacy/">Privacy</a> ·
-      <a href="https://github.com/kgdunn/learnche-site">Source</a></p>
-    <p>Text and figures are licensed
-      <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> unless stated otherwise.</p>
   </footer>
 </body>
 </html>
