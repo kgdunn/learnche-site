@@ -24,6 +24,10 @@ FOOTER = """<div style="width:100%; padding:0 15mm; font:7pt system-ui, sans-ser
   display:flex; justify-content:space-between"><span>{url}</span>
   <span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>"""
 
+# What the header's motion switch stores. With it, each interactive figure shows its finished state,
+# not the start of its animation.
+STILL = "localStorage.setItem('motion', 'off')"
+
 # Scroll through the page once, so every lazy image and interactive figure loads as it would for a reader.
 SCROLL_THROUGH = """async () => {
   for (let y = 0; y < document.body.scrollHeight; y += innerHeight / 2) {
@@ -69,8 +73,8 @@ def make_pdfs(slugs: list[str]) -> list[Path]:
     with sync_playwright() as playwright:
         # CHROMIUM names a browser already installed; otherwise run `uv run playwright install chromium` once.
         browser = playwright.chromium.launch(executable_path=os.environ.get("CHROMIUM"))
-        # Reduced motion: each interactive figure shows its finished state, not the start of its animation.
-        page = browser.new_page(color_scheme="light", reduced_motion="reduce")
+        page = browser.new_page(color_scheme="light")
+        page.add_init_script(STILL)
         for slug in slugs:
             page.goto(f"{base}/articles/{slug}/", wait_until="networkidle")
             page.evaluate(SCROLL_THROUGH)

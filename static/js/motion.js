@@ -5,9 +5,29 @@
 //  3. .scrolly blocks show one sticky frame at a time, chosen by how far the reader has scrolled.
 // A demo module exports: default (element, { still }) => ({ start() {}, stop() {} }), or an async function
 // if it reads data first. An element gets data-ready once its figure stands.
+//
+// `still` is the reader's own choice, made with the switch in the header. It is not the computer's
+// "reduce motion" setting: work computers and remote desktops often have that on unasked, and their
+// readers would see a still page without knowing that anything plays. The switch stores
+// motion = "off", and the head script puts it on <html> before the first paint.
 
-document.documentElement.classList.add("motion");
-const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const root = document.documentElement;
+root.classList.add("motion");
+const still = root.dataset.motion === "off";
+
+// Every figure reads `still` once, as it is made, so a change of mind loads the page again.
+const pause = document.querySelector(".motion-switch");
+pause.title = still ? "Play the moving figures" : "Stop the moving figures";
+pause.setAttribute("aria-label", pause.title);
+pause.hidden = false;
+pause.addEventListener("click", () => {
+  try {
+    still ? localStorage.removeItem("motion") : localStorage.setItem("motion", "off");
+    location.reload();
+  } catch {
+    pause.hidden = true;  // storage is blocked, so the choice cannot be kept: better no button than a dead one
+  }
+});
 const demos = new WeakMap();
 
 async function toggleDemo(el, visible) {

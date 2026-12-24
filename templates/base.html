@@ -14,6 +14,8 @@
     try { mode = localStorage.getItem("mode") || mode; } catch {}
     root.dataset.mode = ["light", "dark"].includes(mode) ? mode : "auto";
     if (root.dataset.mode !== "auto") root.dataset.theme = mode;
+    {# Motion is on unless the reader stopped it with the switch in the header (static/js/motion.js). #}
+    try { if (localStorage.getItem("motion") === "off") root.dataset.motion = "off"; } catch {}
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% if title %}{{ title }} | {% endif %}{{ site.title }}</title>
@@ -61,12 +63,19 @@
         {% endfor %}
       </ul>
     </nav>
+    <div class="switches">
+    {# Hidden until motion.js runs: without JavaScript nothing moves. A bar shows while the figures move. #}
+    <button type="button" class="motion-switch" title="Stop the moving figures" aria-label="Stop the moving figures" hidden>
+      <svg data-for="on" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5v14M16 5v14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+      <svg data-for="off" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+    </button>
     {# Hidden until mode.js runs: without JavaScript the page follows the system. #}
     <button type="button" class="mode-switch" title="Light or dark" aria-label="Colour mode: the system's" hidden>
       <svg data-for="auto" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17z" fill="currentColor"/></svg>
       <svg data-for="light" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g></svg>
       <svg data-for="dark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7z" fill="currentColor"/></svg>
     </button>
+    </div>
   </header>
   <main id="main">
     {% block main %}{% endblock %}

@@ -8,7 +8,7 @@ import pytest
 from playwright.sync_api import expect, sync_playwright
 
 import build
-from tools.make_pdfs import PRINT_LAYOUT, READY, SCROLL_THROUGH, serve
+from tools.make_pdfs import PRINT_LAYOUT, READY, SCROLL_THROUGH, STILL, serve
 
 pytestmark = pytest.mark.browser
 
@@ -131,9 +131,10 @@ def test_echoes_are_read_from_the_line_of_a_print_and_the_lines_below():
 
 
 def open_demo(browser, slug, name, errors):
-    """The page of an article, with reduced motion, and its interactive figure once it has drawn."""
+    """The page of an article, with motion stopped, and its interactive figure once it has drawn."""
     chromium, base = browser
-    page = chromium.new_page(viewport={"width": 375, "height": 800}, reduced_motion="reduce")
+    page = chromium.new_page(viewport={"width": 375, "height": 800})
+    page.add_init_script(STILL)
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(f"{base}/articles/{slug}/", wait_until="networkidle")
     demo = page.locator(f"[data-demo^='{name}.js']")
@@ -466,6 +467,46 @@ def test_the_light_dark_switch_sits_at_the_top_right_on_the_row_of_the_name(brow
     assert width - (switch["x"] + switch["width"]) < 50  # at the right edge, inside the header's padding
 
 
+CLOUD = "document.querySelector('canvas.hero-cloud').toDataURL()"
+
+
+def moves(page):
+    """Whether the home page's cloud is drawn differently half a second later."""
+    page.locator("canvas.hero-cloud[data-ready]").wait_for()
+    first = page.evaluate(CLOUD)
+    page.wait_for_timeout(500)
+    return page.evaluate(CLOUD) != first
+
+
+def test_figures_move_even_when_the_computer_asks_for_less_motion(browser):
+    """Work computers and remote desktops often have that setting on, unasked. The reader's own switch decides."""
+    chromium, base = browser
+    page = chromium.new_page(viewport={"width": 1280, "height": 800}, reduced_motion="reduce")
+    page.goto(base + "/", wait_until="networkidle")
+    moving = moves(page)
+    page.close()
+    assert moving
+
+
+def test_the_motion_switch_stops_the_figures_and_the_choice_is_kept(browser):
+    chromium, base = browser
+    page = chromium.new_page(viewport={"width": 375, "height": 800})
+    page.goto(base + "/", wait_until="networkidle")
+    switch, root = page.locator(".motion-switch"), page.locator("html")
+    expect(switch).to_have_accessible_name("Stop the moving figures")
+    assert moves(page)
+    switch.click()  # the page loads again, still
+    expect(switch).to_have_accessible_name("Play the moving figures")
+    assert not moves(page)
+    page.goto(base + "/articles/", wait_until="networkidle")
+    expect(root).to_have_attribute("data-motion", "off")  # the choice holds on the next page
+    page.goto(base + "/", wait_until="networkidle")
+    switch.click()
+    expect(switch).to_have_accessible_name("Stop the moving figures")
+    assert moves(page)
+    page.close()
+
+
 def test_the_footer_is_one_line_on_a_desktop(browser):
     chromium, base = browser
     page = chromium.new_page(viewport={"width": 1280, "height": 800})
@@ -481,7 +522,8 @@ def test_the_footer_is_one_line_on_a_desktop(browser):
 def test_no_card_of_the_things_built_stands_alone_on_a_row(browser, width):
     """Five cards: a column on a phone, three and two on a tablet, one row on a desktop."""
     chromium, base = browser
-    page = chromium.new_page(viewport={"width": width, "height": 800}, reduced_motion="reduce")
+    page = chromium.new_page(viewport={"width": width, "height": 800})
+    page.add_init_script(STILL)
     page.goto(base + "/", wait_until="networkidle")
     cards = page.locator(".cards.compact .card")
     titles = cards.locator("h3").all_inner_texts()
@@ -643,7 +685,8 @@ def test_the_course_plan_writes_a_request_to_copy(browser):
     errors = []
     slug = "why-is-corporate-training-often-so-bad-and-how-it-could-be-improved"
     chromium, base = browser
-    page = chromium.new_page(viewport={"width": 375, "height": 800}, reduced_motion="reduce")
+    page = chromium.new_page(viewport={"width": 375, "height": 800})
+    page.add_init_script(STILL)
     page.context.grant_permissions(["clipboard-read", "clipboard-write"])
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(f"{base}/articles/{slug}/", wait_until="networkidle")
@@ -670,7 +713,8 @@ def test_the_course_plan_writes_a_request_to_copy(browser):
 
 def test_r_squared_figures_respond_to_the_reader(browser):
     chromium, base = browser
-    page = chromium.new_page(viewport={"width": 375, "height": 800}, reduced_motion="reduce")
+    page = chromium.new_page(viewport={"width": 375, "height": 800})
+    page.add_init_script(STILL)
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(base + "/articles/avoid-r-squared-to-judge-regression-model-performance/", wait_until="networkidle")
