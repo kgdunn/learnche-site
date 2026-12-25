@@ -16,6 +16,8 @@ import html
 import http.server
 import re
 import shutil
+import time
+import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from email.utils import format_datetime
@@ -72,6 +74,24 @@ def split_front_matter(text: str) -> tuple[dict, str]:
     return yaml.safe_load(head) or {}, body
 
 
+def download(url: str, waits: tuple[float, ...] = (1, 3, 9, 27)) -> bytes:
+    """The bytes at a URL. A busy server is asked again after each wait; one that has no such file is not."""
+
+    def ask() -> bytes:
+        with urllib.request.urlopen(url, timeout=30) as response:
+            return response.read()
+
+    for wait in waits:
+        try:
+            return ask()
+        except OSError as error:  # HTTPError and URLError are both an OSError
+            if isinstance(error, urllib.error.HTTPError) and error.code < 500 and error.code != 429:
+                raise
+            print(f"{url}: {error}; asking again in {wait} s")
+            time.sleep(wait)
+    return ask()
+
+
 def fetch_source(name: str, path: str) -> Path:
     """A file from another repository named in site.yaml `sources`, e.g. figures:doe/cube.png.
 
@@ -82,7 +102,7 @@ def fetch_source(name: str, path: str) -> Path:
     if not local.exists():
         url = f"https://raw.githubusercontent.com/{SITE['sources'][name]}/HEAD/{path}"
         local.parent.mkdir(parents=True, exist_ok=True)
-        urllib.request.urlretrieve(url, local)
+        local.write_bytes(download(url))
     return local
 
 
