@@ -20,7 +20,7 @@ RUNNABLE = [f"/articles/{source.parent.name}/" for source in SOURCES if "```pyth
 
 @pytest.fixture(scope="module")
 def browser():
-    build.build()
+    build.build(include_drafts=True)  # a draft's figures are tested too, before it is published
     with sync_playwright() as p:
         chromium = p.chromium.launch(executable_path=os.environ.get("CHROMIUM"))
         yield chromium, serve()
@@ -465,6 +465,70 @@ def test_the_light_dark_switch_sits_at_the_top_right_on_the_row_of_the_name(brow
     page.close()
     assert brand["y"] <= switch["y"] + switch["height"] / 2 <= brand["y"] + brand["height"]
     assert width - (switch["x"] + switch["width"]) < 50  # at the right edge, inside the header's padding
+
+
+def similar_animals(browser, cue):
+    """One of the ten figures on similarity, in its finished state."""
+    chromium, base = browser
+    page = chromium.new_page(viewport={"width": 375, "height": 800})
+    page.add_init_script(STILL)
+    page.goto(base + "/articles/how-to-visualize-similarity/", wait_until="networkidle")
+    figure = page.locator(f"[data-cue='{cue}']")
+    figure.scroll_into_view_if_needed()
+    expect(figure).to_have_attribute("data-ready", "")
+    return page, figure
+
+
+def test_each_way_to_show_similarity_draws_the_same_hundred_animals(browser):
+    ways = ["shape", "color", "texture", "labels", "proximity", "lines", "boundaries", "shading", "animation", "all"]
+    page, _ = similar_animals(browser, ways[0])
+    for way in ways:
+        figure = page.locator(f"[data-cue='{way}']")
+        figure.scroll_into_view_if_needed()
+        expect(figure).to_have_attribute("data-ready", "")
+        expect(figure.locator(".markers > g")).to_have_count(100)
+        expect(figure.locator(".note")).not_to_be_empty()
+    page.close()
+
+
+def test_a_popup_explains_one_marker_and_a_legend_button_picks_its_animals(browser):
+    page, figure = similar_animals(browser, "labels")
+    expect(figure.locator(".tag")).to_contain_text("duck")
+    expect(figure.locator(".tag")).to_contain_text("flies, and lives in water")
+    shape = page.locator("[data-cue='shape']")
+    shape.scroll_into_view_if_needed()
+    shape.get_by_role("button", name="eight legs").click()
+    expect(shape.locator(".note")).to_have_text("With eight legs: octopus and scorpion.")
+    expect(shape.locator(".markers > g:not(.dim)")).to_have_count(2)
+    page.close()
+
+
+def test_a_few_ways_carry_the_message_that_all_ten_hide(browser):
+    page, figure = similar_animals(browser, "all")
+    note = figure.locator(".note")
+    expect(note).to_contain_text("a tortoise and an ostrich match on 14 of 16 traits. Only feathers and legs")
+    expect(figure.locator(".markers > g:not(.dim)")).to_have_count(2)
+    figure.get_by_role("button", name="All ten").click()
+    expect(note).to_contain_text("10 of the 10 ways in use")
+    figure.get_by_role("button", name="Proximity").click()  # lines and borders mean nothing without the map
+    expect(note).to_contain_text("Switch on proximity too: lines, boundaries and shading need the map.")
+    page.close()
+
+
+def test_the_eye_is_measured_only_when_the_reader_asks(browser):
+    chromium, base = browser
+    page = chromium.new_page(viewport={"width": 375, "height": 800})
+    page.goto(base + "/articles/how-to-visualize-similarity/", wait_until="networkidle")
+    figure = page.locator("[data-demo^='circles.js']")
+    figure.scroll_into_view_if_needed()
+    expect(figure).to_have_attribute("data-ready", "")
+    figure.locator("input").fill("51")  # 1.5 times as wide as the left circle
+    expect(figure.locator(".true").first).to_be_hidden()
+    figure.get_by_role("button", name="Measure it").click()
+    expect(figure.locator(".note")).to_contain_text("2.3 times the area, and is 1.50 times as wide")
+    figure.get_by_role("button", name="A second test").click()
+    expect(figure.locator(".note")).to_contain_text("make the two the same size")
+    page.close()
 
 
 CLOUD = "document.querySelector('canvas.hero-cloud').toDataURL()"

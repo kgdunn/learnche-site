@@ -1,0 +1,453 @@
+// The same 100 animals in every figure, shown one way at a time: data-cue on the element names the way.
+// The first figures keep the animals in random places, so that shape, color or texture has to do all the
+// work. From "proximity" on they stand on the map, where animals with like traits are neighbors.
+//
+// animals.json holds the traits, the map, the groups, the borders and the tree: make_data.py makes it.
+
+import { clamp, seeded, sum } from "/site-assets/js/plot.js";
+
+const W = 400, H = 320, R = 7.5, TAU = 2 * Math.PI;
+const LEGS = 12, FLIES = 4, SWIMS = 5, BIG = 15;  // where these traits stand in the list of 16
+const TRAIT_WORDS = { milk: "milk", airborne: "flying", aquatic: "living in water", predator: "hunting", catsize: "size" };
+const KINDS = [["mammal", "mammals"], ["bird", "birds"], ["fish", "fish"], ["reptile or amphibian", "reptiles and amphibians"], ["no backbone", "without a backbone"]];
+const LEG_WORDS = { 0: "no legs", 2: "two legs", 4: "four legs", 5: "five legs", 6: "six legs", 8: "eight legs" };
+const FILLS = { "": "neither", stripes: "flies", dots: "lives in water", both: "both" };
+// The color of each group on the map, by group number: that of its commonest kind.
+const TINTS = [1, 0, 0, 2, 4, 3, 4], DEEPER = new Set([2, 6]);  // a second group of the same kind gets a deeper tint
+
+const polygon = (points) => `M${points.map(([x, y]) => `${(x * R).toFixed(2)} ${(y * R).toFixed(2)}`).join("L")}Z`;
+const plus = [[-.36, -1.05], [.36, -1.05], [.36, -.36], [1.05, -.36], [1.05, .36], [.36, .36], [.36, 1.05], [-.36, 1.05], [-.36, .36], [-1.05, .36], [-1.05, -.36], [-.36, -.36]];
+const CIRCLE = `M${-R * .95} 0a${R * .95} ${R * .95} 0 1 0 ${R * 1.9} 0a${R * .95} ${R * .95} 0 1 0 ${-R * 1.9} 0Z`;
+const SHAPES = {
+  0: CIRCLE,
+  2: polygon([[0, -1.1], [1.08, .8], [-1.08, .8]]),
+  4: polygon([[-.86, -.86], [.86, -.86], [.86, .86], [-.86, .86]]),
+  5: polygon([...Array(10)].map((_, k) => { const r = k % 2 ? .52 : 1.25, a = k * TAU / 10 - TAU / 4; return [r * Math.cos(a), r * Math.sin(a)]; })),
+  6: polygon(plus),
+  8: polygon(plus.map(([x, y]) => [(x - y) * Math.SQRT1_2, (x + y) * Math.SQRT1_2])),
+};
+
+let zoo;  // one download, for all the figures of the page
+const load = () => (zoo ??= fetch(new URL("animals.json", import.meta.url)).then((r) => r.json()).then((data) => {
+  data.animals = data.animals.map(([name, traits, kind, x, y, group]) => ({ name, traits, kind, x, y, group, legs: traits[LEGS] }));
+  return data;
+}));
+const alike = (a, b) => sum([...a.traits].map((v, i) => v === b.traits[i]));
+const fill = (a) => (a.traits[FLIES] === "1" ? (a.traits[SWIMS] === "1" ? "both" : "stripes") : a.traits[SWIMS] === "1" ? "dots" : "");
+const list = (words) => (words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`);
+
+// The two textures, drawn over a whole marker and cut to its shape. Not an SVG pattern: a PDF keeps each of those as a picture.
+const steps = [-2, -1, 0, 1, 2];
+const TEXTURES = {
+  stripes: steps.map((k) => `M${-12 + k * 5.9} 12l24 -24h2.4l-24 24Z`).join(""),
+  dots: steps.flatMap((i) => steps.map((j) => `M${i * 4.4 - 1.15} ${j * 4.4}a1.15 1.15 0 1 0 2.3 0a1.15 1.15 0 1 0 -2.3 0Z`)).join(""),
+};
+let figures = 0;  // the cutting shapes of each figure need names of their own
+const cutters = (id) => `<defs>${Object.entries(SHAPES).map(([legs, d]) => `<clipPath id="legs${legs}-${id}"><path d="${d}"/></clipPath>`).join("")}</defs>`;
+
+// One marker. cues is the set of ways in use: without one, that part of the marker says nothing.
+function marker(a, cues, id) {
+  const d = cues.has("shape") ? SHAPES[a.legs] : CIRCLE, texture = cues.has("texture") ? fill(a) : "";
+  const cut = (name) => (texture === name || texture === "both" ? `<path class="cut" d="${TEXTURES[name]}" clip-path="url(#legs${cues.has("shape") ? a.legs : 0}-${id})"/>` : "");
+  return `<path class="body" d="${d}"/>${cut("stripes")}${cut("dots")}`;
+}
+const swatch = (a, cues, id) => `<svg class="swatch${cues.has("color") ? ` k${a.kind}` : ""}" viewBox="-10 -10 20 20" aria-hidden="true">${marker(a, cues, id)}</svg>`;
+
+// The animals on their sheet, with everything a figure may switch on.
+function sheet(box, { animals, borders, regions }, cues, label) {
+  const id = ++figures, random = seeded(11);
+  const slots = [...Array(108).keys()].map((k) => [random(), k]).sort((a, b) => a[0] - b[0]).map(([, k]) => k);
+  const scattered = animals.map((_, i) => [(slots[i] % 12 + .5) * W / 12 + 8 * (random() - .5), (Math.floor(slots[i] / 12) + .5) * H / 9 + 8 * (random() - .5)]);
+  const mapped = animals.map((a) => [a.x, a.y]);
+  box.innerHTML = `<div class="zoo">
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}">${cutters(id)}
+        <g class="shade"></g><path class="border" d="${borders}"/><g class="rings"></g><g class="lines"></g>
+        <g class="markers">${animals.map(() => "<g><g></g></g>").join("")}</g><g class="names"></g><g class="regions"></g></svg>
+      <div class="tag" hidden></div></div>
+    <div class="keys"></div><div class="controls"></div><p class="note"></p>`;
+  const $ = (selector) => box.querySelector(selector), svg = $("svg"), tag = $(".tag");
+  const nodes = [...$(".markers").children];
+  let spots = scattered;
+
+  const self = {
+    id, svg, animals, mapped, scattered, $, cues,
+    note(words) { $(".note").textContent = words; },
+    draw(now) {
+      self.cues = now;
+      nodes.forEach((node, i) => {
+        const a = animals[i];
+        node.setAttribute("class", now.has("color") ? `k${a.kind}` : "");
+        node.firstChild.innerHTML = marker(a, now, id);
+        node.firstChild.style.transform = `scale(${now.has("size") ? (a.traits[BIG] === "1" ? 1.45 : .7) : 1})`;
+      });
+    },
+    put(places) { spots = places; nodes.forEach((node, i) => (node.style.transform = `translate(${places[i][0]}px, ${places[i][1]}px)`)); },
+    only(test) { nodes.forEach((node, i) => node.classList.toggle("dim", !!test && !test(animals[i], i))); },
+    strength(i) {  // color as a scale: how much each animal is like animal i
+      nodes.forEach((node, j) => {
+        node.style.setProperty("--like", i === null ? "" : `${100 * clamp((alike(animals[i], animals[j]) - 5) / 11, 0, 1) ** 2}%`);
+        node.classList.toggle("scaled", i !== null);
+        node.classList.toggle("chosen", j === i);
+      });
+    },
+    // The name of one animal, and what its marker says. This is the legend, for one marker at a time.
+    tell(i) {
+      nodes.forEach((node, j) => node.classList.toggle("told", j === i));
+      tag.hidden = i === null;
+      if (i === null) return;
+      const a = animals[i], now = self.cues, rows = [];
+      if (now.has("color")) rows.push([swatch(a, new Set(["color"]), id), KINDS[a.kind][0]]);
+      if (now.has("shape")) rows.push([swatch(a, new Set(["shape"]), id), LEG_WORDS[a.legs]]);
+      if (now.has("texture")) rows.push([swatch(a, new Set(["texture"]), id), { "": "on land", both: "flies, and lives in water" }[fill(a)] ?? FILLS[fill(a)]]);
+      if (now.has("size")) rows.push(["", a.traits[BIG] === "1" ? "a cat's size or larger" : "smaller than a cat"]);
+      tag.innerHTML = `<b>${a.name}</b>${rows.map(([mark, words]) => `<span>${mark}${words}</span>`).join("")}`;
+      const { a: sx, d: sy, e, f } = svg.getScreenCTM(), frame = tag.parentNode.getBoundingClientRect();
+      const x = spots[i][0] * sx + e - frame.left, y = spots[i][1] * sy + f - frame.top;
+      const left = clamp(x - tag.offsetWidth / 2, 0, frame.width - tag.offsetWidth);
+      // In fractions of the map and of the popup itself, so that it stays with its marker in print, on a smaller map.
+      tag.style.left = `${100 * x / frame.width}%`;
+      tag.style.top = `${100 * y / frame.height}%`;
+      tag.style.translate = `${100 * (left - x) / tag.offsetWidth}% ${y > tag.offsetHeight + 14 ? "calc(-100% - 0.8rem)" : "0.9rem"}`;
+    },
+    nearest(event) {  // the animal under the pointer, or null
+      const at = new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse());
+      const far = spots.map(([x, y]) => Math.hypot(x - at.x, y - at.y)), i = far.indexOf(Math.min(...far));
+      return far[i] < 16 ? i : null;
+    },
+    names(shown) {
+      $(".names").innerHTML = shown.map((i) => `<text x="${spots[i][0]}" y="${spots[i][1]}">${animals[i].name}</text>`).join("");
+    },
+    regions(on) {
+      $(".regions").innerHTML = on ? regions.map(([name, x, y]) => {
+        const lines = name.split("\n");
+        return `<text y="${y - 7.5 * (lines.length - 1)}">${lines.map((line, k) => `<tspan x="${x}" dy="${k * 15}">${line}</tspan>`).join("")}</text>`;
+      }).join("") : "";
+    },
+    shade(on) {
+      $(".shade").innerHTML = !on ? "" : animals.map((a) => `<circle class="k${TINTS[a.group]}${DEEPER.has(a.group) ? " deeper" : ""}" cx="${a.x}" cy="${a.y}" r="19"/>`).join("");
+    },
+    // Lines between animals that match on at least `least` traits: the more they match, the thicker. Of one animal, or of all.
+    join(least, of = null) {
+      const paths = {};
+      let count = 0;
+      if (least <= 16) animals.forEach((a, i) => animals.slice(0, i).forEach((b, j) => {
+        const n = alike(a, b);
+        if (n < least || (of !== null && of !== i && of !== j)) return;
+        count += 1;
+        (paths[n] ??= []).push(`M${a.x} ${a.y}L${b.x} ${b.y}`);
+      }));
+      $(".lines").innerHTML = Object.entries(paths).map(([n, d]) => `<path d="${d.join("")}" stroke-width="${(.35 * 1.42 ** (n - 10)).toFixed(2)}"/>`).join("");
+      return count;
+    },
+  };
+  self.draw(cues);
+  self.put(scattered);
+  svg.addEventListener("pointermove", (event) => event.pointerType === "mouse" && self.tell(self.nearest(event)));
+  svg.addEventListener("pointerleave", (event) => event.pointerType === "mouse" && self.tell(null));
+  svg.addEventListener("click", (event) => self.tell(self.nearest(event)));
+  return self;
+}
+
+// A row of buttons that is also the legend: press one, and the other markers step back.
+function legend(s, entries, choose) {
+  const keys = s.$(".keys");
+  keys.innerHTML = entries.map(([mark, words]) => `<button type="button" aria-pressed="false">${mark}${words}</button>`).join("");
+  const buttons = [...keys.children];
+  const press = (k) => { buttons.forEach((b, j) => b.setAttribute("aria-pressed", j === k)); choose(k); };
+  buttons.forEach((b, k) => b.addEventListener("click", () => press(b.getAttribute("aria-pressed") === "true" ? null : k)));
+  return press;
+}
+function buttons(s, words, press) {
+  s.$(".controls").innerHTML = words.map((w) => `<button type="button" aria-pressed="false">${w}</button>`).join("");
+  const all = [...s.$(".controls").children];
+  all.forEach((b, k) => b.addEventListener("click", () => press(k)));
+  return (k) => all.forEach((b, j) => b.setAttribute("aria-pressed", j === k));
+}
+function slider(s, words, steps, move) {
+  s.$(".controls").innerHTML = `<label>${words}</label><input type="range" min="0" max="${steps}" value="0" aria-label="${words}">`;
+  const input = s.$("input");
+  input.addEventListener("input", () => move(+input.value));
+  return (v) => { input.value = v; move(v); };
+}
+
+// Each figure sets itself up in its finished state and returns [the next step of its own play, how long a step lasts].
+const FIGURES = {
+  shape(s) {
+    const kinds = [8, 5, 6, 2, 4, 0], own = (n) => s.animals.filter((a) => +a.legs === n);
+    s.draw(new Set(["shape"]));
+    const all = () => s.note("Every marker is one animal, in a random place. Press a number of legs.");
+    const press = legend(s, kinds.map((n) => [swatch(own(n)[0], new Set(["shape"]), s.id), LEG_WORDS[n]]), (k) => {
+      s.tell(null);
+      s.only(k === null ? null : (a) => +a.legs === kinds[k]);
+      if (k === null) return all();
+      const found = own(kinds[k]);
+      s.note(found.length > 10 ? `${found.length} animals have ${LEG_WORDS[kinds[k]]}.` : `With ${LEG_WORDS[kinds[k]]}: ${list(found.map((a) => a.name))}.`);
+    });
+    all();
+    return [(k) => press([0, 2, 3, null][k % 4]), 2600];
+  },
+
+  color(s) {
+    const kinds = KINDS.map(([, words], k) => [swatch(s.animals.find((a) => a.kind === k), new Set(["color"]), s.id), words]);
+    const find = (name) => s.animals.findIndex((a) => a.name === name);
+    let scale = false;
+    s.draw(new Set(["color"]));
+    const press = legend(s, kinds, (k) => { if (scale) show(false); s.only(k === null ? null : (a) => a.kind === k); });
+    const like = (i) => {
+      s.strength(i);
+      const best = s.animals.map((a, j) => [alike(a, s.animals[i]), j]).filter(([, j]) => j !== i).sort((a, b) => b[0] - a[0]);
+      s.note(`The stronger the color, the more alike the ${s.animals[i].name}. Closest: ${list(best.slice(0, 3).map(([n, j]) => `${s.animals[j].name} (${n} of 16 traits)`))}. Tap another animal.`);
+    };
+    const mark = buttons(s, ["Colors for categories", "Color as a scale"], (k) => show(k === 1));
+    function show(on, i = find("dolphin")) {
+      scale = on;
+      mark(on ? 1 : 0);
+      s.$(".keys").classList.toggle("off", on);
+      if (on) { s.only(null); s.$(".keys").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", false)); return like(i); }
+      s.strength(null);
+      s.note("Five colors for five kinds of animal. The eye sorts them before you have read a word.");
+    }
+    s.svg.addEventListener("click", (event) => { const i = s.nearest(event); if (scale && i !== null) like(i); });
+    show(false);
+    return [(k) => [() => show(true), () => show(true, find("honeybee")), () => { show(false); press(1); }, () => press(null)][k % 4](), 3400];
+  },
+
+  texture(s) {
+    const cues = new Set(["shape", "texture"]), fills = ["stripes", "dots", "both", ""];
+    s.draw(cues);
+    const all = () => s.note("The shape still says how many legs. The fill now adds where the animal lives.");
+    const press = legend(s, fills.map((f) => [swatch({ ...s.animals.find((a) => fill(a) === f), legs: 0 }, cues, s.id), FILLS[f]]), (k) => {
+      s.only(k === null ? null : (a) => fill(a) === fills[k]);
+      if (k === null) return all();
+      const found = s.animals.filter((a) => fill(a) === fills[k]);
+      s.note(found.length > 10 ? `${found.length} animals.` : `Flies and lives in water: ${list(found.map((a) => a.name))}.`);
+    });
+    all();
+    return [(k) => press([2, 0, 1, null][k % 4]), 2800];
+  },
+
+  labels(s) {
+    s.draw(new Set(["shape", "color", "texture"]));
+    const tour = ["duck", "octopus", "honeybee", "dolphin", "starfish", "tortoise", "ladybird", "penguin"].map((name) => s.animals.findIndex((a) => a.name === name));
+    s.note("Shape, color and texture together, and no legend. Point at a marker, or tap it.");
+    requestAnimationFrame(() => s.tell(tour[0]));
+    return [(k) => s.tell(tour[(k + 1) % tour.length]), 2200];
+  },
+
+  proximity(s) {
+    s.draw(new Set(["shape", "color"]));
+    let near = true;
+    const mark = buttons(s, ["In random places", "Like beside like"], (k) => show(k === 1));
+    function show(on) {
+      near = on;
+      s.tell(null);
+      mark(on ? 1 : 0);
+      s.put(on ? s.mapped : s.scattered);
+      s.note(on ? "The algorithm knew only the 16 traits, not the kinds that the colors show. Look for who moved house: the tortoise beside the birds, the sea snake beside the fish, the scorpion on its own."
+        : "In random places, color and shape have to do all the work.");
+    }
+    show(true);
+    return [() => show(!near), 4200];
+  },
+
+  lines(s) {
+    s.draw(new Set(["color"]));
+    s.put(s.mapped);
+    let v = 1, of = null;
+    const set = slider(s, "Join more animals", 6, (value) => { v = value; show(); });
+    function show() {
+      const least = 16 - v, count = s.join(least, of), who = of === null ? "animals" : `the ${s.animals[of].name} and those`;
+      s.only(of === null ? null : (a, i) => i === of || alike(a, s.animals[of]) >= least);
+      s.note(`${count} ${count === 1 ? "line" : "lines"}, between ${who} that match on ${least === 16 ? "all 16" : `at least ${least} of the 16`} traits. `
+        + (of !== null ? "Tap it again for all the lines." : least > 14 ? "They stay inside the clusters." : least > 13 ? "The first long lines appear." : least > 11 ? "The long lines start to hide the short ones." : "Everything is joined, so nothing stands out."));
+    }
+    s.svg.addEventListener("click", (event) => {
+      const i = s.nearest(event);
+      of = i === of ? null : i;
+      if (of !== null) for (v = 0; v < 6 && s.join(16 - v, of) < 4; v++);  // far enough to reach a few animals
+      set(v);
+    });
+    set(1);
+    return [(k) => { of = null; set([2, 3, 4, 6, 3, 1, 0, 1][k % 8]); }, 1700];
+  },
+
+  boundaries(s) {
+    s.draw(new Set(["color"]));
+    s.put(s.mapped);
+    s.names(s.animals.map((_, i) => i));
+    s.regions(true);
+    s.svg.classList.add("bordered", "atlas");
+    const set = slider(s, "Zoom in", 100, (v) => {
+      const z = 1 + 4 * (v / 100), w = W / z, h = H / z, close = clamp((z - 1) / 1.6, 0, 1);
+      const [cx, cy] = [200 + 98 * close, 160 - 68 * close];  // towards the coast where the sea lion and the seal part
+      s.svg.setAttribute("viewBox", `${clamp(cx - w / 2, 0, W - w)} ${clamp(cy - h / 2, 0, H - h)} ${w} ${h}`);
+      s.svg.style.setProperty("--zoom", z);
+      s.svg.style.setProperty("--far", clamp(1.8 - z * .55, 0, 1));
+      s.svg.style.setProperty("--near", clamp(z * .8 - 1.5, 0, 1));
+      s.note(z < 2 ? "Seven countries. From far away the borders carry the message, and names of animals would only be in the way."
+        : z < 3.2 ? "Closer: the borders fade as the first names appear." : "From close by, the names say enough. The seal and the sea lion are neighbors, in two countries.");
+    });
+    set(0);
+    let t = 0;
+    return [() => set(50 - 50 * Math.cos((t += 1) * .012)), 50];
+  },
+
+  shading(s, { regions }) {
+    s.draw(new Set());
+    s.put(s.mapped);
+    s.names(s.named);
+    s.shade(true);
+    s.svg.classList.add("clouds");
+    const about = (g) => {
+      const own = s.animals.filter((a) => a.group === g);
+      s.$(".shade").querySelectorAll("circle").forEach((c, i) => c.classList.toggle("dim", g !== null && s.animals[i].group !== g));
+      s.$(".names").querySelectorAll("text").forEach((t, k) => t.classList.toggle("dim", g !== null && s.animals[s.named[k]].group !== g));
+      s.note(g === null ? "Seven groups, found by the Louvain algorithm from the traits alone. Tap one."
+        : `${regions[g][0].replace("\n", " ")}: ${counts(own)}.`);
+    };
+    s.svg.addEventListener("click", (event) => { const i = s.nearest(event); about(i === null ? null : s.animals[i].group); });
+    about(null);
+    return [(k) => about([3, 0, 5, null][k % 4]), 3400];
+  },
+
+  animation(s, { tree, leaves }) {
+    s.draw(new Set(["color"]));
+    const n = s.animals.length, cuts = [1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 24, 36, 58], rank = Object.fromEntries(leaves.map((leaf, k) => [leaf, k]));
+    // The groups that are left when the last k - 1 merges of the tree are undone.
+    const members = (node) => (node < n ? [node] : tree[node - n].slice(0, 2).flatMap(members));
+    const cut = (k) => {
+      let open = [2 * n - 2];
+      while (open.length < k) { const top = Math.max(...open); open = open.filter((node) => node !== top).concat(tree[top - n].slice(0, 2)); }
+      return open.map(members);
+    };
+    const settle = (groups) => {  // a disc of markers for each group, near its members' place on the map, and pushed off the others
+      const discs = groups.map((own) => ({ own: own.sort((a, b) => s.animals[a].kind - s.animals[b].kind || rank[a] - rank[b]), r: 9.1 * Math.sqrt(own.length) + 3,
+        x: sum(own.map((i) => s.animals[i].x)) / own.length, y: sum(own.map((i) => s.animals[i].y)) / own.length }));
+      for (let step = 0; step < 400; step++) {
+        for (const a of discs) for (const b of discs) {
+          if (a === b) continue;
+          const dx = a.x - b.x || .01, dy = a.y - b.y || .01, far = Math.hypot(dx, dy), over = a.r + b.r + 3 - far;
+          if (over > 0) { a.x += dx / far * over * .3; a.y += dy / far * over * .3; }
+        }
+        for (const a of discs) { a.x = clamp(a.x, a.r + 1, W - a.r - 1); a.y = clamp(a.y, a.r + 1, H - a.r - 1); }
+      }
+      return discs;
+    };
+    const plan = cuts.map((k) => settle(cut(k)));
+    s.$(".zoo").insertAdjacentHTML("afterend", `<svg class="tree" viewBox="0 0 ${W} 96" role="img" aria-label="The tree behind the groups" hidden>${branches()}<path class="cut"/></svg>`);
+    function branches() {
+      const at = {}, top = tree.at(-1)[2], y = (h) => 90 - h / top * 82;
+      leaves.forEach((leaf, k) => (at[leaf] = [4 + k * (W - 8) / (n - 1), 90]));
+      const d = tree.map(([a, b, h], k) => { const [xa, ya] = at[a], [xb, yb] = at[b]; at[n + k] = [(xa + xb) / 2, y(h)]; return `M${xa.toFixed(1)} ${ya.toFixed(1)}V${y(h).toFixed(1)}H${xb.toFixed(1)}V${yb.toFixed(1)}`; });
+      return `<path d="${d.join("")}"/>${leaves.map((leaf) => `<circle class="k${s.animals[leaf].kind}" cx="${at[leaf][0].toFixed(1)}" cy="92" r="1.8"/>`).join("")}`;
+    }
+    const set = slider(s, "Go deeper into the tree", cuts.length - 1, (v) => {
+      const discs = plan[v], places = [], top = tree.at(-1)[2], k = cuts[v];
+      s.tell(null);
+      discs.forEach(({ own, x, y, r }) => own.forEach((i, m) => {
+        const far = own.length === 1 ? 0 : (r - 3 - R) * Math.sqrt((m + .5) / own.length) * 1.04, angle = m * 2.39996;
+        places[i] = [x + far * Math.cos(angle), y + far * Math.sin(angle)];
+      }));
+      s.put(places);
+      s.$(".rings").innerHTML = discs.map(({ x, y, r }) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}"/>`).join("");
+      const [upper, lower] = [k === 1 ? top * 1.06 : tree[n - k][2], tree[n - 1 - k]?.[2] ?? 0], y = 90 - (upper + lower) / 2 / top * 82;
+      s.$(".tree .cut").setAttribute("d", `M0 ${y.toFixed(1)}H${W}`);
+      const large = discs.map(({ own }) => own.map((i) => s.animals[i])).sort((a, b) => b.length - a.length);
+      s.note(k === 1 ? "One group: all 100 animals. Go deeper to split it." : k < 7 ? `${k} groups: ${large.map(counts).join("; ")}.`
+        : `${k} groups, the largest of ${large[0].length} animals. ${k > 30 ? "At this depth a group holds only animals with the same 16 traits, or nearly." : `On their own: ${list(large.filter((g) => g.length === 1).map((g) => g[0].name).slice(0, 5))}.`}`);
+    });
+    s.$(".controls").insertAdjacentHTML("beforeend", '<button type="button" aria-pressed="false">Show the hidden tree</button>');
+    const button = s.$(".controls button"), picture = s.$(".tree");
+    const reveal = (on) => { picture.toggleAttribute("hidden", !on); button.setAttribute("aria-pressed", on); };
+    button.addEventListener("click", () => reveal(picture.hasAttribute("hidden")));
+    set(3);
+    reveal(s.still);
+    return [(k) => set([4, 5, 7, 9, 12, 9, 5, 2, 1, 0, 1, 2, 3][k % 13]), 1900];
+  },
+
+  all(s) {
+    const ways = ["shape", "color", "texture", "labels", "size", "proximity", "lines", "boundaries", "shading", "animation"];
+    let on = new Set();
+    const pair = ["tortoise", "ostrich"].map((name) => s.animals.findIndex((a) => a.name === name)), [a, b] = pair.map((i) => s.animals[i]);
+    const differ = s.traits.filter((_, i) => a.traits[i] !== b.traits[i]).map((t) => TRAIT_WORDS[t] ?? t);
+    s.$(".keys").innerHTML = ways.map((w) => `<button type="button" aria-pressed="false">${w[0].toUpperCase()}${w.slice(1)}</button>`).join("");
+    const switches = [...s.$(".keys").children];
+    const mark = buttons(s, ["One message", "All ten"], (k) => (k ? show(new Set(ways)) : message()));
+    function show(now, words) {
+      const arriving = now.has("animation") && !on.has("animation");
+      on = now;
+      switches.forEach((button, k) => button.setAttribute("aria-pressed", on.has(ways[k])));
+      mark(on.size === 10 ? 1 : words ? 0 : null);
+      s.tell(null);
+      s.only(null);
+      s.svg.classList.remove("message");
+      s.draw(on);
+      s.put(on.has("proximity") ? s.mapped : s.scattered);
+      const map = on.has("proximity");  // lines, borders and shades belong to the map
+      s.names(on.has("labels") ? (map ? s.named : s.animals.map((_, i) => i).filter((i) => i % 3 === 0)) : []);
+      s.join(map && on.has("lines") ? 14 : 17);
+      s.svg.classList.toggle("bordered", map && on.has("boundaries"));
+      s.shade(map && on.has("shading"));
+      if (arriving) { s.svg.classList.remove("arrive"); void s.svg.getBoundingClientRect(); s.svg.classList.add("arrive"); }
+      if (!on.has("animation")) s.svg.classList.remove("arrive");
+      const waiting = ["lines", "boundaries", "shading"].filter((w) => on.has(w));
+      s.note(words ?? (on.size === 0 ? "A hundred equal markers. Switch on a way to show what belongs together."
+        : !map && waiting.length ? `Switch on proximity too: ${list(waiting)} need${waiting.length === 1 ? "s" : ""} the map.`
+        : `${on.size} of the 10 ways in use. ${on.size > 5 ? "What was the message again?" : on.size > 3 ? "Each one asks for attention." : ""}`));
+    }
+    function message() {
+      show(new Set(["proximity", "labels", "lines"]), `Three ways, one message: a tortoise and an ostrich match on ${alike(a, b)} of 16 traits. Only ${list(differ)} set them apart.`);
+      s.only((_, i) => pair.includes(i));
+      s.$(".names").innerHTML = pair.map((i, k) => `<text x="${s.mapped[i][0] + (k ? -9 : 9)}" y="${s.mapped[i][1]}" style="text-anchor: ${k ? "end" : "start"}">${s.animals[i].name}</text>`).join("");
+      s.$(".lines").innerHTML = `<path d="M${a.x} ${a.y}L${b.x} ${b.y}" stroke-width="3"/>`;
+      s.svg.classList.add("message");
+    }
+    switches.forEach((button, k) => button.addEventListener("click", () => {
+      const now = new Set(on);
+      now.has(ways[k]) ? now.delete(ways[k]) : now.add(ways[k]);
+      show(now);
+    }));
+    // "Animation" brings the markers in one after another, group by group.
+    s.animals.map((x, i) => [x.group * 1000 + Math.hypot(x.x - 200, x.y - 160), i]).sort((x, y) => x[0] - y[0])
+      .forEach(([, i], turn) => s.$(".markers").children[i].style.setProperty("--turn", turn));
+    message();
+    // Its own play: from nothing to all ten, one at a time, and then back to one message.
+    const order = ["proximity", "color", "shape", "size", "texture", "lines", "shading", "boundaries", "labels", "animation"];
+    return [(k) => { const m = (k + 1) % 13; m === 0 || m > 11 ? message() : show(new Set(order.slice(0, m - 1))); }, 1500];
+  },
+};
+
+// "13 fish with the dolphin and seal": the kinds in a group, the commonest first, and a few of a kind by their names.
+function counts(own) {
+  const kinds = KINDS.map(([, words], k) => [own.filter((a) => a.kind === k), words]).filter(([g]) => g.length).sort((a, b) => b[0].length - a[0].length);
+  const [first, ...rest] = kinds.map(([g, words], k) => (g.length === 1 || (k && g.length < 4) ? `the ${list(g.map((a) => a.name))}` : `${g.length} ${words}`));
+  return rest.length ? `${first} with ${rest.join(", and ")}` : first;
+}
+
+const ALT = {
+  shape: "100 animals as markers in random places. The marker's shape gives the number of legs.",
+  color: "100 animals as markers in random places. The color gives the kind of animal.",
+  texture: "100 animals as markers in random places. The fill tells whether the animal flies or lives in water.",
+  labels: "100 animals as markers with shape, color and texture, and a popup that explains one of them.",
+  proximity: "100 animals on a map where like stands beside like. Each kind of animal forms its own cluster.",
+  lines: "The map of the animals, with lines between those that match on most traits.",
+  boundaries: "The map of the animals, divided by borders into seven regions.",
+  shading: "The names of the animals on the map, over soft clouds of color, one for each group.",
+  animation: "100 animals gathered into groups, which split as the slider goes deeper into a tree.",
+  all: "The map of the animals, with one line drawn heavily between the tortoise and the ostrich.",
+};
+
+export default async function (box, { still }) {
+  const data = await load(), cue = box.dataset.cue;
+  const s = Object.assign(sheet(box, data, new Set(), ALT[cue]), { still, traits: data.traits, named: data.named });
+  const [step, every] = FIGURES[cue](s, data);
+  let timer = 0, k = 0, touched = false;
+  // It plays by itself until the reader joins in.
+  const join = () => { touched = true; clearInterval(timer); s.$(".note").setAttribute("aria-live", "polite"); };
+  for (const kind of ["click", "input"]) box.addEventListener(kind, join, { capture: true });
+  s.svg.addEventListener("pointermove", (event) => event.pointerType === "mouse" && s.nearest(event) !== null && join());
+  return {
+    start() { clearInterval(timer); if (!touched) timer = setInterval(() => step(k++), every); },
+    stop() { clearInterval(timer); },
+  };
+}
