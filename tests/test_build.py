@@ -1,8 +1,10 @@
 """The builder: Markdown rendering, the built site, its links and feeds, and the house style."""
 
+import io
 import json
 import re
 import subprocess
+import urllib.error
 import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from pathlib import Path
@@ -236,3 +238,31 @@ def test_no_sandbox_doi_reaches_the_site():
     for source in ROOT.glob("content/posts/*/index.md"):
         meta, _ = build.split_front_matter(source.read_text())
         assert not str(meta.get("doi", "")).startswith("10.5072/"), source
+
+
+def test_a_busy_server_is_asked_again_and_a_missing_file_is_not(monkeypatch):
+    """GitHub answered one figure with 503 on 25 December 2026, and that alone stopped a deploy."""
+    asked = []
+
+    def answer(*codes):
+        replies = iter(codes)
+
+        def urlopen(url, timeout):
+            asked.append(url)
+            code = next(replies)
+            if code == 200:
+                return io.BytesIO(b"figure")
+            raise urllib.error.HTTPError(url, code, "", None, None)
+
+        monkeypatch.setattr(build.urllib.request, "urlopen", urlopen)
+
+    answer(503, 429, 200)
+    assert build.download("https://example.com/a.png", waits=(0, 0, 0)) == b"figure" and len(asked) == 3
+    asked.clear()
+    answer(404)
+    with pytest.raises(urllib.error.HTTPError):
+        build.download("https://example.com/b.png", waits=(0, 0, 0))
+    assert len(asked) == 1
+    answer(503, 503)
+    with pytest.raises(urllib.error.HTTPError):
+        build.download("https://example.com/c.png", waits=(0,))
