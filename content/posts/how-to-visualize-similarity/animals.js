@@ -67,7 +67,7 @@ function sheet(box, { animals, borders, regions }, cues, label) {
     <div class="keys"></div><div class="controls"></div><p class="note"></p>`;
   const $ = (selector) => box.querySelector(selector), svg = $("svg"), tag = $(".tag");
   const nodes = [...$(".markers").children];
-  let spots = scattered;
+  let spots = scattered, told = null;
 
   const self = {
     id, svg, animals, mapped, scattered, $, cues,
@@ -81,7 +81,8 @@ function sheet(box, { animals, borders, regions }, cues, label) {
         node.firstChild.style.transform = `scale(${now.has("size") ? (a.traits[BIG] === "1" ? 1.45 : .7) : 1})`;
       });
     },
-    put(places) { spots = places; nodes.forEach((node, i) => (node.style.transform = `translate(${places[i][0]}px, ${places[i][1]}px)`)); },
+    places: () => spots,
+    put(places) { spots = places; nodes.forEach((node, i) => { node.style.transform = `translate(${places[i][0]}px, ${places[i][1]}px)`; node.style.opacity = ""; }); },
     only(test) { nodes.forEach((node, i) => node.classList.toggle("dim", !!test && !test(animals[i], i))); },
     strength(i) {  // color as a scale: how much each animal is like animal i
       nodes.forEach((node, j) => {
@@ -90,8 +91,21 @@ function sheet(box, { animals, borders, regions }, cues, label) {
         node.classList.toggle("chosen", j === i);
       });
     },
+    // Places in space: x, y, how large a marker looks from here, and how far away it is. The nearest is drawn last.
+    view(places) {
+      spots = places;
+      nodes.forEach((node, i) => {
+        const [x, y, scale, far] = places[i];
+        node.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
+        node.style.opacity = clamp(.72 - far / 260, .3, 1);
+      });
+      const order = places.map((_, i) => i).sort((a, b) => places[b][3] - places[a][3]);
+      if (order.some((i, k) => $(".markers").children[k] !== nodes[i])) $(".markers").append(...order.map((i) => nodes[i]));
+      self.follow();
+    },
     // The name of one animal, and what its marker says. This is the legend, for one marker at a time.
     tell(i) {
+      told = i;
       nodes.forEach((node, j) => node.classList.toggle("told", j === i));
       tag.hidden = i === null;
       if (i === null) return;
@@ -101,8 +115,12 @@ function sheet(box, { animals, borders, regions }, cues, label) {
       if (now.has("texture")) rows.push([swatch(a, new Set(["texture"]), id), { "": "on land", both: "flies, and lives in water" }[fill(a)] ?? FILLS[fill(a)]]);
       if (now.has("size")) rows.push(["", a.traits[BIG] === "1" ? "a cat's size or larger" : "smaller than a cat"]);
       tag.innerHTML = `<b>${a.name}</b>${rows.map(([mark, words]) => `<span>${mark}${words}</span>`).join("")}`;
+      self.follow();
+    },
+    follow() {  // keeps the popup with its marker
+      if (told === null) return;
       const { a: sx, d: sy, e, f } = svg.getScreenCTM(), frame = tag.parentNode.getBoundingClientRect();
-      const x = spots[i][0] * sx + e - frame.left, y = spots[i][1] * sy + f - frame.top;
+      const x = spots[told][0] * sx + e - frame.left, y = spots[told][1] * sy + f - frame.top;
       const left = clamp(x - tag.offsetWidth / 2, 0, frame.width - tag.offsetWidth);
       // In fractions of the map and of the popup itself, so that it stays with its marker in print, on a smaller map.
       tag.style.left = `${100 * x / frame.width}%`;
@@ -234,20 +252,89 @@ const FIGURES = {
     return [(k) => s.tell(tour[(k + 1) % tour.length]), 2200];
   },
 
-  proximity(s) {
+  proximity(s, { space, percent }) {
     s.draw(new Set(["shape", "color"]));
-    let near = true;
-    const mark = buttons(s, ["In random places", "Like beside like"], (k) => show(k === 1));
-    function show(on) {
-      near = on;
-      s.tell(null);
-      mark(on ? 1 : 0);
-      s.put(on ? s.mapped : s.scattered);
-      s.note(on ? "The algorithm knew only the 16 traits, not the kinds that the colors show. Look for who moved house: the tortoise beside the birds, the sea snake beside the fish, the scorpion on its own."
-        : "In random places, color and shape have to do all the work.");
+    const views = ["Random places", "2D", "3D"], reach = [140, 134, 122], { svg } = s;
+    s.$(".rings").innerHTML = '<path class="axes"/>';  // behind the markers, and the names of the axes before them
+    s.$(".names").innerHTML = percent.map((p, k) => `<text>PC${k + 1} [${p}%]</text>`).join("");
+    const axes = s.$(".axes"), titles = [...s.$(".names").children];
+    let view = 1, turn = 0, tilt = .16, turning = false, from = null, since = 0, last = 0, frame = 0;
+    const mark = buttons(s, views, (k) => show(k));
+
+    // A turn about the upright axis, a little seen from above, and the perspective of a room.
+    const look = ([x, y, z]) => {
+      const a = x * Math.cos(turn) + z * Math.sin(turn), b = z * Math.cos(turn) - x * Math.sin(turn);
+      const far = b * Math.cos(tilt) - y * Math.sin(tilt), k = 720 / (720 + far);
+      return [W / 2 + a * k, H / 2 - (y * Math.cos(tilt) + b * Math.sin(tilt)) * k, k, far];
+    };
+    function draw(mix = 1) {
+      const ease = mix * mix * (3 - 2 * mix);
+      s.view(space.map(look).map((to, i) => (from ? to.map((v, k) => from[i][k] + ease * (v - from[i][k])) : to)));
+      const ends = reach.map((r, k) => [-1, 1].map((side) => look([0, 1, 2].map((j) => (j === k ? side * r : 0)))));
+      axes.setAttribute("d", ends.map(([a, b]) => `M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}`).join(""));
+      titles.forEach((t, k) => { t.setAttribute("x", clamp(ends[k][1][0], 30, W - 30)); t.setAttribute("y", clamp(ends[k][1][1] - 8, 8, H - 8)); });
+      svg.style.setProperty("--axes", ease);
     }
-    show(true);
-    return [() => show(!near), 4200];
+    function tick(now) {
+      if (view !== 2 || !s.onscreen) return void (frame = 0);
+      const mix = clamp((now - since) / 1000, 0, 1);
+      if (turning && mix === 1) turn += clamp(now - last, 0, 60) * .00045;
+      last = now;
+      draw(mix);
+      if (mix === 1) from = null;
+      frame = turning || mix < 1 ? requestAnimationFrame(tick) : 0;
+    }
+    const run = () => { if (view === 2 && !frame) frame = requestAnimationFrame(tick); };
+    s.wake = run;
+
+    function show(k) {
+      if (k === 2 && view === 2) return;
+      s.tell(null);
+      const flat = s.places();
+      view = k;
+      mark(k);
+      const deep = k === 2;
+      svg.classList.toggle("deep", deep);
+      if (deep) {
+        [turn, tilt, turning, since] = [0, .16, true, performance.now()];
+        from = flat.map(([x, y]) => [x, y, 1, 0]);
+        svg.setAttribute("tabindex", "0");
+        svg.setAttribute("aria-label", `${ALT.proximity} Now in three dimensions: the arrow keys turn it.`);
+        s.onscreen ? run() : ([from, turning] = [null, false], draw());
+      } else {
+        svg.removeAttribute("tabindex");
+        svg.setAttribute("aria-label", ALT.proximity);
+        s.put(k ? s.mapped : s.scattered);
+      }
+      s.note([
+        "In random places, color and shape have to do all the work.",
+        "The algorithm knew only the 16 traits. Look who moved house: the tortoise beside the birds, the sea snake beside the fish.",
+        "From the front, the birds and the insects look like one cluster. From the side they are far apart. Drag it to turn it.",
+      ][k]);
+    }
+    // The reader turns it: sideways with a finger, any way with a mouse, or with the arrow keys.
+    let held = null, dragged = false;
+    const turnBy = (dx, dy) => { turning = false; from = null; turn += dx; tilt = clamp(tilt + dy, -.2, 1.2); draw(); };
+    svg.addEventListener("pointerdown", (event) => { if (view === 2) { held = [event.clientX, event.clientY]; dragged = false; s.stopPlay(); } });
+    svg.addEventListener("pointermove", (event) => {
+      if (!held) return;
+      const [dx, dy] = [event.clientX - held[0], event.clientY - held[1]];
+      if (!dragged && Math.hypot(dx, dy) < 4) return;
+      if (!dragged) { dragged = true; svg.setPointerCapture(event.pointerId); s.tell(null); }
+      held = [event.clientX, event.clientY];
+      turnBy(-dx * .009, dy * .006);
+    });
+    for (const end of ["pointerup", "pointercancel"]) svg.addEventListener(end, () => (held = null));
+    svg.addEventListener("click", (event) => { if (dragged) event.stopImmediatePropagation(); dragged = false; }, { capture: true });
+    svg.addEventListener("keydown", (event) => {
+      const by = { ArrowLeft: [.12, 0], ArrowRight: [-.12, 0], ArrowUp: [0, -.08], ArrowDown: [0, .08] }[event.key];
+      if (view !== 2 || !by) return;
+      event.preventDefault();
+      s.stopPlay();
+      turnBy(...by);
+    });
+    show(1);
+    return [(k) => { const next = [2, 2, 2, 0, 1][k % 5]; if (next !== view) show(next); }, 4200];
   },
 
   lines(s) {
@@ -443,11 +530,11 @@ export default async function (box, { still }) {
   const [step, every] = FIGURES[cue](s, data);
   let timer = 0, k = 0, touched = false;
   // It plays by itself until the reader joins in.
-  const join = () => { touched = true; clearInterval(timer); s.$(".note").setAttribute("aria-live", "polite"); };
+  const join = s.stopPlay = () => { touched = true; clearInterval(timer); s.$(".note").setAttribute("aria-live", "polite"); };
   for (const kind of ["click", "input"]) box.addEventListener(kind, join, { capture: true });
   s.svg.addEventListener("pointermove", (event) => event.pointerType === "mouse" && s.nearest(event) !== null && join());
   return {
-    start() { clearInterval(timer); if (!touched) timer = setInterval(() => step(k++), every); },
-    stop() { clearInterval(timer); },
+    start() { s.onscreen = true; s.wake?.(); clearInterval(timer); if (!touched) timer = setInterval(() => step(k++), every); },
+    stop() { s.onscreen = false; clearInterval(timer); },
   };
 }

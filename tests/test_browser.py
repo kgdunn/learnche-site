@@ -503,6 +503,53 @@ def test_a_popup_explains_one_marker_and_a_legend_button_picks_its_animals(brows
     page.close()
 
 
+PLACES = "(figure) => [...figure.querySelectorAll('.markers > g')].map((g) => g.style.transform).sort().join()"
+
+
+def test_the_map_of_animals_turns_in_three_dimensions_and_goes_back_to_two(browser):
+    page, figure = similar_animals(browser, "proximity")  # with motion stopped, so only the reader turns it
+    axis = figure.get_by_text("PC1 [35%]")
+    expect(axis).to_be_hidden()
+    flat = figure.evaluate(PLACES)
+    figure.get_by_role("button", name="3D").click()
+    expect(axis).to_be_visible()
+    front = figure.evaluate(PLACES)
+    page.wait_for_timeout(300)
+    assert figure.evaluate(PLACES) == front != flat
+    box = figure.locator(".zoo > svg").bounding_box()
+    page.mouse.move(box["x"] + 100, box["y"] + 100)
+    page.mouse.down()
+    page.mouse.move(box["x"] + 200, box["y"] + 100, steps=5)
+    page.mouse.up()
+    side = figure.evaluate(PLACES)
+    assert side != front
+    figure.locator(".zoo > svg").press("ArrowLeft")
+    assert figure.evaluate(PLACES) != side
+    figure.get_by_role("button", name="2D").click()
+    expect(axis).to_be_hidden()
+    assert figure.evaluate(PLACES) == flat
+    page.close()
+
+
+def test_the_three_dimensional_map_turns_by_itself_until_the_reader_does(browser):
+    chromium, base = browser
+    page = chromium.new_page(viewport={"width": 375, "height": 800})
+    page.goto(base + "/articles/how-to-visualize-similarity/", wait_until="networkidle")
+    figure = page.locator("[data-cue='proximity']")
+    figure.scroll_into_view_if_needed()
+    figure.get_by_role("button", name="3D").click()
+    page.wait_for_timeout(1200)  # the markers have flown to their places in space
+    before = figure.evaluate(PLACES)
+    page.wait_for_function(
+        f"(before) => ({PLACES})(document.querySelector('[data-cue=proximity]')) !== before", arg=before
+    )
+    figure.locator(".zoo > svg").press("ArrowRight")
+    stopped = figure.evaluate(PLACES)
+    page.wait_for_timeout(300)
+    assert figure.evaluate(PLACES) == stopped
+    page.close()
+
+
 def test_a_few_ways_carry_the_message_that_all_ten_hide(browser):
     page, figure = similar_animals(browser, "all")
     note = figure.locator(".note")

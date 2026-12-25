@@ -76,10 +76,11 @@ If size and color are used together one gets a cleaner visualization. Take a loo
 Here again the theory of maps helps make something blindingly obvious. Things drawn close together have an intuitive similarity. Algorithms like UMAP and t-SNE help take similarity metrics from higher dimensions down to lower 2D or 3D projections, while preserving similarity in the original space. Use these methods to pre-calculate your (x,y,z) plotting coordinates for the markers, then apply judicious use of color, shape and size to add categorical nuance. Also place outliers just a bit further away from everything else, but not necessarily proportionally further.
 
 <div class="demo" data-demo="animals.js" data-cue="proximity">
-<p>Interactive figure: the animals move from random places to a map where like stands beside like. It needs JavaScript.</p>
+<p>Interactive figure: the animals move from random places to a map where like stands beside like, in two or in three dimensions. It needs JavaScript.</p>
 </div>
-<p class="demo-caption">The map comes from t-SNE, and then the markers are eased apart so that none overlap. Read it for
-its neighbors: t-SNE keeps close matches close, but the distance between two far-apart clusters says little.</p>
+<p class="demo-caption">The 2D map comes from t-SNE: close matches stay close, but the distance between two far-apart
+clusters says little. The 3D map shows three principal components, where the large distances do count, and the third takes the
+explained variation from 55% to 68%. In both, the markers are eased apart so that none overlap.</p>
 
 ## 7. Lines
 

@@ -9,6 +9,10 @@ From that number alone, never from the kind of animal, come the map (t-SNE, then
 apart until none overlap), the groups (Louvain, on each animal's nearest matches), the borders
 between the groups (Voronoi cells) and the tree (average linkage).
 
+The map in three dimensions is a principal component analysis: the squared distance between two animals
+is the number of traits on which they differ, so nothing is lost but the later components. (t-SNE in
+three dimensions keeps the neighbours of so few animals worse than in two; PCA keeps them better.)
+
     uv run --with scikit-learn --with networkx make_data.py [path/to/zoo.data]
 """
 
@@ -50,15 +54,15 @@ def read(text: str) -> tuple[list[str], np.ndarray, np.ndarray]:
     return names, numbers[:, :16], np.array([KIND[k] for k in numbers[:, 16]])
 
 
-def ease_apart(home: np.ndarray, steps: int = 700) -> np.ndarray:
-    """The markers pushed off each other, each still pulled to its own place, and kept inside the map."""
-    low, high = np.array([EDGE, EDGE]), np.array([WIDTH - EDGE, HEIGHT - EDGE])
+def ease_apart(home: np.ndarray, steps: int = 700, room: tuple | None = None) -> np.ndarray:
+    """The markers pushed off each other, each still pulled to its own place, and kept inside the map (or the room)."""
+    low, high = room or ((EDGE, EDGE), (WIDTH - EDGE, HEIGHT - EDGE))
     random = np.random.default_rng(0)
     spot = home + random.normal(0, 0.5, home.shape)
     for step in range(steps):
         spot += random.normal(0, 1e-3, home.shape)  # two markers in one corner must not stay on one point
         gap = spot[:, None] - spot[None]
-        far = np.hypot(gap[..., 0], gap[..., 1]) + np.eye(len(spot)) * 1e9
+        far = np.hypot.reduce(gap, axis=-1) + np.eye(len(spot)) * 1e9
         push = np.maximum(APART - far, 0)[..., None] * gap / far[..., None] / 2
         spot = np.clip(spot + push.sum(1) + (home - spot) * 0.02 * (step < 0.8 * steps), low, high)
     return spot
@@ -88,6 +92,20 @@ def place(apart: np.ndarray, group: np.ndarray) -> np.ndarray:
             best = min(best, score, key=lambda run: run[:2])
     print(f"regions {best[0]}, mean move {best[1]:.1f}")
     return ease_apart(best[2])
+
+
+def components(traits: np.ndarray, apart: np.ndarray) -> tuple[np.ndarray, list[int]]:
+    """Coordinates in space: three principal components, on one scale, and the percentage of the variation in each."""
+    legs = [(traits[:, TRAITS.index("legs")] == n) / np.sqrt(2) for n in np.unique(traits[:, TRAITS.index("legs")])]
+    columns = np.column_stack([np.delete(traits, TRAITS.index("legs"), axis=1), *legs])
+    columns = columns - columns.mean(0)
+    assert np.allclose(((columns[:, None] - columns[None]) ** 2).sum(2), apart)
+    left, size, right = np.linalg.svd(columns, full_matrices=False)
+    signs = np.sign(right[np.arange(3), np.abs(right[:3]).argmax(1)])  # the sign of a component is arbitrary: fix it
+    scores = left[:, :3] * size[:3] * signs
+    reach = np.array([165, 126, 165])  # half the room: along, up and into the picture
+    scores *= (reach / np.abs(scores).max(0)).min()
+    return ease_apart(scores, room=(-reach, reach)), (100 * size**2 / (size**2).sum()).round().astype(int).tolist()[:3]
 
 
 def communities(alike: np.ndarray) -> np.ndarray:
@@ -162,6 +180,7 @@ if __name__ == "__main__":
     apart = 16 - alike
     group = communities(alike)
     spot = place(apart, group)
+    space, percent = components(traits, apart)
     flat = squareform(apart.astype(float))
     tree = optimal_leaf_ordering(linkage(flat, "average"), flat)
     data = {
@@ -171,6 +190,8 @@ if __name__ == "__main__":
             [name, "".join(map(str, row)), int(k), round(float(x), 1), round(float(y), 1), int(g)]
             for name, row, k, (x, y), g in zip(names, traits, kind, spot, group, strict=True)
         ],
+        "space": np.round(space, 1).tolist(),
+        "percent": percent,
         "tree": [[int(a), int(b), round(float(h), 2)] for a, b, h, _ in tree],
         "leaves": [int(i) for i in leaves_list(tree)],
         "borders": borders(spot, group),
@@ -182,4 +203,5 @@ if __name__ == "__main__":
     for k in range(group.max() + 1):
         print(k, (group == k).sum(), Counter(kind[group == k].tolist()), [names[i] for i in np.flatnonzero(group == k)])
     order = np.argsort(-alike[names.index("tortoise")], kind="stable")[1:4]
+    print("components, % of the variation:", percent)
     print("tortoise:", [(names[i], int(alike[names.index("tortoise"), i])) for i in order])
