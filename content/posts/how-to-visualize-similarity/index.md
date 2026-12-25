@@ -109,7 +109,7 @@ As with boundaries, distinctly colored backgrounds can be used to subtly indicat
 
 ## 10. Temporal animation
 
-With a human-controlled slider, or an uncontrolled video sequence, the plotted elements can be drawn sequentially. Force-directed physics models that animate clustering are also helpful to understand groupings. For example, the strongest clustering items are shown first, and successively weaker elements are layered around them after. This creates an illusion of similarity.
+With a human-controlled slider, or an uncontrolled video sequence, the plotted elements can be drawn sequentially. Force-directed physics models that animate clustering are also helpful to understand groupings. For example, the strongest clustering items are shown first, and successively weaker elements are layered around them after. This creates an impression of similarity.
 
 You can also imagine an interface with a slider that adjusts thresholds in an underlying but hidden dendrogram model. As the slider goes deeper into the tree structure it sequentially reveals more items, their connections and proximity. Color, labels and shading can add layers of secondary information.
 
@@ -129,3 +129,5 @@ Combinations of these 10 techniques can be used to great effect. So do not force
 </div>
 
 We're at the cusp of an age where AI prompts conjure up working code. So it is helpful to have a deeper understanding of **why** these similarity visualizations work, and exactly what to request when prompting.
+
+*Thank you to Oh-hyeon and Wiktor for reviewing this article.*
