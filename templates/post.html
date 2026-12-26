@@ -18,6 +18,8 @@
    head. A title that ends in a mark of its own takes no full stop after it. #}
 {% set link = "https://doi.org/" ~ post.doi if post.doi else site.url ~ post.url %}
 {% set citation %}{{ site.cite_as }} ({{ post.date.year }}). {{ post.title }}{{ "" if post.title[-1] in "?!." else "." }} <i>learnche.org</i>. <a href="{{ link }}">{{ link }}</a>{% endset %}
+{# Filled by article.js as the reader scrolls through the text #}
+<div class="read-bar on-screen" aria-hidden="true"></div>
 <article class="post">
   <header class="post-head">
     {% if post.draft %}<p class="draft-flag">Draft: not on the published site yet</p>{% endif %}
@@ -26,7 +28,7 @@
     <p class="meta">
       <time datetime="{{ post.date }}">{{ post.date | date }}</time> · {{ post.minutes }} min read
       {% if post.original %}· First published on {% if post.original.get('url') %}<a href="{{ post.original.url }}">{{ post.original.site }}</a>{% else %}{{ post.original.site }}{% endif %}{% endif %}
-      {# Without cite.js the link goes to the same citation at the foot of the article #}
+      {# Without article.js the link goes to the same citation at the foot of the article #}
       <span class="on-screen">· <a href="{{ post.slug }}.pdf" download>Download PDF</a>
         · <span class="cite-link"><a href="#cite" aria-expanded="false" aria-controls="cite-pop">Cite this article</a>
           <span class="cite-pop" id="cite-pop"><span class="cite-text">{{ citation }}</span>
