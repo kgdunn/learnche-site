@@ -8,7 +8,6 @@ tags:
 - similarity
 - data science
 sections: [Shape, Color, Textures, Labels, Size, Proximity, Lines, Boundaries, Shading, Animation, Combinations]
-image: thumbnail.jpg
 ---
 
 Similarity metrics are fairly intangible. Visualizing similarity is about turning them into an intuitive understanding for a subject matter expert, without additional mental overload.

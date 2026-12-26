@@ -12,6 +12,7 @@
   /* Five categories on one plot: every pair stays apart for colour-blind readers too, here and in dark. */
   --cat-0: #d77516; --cat-1: #2e5dcc; --cat-2: #0d9f90; --cat-3: #395e09; --cat-4: #9c1780;
   --night: 0%;  /* 100% on a dark page: a color scale then runs the other way, see .scaled */
+  --in-dark: none; --in-light: block;  /* which of a card's two pictures shows, see .post-card */
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
   --measure: 42rem; --wide: 60rem; --radius: 14px;
@@ -23,6 +24,7 @@
     --accent: #4fd1c5; --accent-soft: #123b39; --ochre: #f0b45a; --ochre-quiet: #ae9d7e; --code-bg: #1a2129;
     --tok-key: #c4a5ff; --tok-str: #8fd88f; --tok-num: #ffb86b; --tok-com: #7f8b96; --tok-fn: #7cc4ff;
     --cat-0: #cc904c; --cat-1: #4b8ef3; --cat-2: #17b695; --cat-3: #737916; --cat-4: #c94194; --night: 100%;
+    --in-dark: block; --in-light: none;
   }
 }
 :root:where([data-theme="dark"]) {
@@ -30,6 +32,7 @@
   --accent: #4fd1c5; --accent-soft: #123b39; --ochre: #f0b45a; --ochre-quiet: #ae9d7e; --code-bg: #1a2129;
   --tok-key: #c4a5ff; --tok-str: #8fd88f; --tok-num: #ffb86b; --tok-com: #7f8b96; --tok-fn: #7cc4ff;
   --cat-0: #cc904c; --cat-1: #4b8ef3; --cat-2: #17b695; --cat-3: #737916; --cat-4: #c94194; --night: 100%;
+  --in-dark: block; --in-light: none;
 }
 :root:where([data-theme="light"]) { color-scheme: light; }
 :root:where([data-theme="dark"]) { color-scheme: dark; }
@@ -138,8 +141,11 @@ main { padding-inline: clamp(1rem, 4vw, 2.5rem); }
 .card h2, .card h3 { margin: 0; font-size: 1.1rem; }
 .card p { margin: 0; color: var(--muted); font-size: 0.95rem; }
 .card img { aspect-ratio: 16 / 9; object-fit: contain; border-radius: 8px; background: #fff; width: 100%; }
-/* A thumbnail from tools/make_thumbnails.py fills its frame with its own dark colour: white would show at its corners. */
-.card img[src*="/thumbnail."] { background: none; }
+/* An article's picture comes once for each mode, drawn on that mode's card colour, so a card never
+   carries a dark picture on a white page. Only the one that shows downloads: the other is lazy. */
+.post-card img { background: none; }
+.post-card .in-dark { display: var(--in-dark); }
+.post-card .in-light { display: var(--in-light); }
 .card .meta, .card .where { margin-top: auto; padding-top: 0.5rem; font-size: 0.82rem; color: var(--muted); }
 .course-list { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr)); }
 .card.course { flex-direction: row; align-items: flex-start; gap: 1rem; }
@@ -166,7 +172,9 @@ main { padding-inline: clamp(1rem, 4vw, 2.5rem); }
 .prose th, .prose td { padding: 0.4rem 0.8rem; border-bottom: 1px solid var(--line); text-align: left; }
 .prose hr { border: 0; border-top: 1px solid var(--line); margin: 3rem 0; }
 .post-foot { max-width: var(--measure); margin: 3rem auto 0; font-size: 0.92rem; }
-.tags span { display: inline-block; margin: 0 0.4rem 0.4rem 0; padding: 0.15rem 0.6rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.tags a { display: inline-block; margin: 0 0.4rem 0.4rem 0; padding: 0.15rem 0.6rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent); text-decoration: none; }
+.tags a:hover, .tags a[aria-current] { background: var(--accent); color: var(--bg); }
+.tags small { opacity: 0.7; }
 .cite { margin-bottom: 2rem; padding: 1rem 1.2rem; border-left: 3px solid var(--accent); background: var(--card); border-radius: 0 var(--radius) var(--radius) 0; }
 .cite h2 { margin: 0 0 0.4rem; font-size: 1rem; }
 .cite p { margin: 0; overflow-wrap: anywhere; }
@@ -567,6 +575,7 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
     --accent: #0e6e68; --accent-soft: #e6f3f1; --ochre: #a96a10; --code-bg: #f5f3ee;
     --tok-key: #8a3ffc; --tok-str: #1f7a1f; --tok-num: #b35900; --tok-com: #6b7680; --tok-fn: #0b5cad;
     --cat-0: #d77516; --cat-1: #2e5dcc; --cat-2: #0d9f90; --cat-3: #395e09; --cat-4: #9c1780; --night: 0%;
+    --in-dark: none; --in-light: block;
   }
   html { font-size: 10pt; }
   .site-header, .site-footer, .skip, .run-bar, .run-result, .demo .controls, .on-screen, .header-anchor,

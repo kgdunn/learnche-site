@@ -10,7 +10,6 @@ tags:
 original:
   site: Medium
   url: https://medium.com/data-science/data-scientists-uniquely-positioned-to-extract-value-from-ai-tools-33c24b6ac525
-image: thumbnail.png
 ---
 
 Every day, new algorithms emerge, fresh data science tools are released, and your “[to-read-later](https://medium.com/@kgdunn/lists)” list grows. The pace of change is relentless, especially with the rise of Generative AI. There is, however, untapped potential here. Read on …

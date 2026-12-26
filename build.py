@@ -58,6 +58,8 @@ class Post:
     doi: str | None  # minted on Zenodo by tools/zenodo.py, which writes it into the front matter
     # The strip along the top of the screen: (a heading's id, its one word). Empty: the article has no strip.
     sections: list[tuple[str, str]] = field(default_factory=list)
+    # The card's picture, one file for each mode: {"dark": "thumbnail-dark.png", "light": "thumbnail-light.png"}.
+    thumbnails: dict[str, str] = field(default_factory=dict)
 
     @property
     def url(self) -> str:
@@ -185,6 +187,9 @@ def load_posts(include_drafts: bool) -> tuple[list[Post], dict[str, set[str]]]:
         html, needs = render_markdown(text, out)
         # A figure's script, like a file of static/, gets a hash of its content in its address.
         html = DEMO.sub(lambda found, at=source.parent: f'data-demo="{found[1]}?v={digest(at / found[1])}"', html)
+        # tools/make_thumbnails.py leaves the card's picture in the folder, once for each mode.
+        made = sorted(source.parent.glob("thumbnail-*.*"))
+        thumbnails = {file.stem.removeprefix("thumbnail-"): file.name for file in made}
         post = Post(
             slug=source.parent.name,
             title=meta["title"],
@@ -192,12 +197,15 @@ def load_posts(include_drafts: bool) -> tuple[list[Post], dict[str, set[str]]]:
             summary=meta.get("summary") or first_paragraph(html),
             html=html,
             tags=meta.get("tags", []),
-            image=meta.get("image") or next(iter(re.findall(r'<img src="([^"]+)"', html)), None),
+            image=meta.get("image")
+            or thumbnails.get("dark")
+            or next(iter(re.findall(r'<img src="([^"]+)"', html)), None),
             original=meta.get("original"),
             words=len(re.sub(r"<[^>]+>", " ", html).split()),
             draft=draft or date > today,
             doi=meta.get("doi"),
             sections=section_links(meta.get("sections", []), html, source.parent.name),
+            thumbnails=thumbnails,
         )
         posts.append(post)
         features[post.slug] = needs
@@ -234,6 +242,23 @@ def asset_url(path: str) -> str:
     return f"/{ASSETS}/{path}?v={digest(ROOT / 'static' / path)}"
 
 
+def tag_url(tag: str) -> str:
+    """The page that lists a tag's articles: "data science" is at /articles/tagged/data-science/."""
+    return f"/articles/tagged/{re.sub(r'[^a-z0-9]+', '-', tag.lower()).strip('-')}/"
+
+
+def by_tag(posts: list[Post]) -> list[tuple[str, list[Post]]]:
+    """Each tag with its articles, newest first; the tag on the most articles comes first."""
+    tagged: dict[str, list[Post]] = {}
+    for post in posts:
+        for tag in post.tags:
+            tagged.setdefault(tag, []).append(post)
+    addresses = {tag_url(tag) for tag in tagged}
+    if len(addresses) < len(tagged) or any(post.url in addresses or post.slug == "tagged" for post in posts):
+        raise ValueError("two tags, or a tag and an article, share an address: spell a tag one way everywhere")
+    return sorted(tagged.items(), key=lambda item: (-len(item[1]), item[0]))
+
+
 def templates() -> Environment:
     env = Environment(
         loader=FileSystemLoader(ROOT / "templates"),
@@ -243,6 +268,7 @@ def templates() -> Environment:
         lstrip_blocks=True,
     )
     env.filters["date"] = day_month_year
+    env.filters["tag_url"] = tag_url
     env.filters["rfc3339"] = lambda d: f"{d:%Y-%m-%d}T00:00:00Z"
     env.filters["rfc2822"] = lambda d: format_datetime(dt.datetime(d.year, d.month, d.day, tzinfo=dt.UTC))
     env.globals.update(site=SITE, asset=asset_url, now=dt.datetime.now(dt.UTC))
@@ -297,6 +323,22 @@ def build(include_drafts: bool = False) -> list[Post]:
         title="Articles",
         description=SITE["articles_description"],
     )
+    # A tag at the foot of an article links to the list of the articles that carry it. These lists are left
+    # out of `pages`: the sitemap and the statistics name the pages that have something to read.
+    tags = by_tag(posts)
+    for tag, group in tags:
+        about = f"The articles on {SITE['title']} tagged {tag}."
+        page(
+            "tagged.html",
+            f"{tag_url(tag)[1:]}index.html",
+            tag_url(tag),
+            tag=tag,
+            posts=group,
+            tags=tags,
+            total=len(posts),
+            title=f"Articles tagged {tag}",
+            description=about,
+        )
     for i, post in enumerate(posts):  # newest first
         page(
             "post.html",

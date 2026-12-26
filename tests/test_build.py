@@ -6,6 +6,7 @@ import re
 import subprocess
 import urllib.error
 import xml.etree.ElementTree as ET
+from dataclasses import replace
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -163,6 +164,44 @@ def test_the_two_copies_of_the_dark_colours_agree():
     tokens = [dict(re.findall(r"(--[\w-]+):\s*([^;]+);", block)) for block in blocks]
     assert len(tokens) == 2
     assert tokens[0] == tokens[1]
+
+
+def test_a_card_carries_the_thumbnail_of_each_mode_and_a_shared_link_shows_the_dark_one(site):
+    cards = (build.OUT / "articles/index.html").read_text()
+    for post in site:
+        assert set(post.thumbnails) == {"dark", "light"}, post.slug
+        for mode, file in post.thumbnails.items():
+            assert f'<img class="in-{mode}" src="{post.url}{file}"' in cards
+        page = (build.OUT / f"articles/{post.slug}/index.html").read_text()
+        assert f'<meta property="og:image" content="{build.SITE["url"]}{post.url}{post.thumbnails["dark"]}">' in page
+
+
+def test_a_tag_links_to_the_list_of_every_article_that_carries_it(site):
+    """The owner asked on 26 December 2026 for the tags at an article's foot to lead to such a list."""
+    sitemap = (build.OUT / "sitemap.xml").read_text()
+    tags = {tag for post in site for tag in post.tags}
+    assert tags
+    for tag in tags:
+        url = build.tag_url(tag)
+        page = (build.OUT / url[1:] / "index.html").read_text()
+        cards = re.findall(r'<a class="card post-card" href="([^"]+)"', page)
+        assert cards == [post.url for post in site if tag in post.tags], tag  # all of them, newest first
+        assert 'href="/articles/"' in page  # and the way back to the whole list
+        assert all(f'href="{build.tag_url(other)}"' in page for other in tags)  # and on to any other tag
+        assert url not in sitemap  # a list of links: the statistics count the articles themselves
+        for post in site:
+            article = (build.OUT / f"articles/{post.slug}/index.html").read_text()
+            assert (f'<a href="{url}">{tag}</a>' in article) == (tag in post.tags), (post.slug, tag)
+
+
+def test_two_spellings_of_one_tag_fail_the_build(site):
+    """Both would be written to one address, and each list would miss the other's articles."""
+    first, second = (
+        replace(post, tags=[tag]) for post, tag in zip(site[:2], ["Data Science", "data science"], strict=True)
+    )
+    with pytest.raises(ValueError, match="spell a tag one way"):
+        build.by_tag([first, second])
+    assert [tag for tag, _ in build.by_tag([first, replace(second, tags=["Data Science"])])] == ["Data Science"]
 
 
 def test_every_shell_step_of_the_workflow_parses():
