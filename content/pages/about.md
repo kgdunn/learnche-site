@@ -66,7 +66,8 @@ to speak Dutch. My own Dutch is at C2 level.
 
 ## Contact
 
-The quickest way to reach me is on [LinkedIn](https://www.linkedin.com/in/kgdunn). My code is on
+The quickest way to reach me is on [LinkedIn](https://www.linkedin.com/in/kgdunn), or by email at
+[Kevin.Dunn@learnche.org](mailto:Kevin.Dunn@learnche.org). My code is on
 [GitHub](https://github.com/kgdunn). I no longer work at McMaster University, so I cannot help with
 matters there.
 
