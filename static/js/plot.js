@@ -138,24 +138,25 @@ export function drag(canvas, { grab, move, tap = () => {}, drop = () => {} }) {
 }
 
 // Let the reader turn a thing by dragging it: by(dx, dy) gets each step of the drag, in px. A mouse turns it any
-// way. A finger turns it if the drag sets off within 60 degrees of sideways, and from then on any way; a steeper
+// way. A finger turns it if the drag sets off within 70 degrees of sideways, and from then on any way; a steeper
 // swipe stays the page's, which scrolls. The element's style must say `touch-action: pan-y pinch-zoom`. Left to
 // itself, a browser then draws the line at 45 degrees, and lets the thing twitch before it takes a steeper drag
-// away: a reader meets that as a figure that sticks. So nothing turns here until the drag is known to be ours,
-// and the browser is told so (preventDefault) for as long as it is. One pointer turns it: a second finger zooms.
+// away: a reader meets that as a figure that sticks.
+// A finger's drag is judged once, at the moment the browser asks whether it may scroll (the first touchmove, which
+// comes when the finger has travelled some 15 px). That answer cannot be changed: a browser that has begun to scroll
+// goes on, and one that was told no does not start. So nothing turns before it, and a drag that sets off steeply
+// and then bends sideways stays the page's. One pointer turns the thing: a second finger zooms the page.
 // on() says whether it may turn now; begin() and end() frame a turn; tap(event) is a press that never moved.
 export function turnable(element, { by, on = () => true, begin = () => {}, end = () => {}, tap = () => {} }) {
-  const STEEPEST = Math.tan(Math.PI / 3), SETS_OFF = 5;  // the steepest drag that is ours, and the px a drag needs to have a direction
+  const STEEPEST = Math.tan(70 * Math.PI / 180);  // the slope of the steepest drag of a finger that is ours
+  const SETS_OFF = 5, NEVER_ASKED = 30;  // px: where a mouse's drag has a direction, and where a finger's is ours unasked
   let held = null, turned = false;  // the pointer that is down, and whether the last press became a turn
-  const ours = (x, y) => {
-    if (held.ours) return true;
-    const dx = Math.abs(x - held.x), dy = Math.abs(y - held.y);
-    held.moved ||= Math.hypot(dx, dy) >= SETS_OFF;
-    if (!held.moved || (held.finger && dy > STEEPEST * dx)) return false;  // a steep drag may still bend to our side
-    Object.assign(held, { ours: true, x, y });  // the turn counts from here, so the thing does not jump
+  const judge = (x, y, ours) => {  // once for each press; held.ours is undefined until then
+    held.ours = ours ?? Math.abs(y - held.y) <= STEEPEST * Math.abs(x - held.x);
+    if (!held.ours) return;
+    Object.assign(held, { x, y });  // the turn counts from here, so the thing does not jump
     turned = true;
     begin();
-    return true;
   };
   const drop = (event) => {
     if (event.pointerId !== held?.id) return;
@@ -174,15 +175,25 @@ export function turnable(element, { by, on = () => true, begin = () => {}, end =
   element.addEventListener("pointermove", (event) => {
     if (event.pointerId !== held?.id) return;
     if (!held.finger && !event.buttons) return drop(event);  // the button came up where no event told of it
-    if (!ours(event.clientX, event.clientY)) return;
     const dx = event.clientX - held.x, dy = event.clientY - held.y;
+    if (held.ours === undefined) {
+      const far = Math.hypot(dx, dy);
+      held.moved ||= far >= SETS_OFF;
+      // A browser that sends no touchmove has by now taken a steep drag away by itself: what is left is ours.
+      // It takes two moves this far out to know that: on a fast flick the first of them comes just before the touchmove.
+      const unasked = held.finger && far >= NEVER_ASKED && held.far >= NEVER_ASKED;
+      held.far = far;
+      if (held.finger ? unasked : held.moved) judge(event.clientX, event.clientY, true);
+      return;
+    }
+    if (!held.ours) return;
     Object.assign(held, { x: event.clientX, y: event.clientY });
     if (dx || dy) by(dx, dy);
   });
-  // The browser asks before it scrolls: a move that is ours says no.
   element.addEventListener("touchmove", (event) => {
     if (!held?.finger || event.touches.length > 1) return;
-    if (ours(event.touches[0].clientX, event.touches[0].clientY) && event.cancelable) event.preventDefault();
+    if (held.ours === undefined) judge(event.touches[0].clientX, event.touches[0].clientY);
+    if (held.ours && event.cancelable) event.preventDefault();
   }, { passive: false });
   for (const type of ["pointerup", "pointercancel"]) element.addEventListener(type, drop);
   // A drag with a mouse ends in a click: that click is not a tap on the thing.

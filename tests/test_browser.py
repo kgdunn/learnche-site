@@ -531,14 +531,16 @@ def test_the_map_of_animals_turns_in_three_dimensions_and_goes_back_to_two(brows
     page.close()
 
 
-def finger_drag(page, start, by, steps=15):
-    """A drag with one finger through the browser's own handling of touch, so it may scroll the page instead."""
+def finger_drag(page, start, *legs, steps=15):
+    """A drag with one finger, leg after leg, through the browser's own handling of touch: it may scroll the page."""
     touch = page.context.new_cdp_session(page)
-    at = lambda k: [{"x": start[0] + by[0] * k / steps, "y": start[1] + by[1] * k / steps}]  # noqa: E731
-    touch.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": at(0)})
-    for k in range(1, steps + 1):
-        touch.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": at(k)})
-        page.wait_for_timeout(12)
+    x, y = start
+    touch.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y}]})
+    for dx, dy in legs:
+        for _ in range(steps):
+            x, y = x + dx / steps, y + dy / steps
+            touch.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x, "y": y}]})
+            page.wait_for_timeout(12)
     touch.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
     page.wait_for_timeout(150)
 
@@ -553,17 +555,20 @@ def test_a_finger_turns_the_map_unless_it_swipes_up_or_down_which_scrolls_the_pa
     figure.scroll_into_view_if_needed()
     figure.get_by_role("button", name="3D").tap()
 
-    def drag(by):
+    def drag(*legs, steps=15):
         figure.locator(".zoo").evaluate("(map) => map.scrollIntoView({ block: 'center' })")
         box = figure.locator(".zoo > svg").bounding_box()
         before = figure.evaluate(PLACES), page.evaluate("scrollY")
-        finger_drag(page, (box["x"] + box["width"] / 2, box["y"] + box["height"] / 2), by)
+        finger_drag(page, (box["x"] + box["width"] / 2, box["y"] + box["height"] / 2), *legs, steps=steps)
         return figure.evaluate(PLACES) != before[0], page.evaluate("scrollY") != before[1]
 
     assert drag((120, 0)) == (True, False)  # sideways: the map turns
     assert drag((-70, 100)) == (True, False)  # 55 degrees from sideways: still the map's
+    assert drag((50, 120)) == (True, False)  # and 67 degrees: the owner's own drag on an iPad set off at 63
     assert drag((0, 150)) == (False, True)  # straight down: the page scrolls, and the map does not even twitch
     assert drag((30, -140)) == (False, True)  # a thumb's swipe up, a little aslant: the page's too
+    assert drag((0, 45), (120, 0)) == (False, True)  # it set off downwards: the page's, though it then bends sideways
+    assert drag((-20, -120), steps=3) == (False, True)  # a fast flick up, 40 px at a step: the page's as well
     page.close()
 
 
