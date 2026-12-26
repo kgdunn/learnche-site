@@ -11,6 +11,7 @@
   --tok-key: #8a3ffc; --tok-str: #1f7a1f; --tok-num: #b35900; --tok-com: #7a8691; --tok-fn: #0b5cad;
   /* Five categories on one plot: every pair stays apart for colour-blind readers too, here and in dark. */
   --cat-0: #d77516; --cat-1: #2e5dcc; --cat-2: #0d9f90; --cat-3: #395e09; --cat-4: #9c1780;
+  --night: 0%;  /* 100% on a dark page: a color scale then runs the other way, see .scaled */
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
   --measure: 42rem; --wide: 60rem; --radius: 14px;
@@ -21,14 +22,14 @@
     --bg: #101418; --fg: #e5e9ec; --muted: #9aa6b0; --line: #29313a; --card: #161c22;
     --accent: #4fd1c5; --accent-soft: #123b39; --ochre: #f0b45a; --ochre-quiet: #ae9d7e; --code-bg: #1a2129;
     --tok-key: #c4a5ff; --tok-str: #8fd88f; --tok-num: #ffb86b; --tok-com: #7f8b96; --tok-fn: #7cc4ff;
-    --cat-0: #cc904c; --cat-1: #4b8ef3; --cat-2: #17b695; --cat-3: #737916; --cat-4: #c94194;
+    --cat-0: #cc904c; --cat-1: #4b8ef3; --cat-2: #17b695; --cat-3: #737916; --cat-4: #c94194; --night: 100%;
   }
 }
 :root:where([data-theme="dark"]) {
   --bg: #101418; --fg: #e5e9ec; --muted: #9aa6b0; --line: #29313a; --card: #161c22;
   --accent: #4fd1c5; --accent-soft: #123b39; --ochre: #f0b45a; --ochre-quiet: #ae9d7e; --code-bg: #1a2129;
   --tok-key: #c4a5ff; --tok-str: #8fd88f; --tok-num: #ffb86b; --tok-com: #7f8b96; --tok-fn: #7cc4ff;
-  --cat-0: #cc904c; --cat-1: #4b8ef3; --cat-2: #17b695; --cat-3: #737916; --cat-4: #c94194;
+  --cat-0: #cc904c; --cat-1: #4b8ef3; --cat-2: #17b695; --cat-3: #737916; --cat-4: #c94194; --night: 100%;
 }
 :root:where([data-theme="light"]) { color-scheme: light; }
 :root:where([data-theme="dark"]) { color-scheme: dark; }
@@ -324,7 +325,11 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
 .zoo .body, .swatch .body { fill: var(--kind, var(--muted)); stroke: var(--card); stroke-width: 0.8; transition: fill 0.4s; }
 .zoo .cut, .swatch .cut { fill: var(--card); pointer-events: none; }
 .zoo .dim { opacity: 0.13; }
-.zoo .scaled .body { fill: color-mix(in oklab, var(--accent) var(--like), var(--line)); }
+/* Color as a scale: each marker carries its color for a dark page and for a light one, and --night picks. More alike is
+   further from the background, so the scale runs the other way on a dark page. The hairline keeps a marker's shape in
+   sight where its color comes close to the background's. */
+.zoo .scaled .body, .demo .ramp i { --tint: color-mix(in srgb, var(--on-dark) var(--night), var(--on-light)); }
+.zoo .scaled .body { fill: var(--tint); stroke: var(--muted); stroke-width: 0.5; }
 .zoo :is(.chosen, .told) .body { stroke: var(--fg); stroke-width: 1.6; }
 .zoo text { fill: var(--fg); font: 9.5px var(--sans); text-anchor: middle; dominant-baseline: central; transition: opacity 0.4s; pointer-events: none; }
 .zoo .names text { paint-order: stroke; stroke: var(--card); stroke-width: 2.5; stroke-linejoin: round; }
@@ -375,10 +380,20 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
 .demo .swatch { flex: none; width: 1.15rem; height: 1.15rem; }
 .demo .keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; margin-top: 0.75rem; }
 .demo .keys:empty { display: none; }
-.demo .keys button { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.25rem 0.65rem; font-size: 0.85rem; }
-.demo .keys button[aria-pressed="false"] { color: var(--fg); box-shadow: inset 0 0 0 1px var(--line); }
-.demo .keys button[aria-pressed="true"] { background: var(--accent-soft); color: var(--fg); box-shadow: inset 0 0 0 2px var(--accent); }
-.demo .keys.off { opacity: 0.35; }
+.demo :is(.keys, .maps) button { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.25rem 0.65rem; font-size: 0.85rem; }
+.demo :is(.keys, .maps) button[aria-pressed="false"] { color: var(--fg); box-shadow: inset 0 0 0 1px var(--line); }
+.demo :is(.keys, .maps) button[aria-pressed="true"] { background: var(--accent-soft); color: var(--fg); box-shadow: inset 0 0 0 2px var(--accent); }
+/* The figure on color has two legends in one place: the kinds, and the scale's bar with its color maps. The one that is
+   not in use keeps its room, so that the text below stays put when they change over. */
+.demo .legends { display: grid; }
+.demo .legends > * { grid-area: 1 / 1; align-self: start; }
+.demo .legends > .away { visibility: hidden; }
+.demo .ramp { display: grid; justify-items: center; gap: 0.5rem; margin-top: 0.75rem; font-size: 0.8rem; color: var(--muted); }
+.demo .ramp .bar > :not(.steps) { white-space: nowrap; }
+.demo .ramp .bar { display: flex; align-items: center; justify-content: center; gap: 0.5rem; width: 100%; }
+.demo .ramp .steps { display: flex; flex: 0 1 11rem; min-width: 5rem; overflow: hidden; border-radius: 4px; box-shadow: 0 0 0 1px var(--line); }
+.demo .ramp i { flex: 1; height: 0.9rem; background: var(--tint); transition: background 0.4s; }
+.demo .ramp .maps { display: flex; gap: 0.4rem; }
 @media (max-width: 34rem) { .demo[data-cue] .note { min-height: 5em; } }  /* three lines, so that the text below stays put as the note changes */
 .demo .tree path { fill: none; stroke: var(--muted); stroke-width: 0.7; }
 .demo .tree circle { fill: var(--kind); }
@@ -514,10 +529,10 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
     --bg: #fff; --fg: #111; --muted: #4d5862; --line: #ddd; --card: #fff;
     --accent: #0e6e68; --accent-soft: #e6f3f1; --ochre: #a96a10; --code-bg: #f5f3ee;
     --tok-key: #8a3ffc; --tok-str: #1f7a1f; --tok-num: #b35900; --tok-com: #6b7680; --tok-fn: #0b5cad;
-    --cat-0: #d77516; --cat-1: #2e5dcc; --cat-2: #0d9f90; --cat-3: #395e09; --cat-4: #9c1780;
+    --cat-0: #d77516; --cat-1: #2e5dcc; --cat-2: #0d9f90; --cat-3: #395e09; --cat-4: #9c1780; --night: 0%;
   }
   html { font-size: 10pt; }
-  .site-header, .site-footer, .skip, .run-bar, .run-result, .demo .controls, .header-anchor,
+  .site-header, .site-footer, .skip, .run-bar, .run-result, .demo .controls, .demo .ask.on-screen, .header-anchor,
   .post-head .meta a[download], .draft-flag, .post-foot > p:last-child, .scrolly-caption, .scrolly-progress,
   .crumb, .readers, .next-prev { display: none !important; }
   .print-only { display: block; color: var(--muted); font-size: 0.85rem; }
@@ -543,6 +558,7 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
   .demo[data-cue] .keys { justify-content: start; margin-top: 0; }
   .demo[data-cue] :is(.keys button, .note) { font-size: 0.8rem; }
   .demo[data-cue] .note { min-height: 0; }
+  .demo .legends > .away { display: none; }  /* on paper nothing changes over, so the legend out of use needs no room */
   .zoo .tag { box-shadow: none; }
   .zoo .shade { filter: none; opacity: 0.3; }
   .zoo .shade circle { opacity: 1; }
