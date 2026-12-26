@@ -232,6 +232,15 @@ def test_the_about_page_gives_the_owners_address_as_a_mail_link(site):
     assert '<a href="mailto:Kevin.Dunn@learnche.org">Kevin.Dunn@learnche.org</a>' in page  # opens no new tab
 
 
+def test_the_closing_table_on_similarity_names_the_ten_ways_as_their_headings_do(site):
+    """The owner asked for the table on 26 December 2026. A heading that is reworded takes its row with it."""
+    page = (build.OUT / "articles/how-to-visualize-similarity/index.html").read_text()
+    headings = [re.sub(r"<[^>]+>", "", h).strip(" #") for h in re.findall(r"<h2[^>]*>(.*?)</h2>", page, re.S)]
+    rows = re.findall(r"<tr>\s*<td>(.*?)</td>", page, re.S)
+    assert len(rows) == 10
+    assert rows == headings[:10]
+
+
 def test_every_shell_step_of_the_workflow_parses():
     """A quote that bash cannot close fails only on main, at deploy time: catch it here."""
     workflow = yaml.safe_load((ROOT / ".github/workflows/site.yml").read_text())

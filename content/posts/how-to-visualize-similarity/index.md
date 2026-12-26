@@ -131,6 +131,24 @@ Combinations of these 10 techniques can be used to great effect. So do not force
 <p>Interactive figure: ten switches, one for each way, over the same hundred animals. It needs JavaScript.</p>
 </div>
 
+The table sums up the ten ways: what each one shows, and where it goes wrong.
+
+| Way | What it shows | Main pitfall |
+|---|---|---|
+| 1. Shape | **Trait**, in about 6 categories | Small or overlapping markers look alike |
+| 2. Color | **Trait**, in about 8 categories or on a scale; **pairs**, from one chosen item | Not every reader sees every color |
+| 3. Textures or icons | **Trait**, in 3 or 4 categories | Needs large markers, and soon looks busy |
+| 4. Labels | **Trait**, any number of them, for one item at a time | Shows nothing until the reader asks |
+| 5. Size | **Trait** or **pairs** on a scale, read roughly | Area is underestimated, and large markers cover small ones |
+| 6. Proximity | **Pairs**, all at once | No flat map keeps every distance |
+| 7. Lines | **Pairs**, the strongest only | Clutter: 100 items have 4950 pairs |
+| 8. Boundaries | **Groups**, one level at a time | A hard line, also for an item between two groups |
+| 9. Background shading | **Groups**, one level at a time | Its colors compete with those of the markers |
+| 10. Temporal animation | **Groups**, level after level | The reader must remember what came before |
+
+<p class="demo-caption">A trait is one property of each item. A pair is how alike two items are. A group is a set of
+items that belong together.</p>
+
 We're at the cusp of an age where AI prompts conjure up working code. So it is helpful to have a deeper understanding of **why** these similarity visualizations work, and exactly what to request when prompting.
 
 *Thank you to Oh-hyeon and Wiktor for reviewing this article.*
