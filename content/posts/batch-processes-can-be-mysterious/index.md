@@ -4,10 +4,7 @@ date: 2026-09-14
 summary: Put things in a vessel, close the valves, come back N hours later and something different leaves.
   The data from a batch process is not a table, but a cube. Unfold it, and it shows which batches went
   wrong, and warns you while a batch still runs.
-tags:
-- batch processes
-- process monitoring
-- multivariate analysis
+tags: [batch processes, process monitoring, latent variable models]
 original:
   site: LinkedIn
   url: https://www.linkedin.com/feed/update/urn:li:share:7505326646766432256/

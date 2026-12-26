@@ -1,11 +1,7 @@
 ---
 title: Why product development is difficult
 date: 2021-12-13
-tags:
-- optimization
-- experiment
-- product design
-- bayesian optimization
+tags: [product design, optimization]
 original:
   site: Medium
   url: https://kgdunn.medium.com/why-product-development-is-difficult-d7f9c335ae3a

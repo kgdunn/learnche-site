@@ -3,10 +3,7 @@ title: A trade-off table for OMARS designs
 date: 2026-10-06
 summary: A fractional factorial table shows resolution against runs. Building the same table for definitive
   screening and OMARS designs has unexpected twists, such as 4 factors needing 21 runs to fit a model of 15 terms.
-tags:
-- design of experiments
-- experimental design
-- statistics
+tags: [design of experiments, screening designs]
 original:
   site: LinkedIn
   url: https://www.linkedin.com/feed/update/urn:li:share:7513143501614936064/

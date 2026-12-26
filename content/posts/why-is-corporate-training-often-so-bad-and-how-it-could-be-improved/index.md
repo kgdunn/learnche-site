@@ -4,10 +4,7 @@ date: 2021-06-07
 summary: You wouldn’t wake up on Wednesday and decide to start training 3 days in a row to run a 42km
   marathon on Saturday. Why do we treat our brains that way when learning new skills? Costly corporate
   training is invariably given minimal attention, leading to huge waste.
-tags:
-- corporate training
-- training
-- courses and training
+tags: [training]
 original:
   site: Medium
   url: https://kgdunn.medium.com/why-is-corporate-training-often-so-bad-and-how-it-could-be-improved-c53ba3ff04c8

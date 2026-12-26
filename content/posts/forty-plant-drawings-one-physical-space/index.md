@@ -3,10 +3,7 @@ title: Forty plant drawings, one physical space
 date: 2026-12-05
 summary: A small plant easily runs to 40 sheets of drawings (P&IDs). But the plant itself is one physical space,
   and rebuilding that in your mind from flat 2D sheets is hard. New AI skills and tools, combined, could do it for you.
-tags:
-- process engineering
-- troubleshooting
-- knowledge graphs
+tags: [process engineering, troubleshooting, knowledge graphs, artificial intelligence]
 original:
   site: LinkedIn
   url: https://www.linkedin.com/feed/update/urn:li:ugcPost:7535129921980018688/
@@ -39,9 +36,9 @@ drawing at a flag.</p>
 Here are the separate Christmas gifts:
 
 - The [anatomy skill](https://github.com/wheresryan22/anatomy) builds a 3D isometric world from a few labelled photos. Highly recommended.
-- Scott Duncan’s open-source skills pull P&IDs into a knowledge graph.
-- ChatP&ID, from Artur Schweidtmann’s group at TU Delft, lets an agent answer questions over such a graph, built on the DEXPI e.V. standard.
-- Anthropic Claude for Manufacturing skills supports the troubleshooting itself.
+- Scott Duncan’s [open-source skills](https://github.com/ScottDuncanAI/PID-to-Knowledge-Graph) pull P&IDs into a knowledge graph.
+- [ChatP&ID](https://arxiv.org/abs/2603.22528), from Artur Schweidtmann’s group at TU Delft, lets an agent answer questions over such a graph, built on the DEXPI e.V. standard.
+- Anthropic [Claude for Manufacturing](https://claude.com/resources/articles/claude-for-manufacturing) skills supports the troubleshooting itself.
 
 The video concept shows what combining them could look like, where flatland turns into 3D space, matching how humans think.
 

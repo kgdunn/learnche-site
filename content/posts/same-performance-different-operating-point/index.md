@@ -1,6 +1,7 @@
 ---
 title: Same performance, different operating point
 date: 2026-07-13
+tags: [design of experiments, model inversion, product design]
 original:
   site: Medium
   url: https://kgdunn.medium.com/same-performance-different-operating-point-6dffd728d3d9

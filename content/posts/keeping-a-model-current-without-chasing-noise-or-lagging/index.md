@@ -1,6 +1,7 @@
 ---
 title: Keeping a Model Current Without Chasing Noise or Lagging
 date: 2026-07-20
+tags: [process monitoring, latent variable models, soft sensors]
 summary: Adaptive PLS for a soft sensor that predicts between the lab results
 original:
   site: Medium

@@ -1,8 +1,7 @@
 ---
 title: Running a model backwards for design
 date: 2026-07-30
-tags:
-- product design
+tags: [product design, latent variable models, model inversion]
 original:
   site: Medium
   url: https://kgdunn.medium.com/running-a-model-backwards-for-design-6e15e5b986d0

@@ -3,10 +3,7 @@ title: Interviewing my house
 date: 2026-11-28
 summary: A renovated house, a new heat pump, and a heating bill that made no sense. So the house was
   interviewed, one suspect at a time, until it told where its heat goes, and that its floors are batteries.
-tags:
-- process control
-- energy
-- data science
+tags: [energy, process control]
 original:
   site: LinkedIn
   url: https://www.linkedin.com/feed/update/urn:li:share:7532577201771327489/

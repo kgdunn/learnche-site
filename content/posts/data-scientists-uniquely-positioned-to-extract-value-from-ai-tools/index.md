@@ -1,12 +1,7 @@
 ---
 title: 'Data scientists: uniquely positioned to extract value from AI tools'
 date: 2024-06-17
-tags:
-- jobs
-- data science
-- artificial intelligence
-- generative ai use cases
-- translation
+tags: [data science, artificial intelligence]
 original:
   site: Medium
   url: https://medium.com/data-science/data-scientists-uniquely-positioned-to-extract-value-from-ai-tools-33c24b6ac525

@@ -37,8 +37,9 @@ SCROLL_THROUGH = """async () => {
   scrollTo(0, 0);
 }"""
 
-# Ready to print once every image has loaded and every equation is typeset.
-READY = """() => [...document.images].every((img) => img.complete)
+# Ready to print once every image that is shown has loaded and every equation is typeset. A figure's picture for
+# the other mode is hidden and never downloads (`in-dark`, `in-light`), so the wait must not count it.
+READY = """() => [...document.images].every((img) => img.complete || !img.getClientRects().length)
   && !document.querySelector(".math:not(:has(.katex)), [data-demo]:not([data-ready])")"""
 
 # Two changes for paper that CSS cannot make (site.css section 10). A plot no wider than 1.3 times its

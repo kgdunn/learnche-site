@@ -31,7 +31,7 @@
   <header class="post-head">
     {% if post.draft %}<p class="draft-flag">Draft: not on the published site yet</p>{% endif %}
     <p class="crumb"><a href="/articles/">Articles</a></p>
-    <h1>{{ post.title }}</h1>
+    <h1>{{ post.title | breaks }}</h1>
     <p class="meta">
       <time datetime="{{ post.date }}">{{ post.date | date }}</time> · {{ post.minutes }} min read
       {% if post.original %}· First published on {% if post.original.get('url') %}<a href="{{ post.original.url }}">{{ post.original.site }}</a>{% else %}{{ post.original.site }}{% endif %}{% endif %}
