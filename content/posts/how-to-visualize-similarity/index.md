@@ -9,15 +9,13 @@ tags:
 - data science
 ---
 
-Visualizing similarity is about creating an intuitive understanding from similarity metrics which are fairly intangible.
+Similarity metrics are fairly intangible. Visualizing similarity is about turning them into an intuitive understanding for a subject matter expert, without additional mental overload.
 
-Visualizations also need to tell stories. But remember that different users will extract different information from the same visualization. So you must unambiguously reveal things which belong together and objects which are distinctly different. You should handle outliers too: items which are extremely different.
+Different users will extract different information from the same visualization. So it must unambiguously reveal things which belong together, objects which are distinctly different, and outliers: items which are extremely different.
 
-In a world of overwhelming data and multiple ways to quantify similarity, how do you provide these insights, both expected and unexpected, to a subject matter expert without additional mental overload?
+Off the top of your head you might guess that color and closeness are important ways to show similarity. Things that are similarly colored and plotted close together are fairly standard signals, requiring no explanation.
 
-Which theories exist to help make your visual story effective? Off the top of your head you might guess that things like color and closeness are important ways to show similarity. After all, things that are similarly colored and plotted close together are fairly standard signals, requiring no explanation and mental overload, to tell the viewer that those things are similar.
-
-**But which other possibilities exist to convey similarity? Let's look at 10(!) different ways.** When reading these, also consider which of them are effective to highlight dissimilarity, as after all that is often as important as showing similarity itself.
+**But which other possibilities exist to convey similarity? Let's look at 10(!) different ways.** When reading these, also consider which of them are effective to highlight dissimilarity, as that is often as important as showing similarity itself.
 
 ## 1. Shape
 
