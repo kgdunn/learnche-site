@@ -22,9 +22,9 @@ The table lists the ten ways: what each one shows, and where it goes wrong. It u
 
 | Way | What it shows | Main pitfall |
 |---|---|---|
-| [1. Shape](#1-shape) | **Trait**, used for at most 6 categories | Small or overlapping markers look alike |
-| [2. Color](#2-color) | **Trait**, used for at most 8 categories, or on a scale; **pairs**, against one chosen item | Not every reader sees every color |
-| [3. Textures or icons](#3-textures-or-icons) | **Trait**, used for at most 4 categories | Needs large markers, and soon looks busy |
+| [1. Shape](#1-shape) | **Trait**, comfortably usable for about 6 categories | Small or overlapping markers look alike |
+| [2. Color](#2-color) | **Trait**, comfortably usable for about 8 categories, or on a scale; **pairs**, against one chosen item | Not every reader sees every color |
+| [3. Textures or icons](#3-textures-or-icons) | **Trait**, comfortably usable for about 4 categories | Needs large markers, and soon looks busy |
 | [4. Labels](#4-labels) | **Trait**, any number of them, for one item at a time | Shows nothing until the reader clicks, hovers or taps. Cluttered if labels shown by default. |
 | [5. Size](#5-size) | **Trait** or **pairs** on a scale, read roughly | Area is underestimated, and large markers cover small ones |
 | [6. Proximity](#6-proximity) | **Pairs**, all at once | No flat map keeps every distance |
