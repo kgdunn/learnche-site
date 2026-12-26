@@ -184,6 +184,24 @@ def test_a_publication_with_a_doi_links_to_it(site):
             assert re.search(rf'<a class="doi" href="https://doi.org/{doi}"[^>]*>doi:{doi}</a>', page), doi
 
 
+def test_every_article_gives_one_citation_at_its_head_and_at_its_foot(site):
+    """Under "Cite this article", right after the PDF link, and in the box at the foot, where that link goes
+    without JavaScript. A title that ends in a mark of its own takes no full stop after it."""
+    for post in site:
+        page = (build.OUT / post.url.strip("/") / "index.html").read_text()
+        head = page.split('<p class="meta">')[1].split("</header>")[0]
+        assert head.index("Download PDF") < head.index('<a href="#cite"') < head.index('<span class="cite-text">')
+        at_head = head.split('<span class="cite-text">')[1].split("</span>")[0]
+        at_foot = page.split('<aside class="cite" id="cite">')[1].split("<p>")[1].split("</p>")[0]
+        assert at_head == at_foot, post.slug
+        assert at_head.startswith(f"Dunn, K. G. ({post.date.year}). "), post.slug
+        address = f"https://doi.org/{post.doi}" if post.doi else f"https://learnche.org{post.url}"
+        assert f'<i>learnche.org</i>. <a href="{address}"' in at_head and at_head.endswith(f">{address}</a>"), post.slug
+        assert not re.search(r"[?!.]\. <i>", at_head), at_head
+    asked = (build.OUT / "articles/how-to-visualize-similarity/index.html").read_text()
+    assert asked.count("How to visualize similarity? <i>learnche.org</i>.") == 2
+
+
 def test_every_script_has_a_hash_of_its_content_in_its_address(site):
     """Scripts are kept for hours on the way to the reader: a changed one needs a new address."""
     page = (build.OUT / "articles/interviewing-my-house/index.html").read_text()
