@@ -1,7 +1,8 @@
 <a class="card post-card" href="{{ post.url }}" data-reveal style="--i: {{ i }}">
-  {% if post.image and not post.image.startswith("http") %}
-  <img src="{{ post.url }}{{ post.image }}" alt="" loading="lazy" decoding="async">
-  {% endif %}
+  {# One picture for each mode: the style sheet shows one, and loading="lazy" keeps the other from downloading. #}
+  {% for mode, file in post.thumbnails.items() %}
+  <img class="in-{{ mode }}" src="{{ post.url }}{{ file }}" alt="" width="1280" height="720" loading="lazy" decoding="async">
+  {% endfor %}
   <h3>{{ post.title }}</h3>
   <p>{{ post.summary }}</p>
   <span class="meta"><time datetime="{{ post.date }}">{{ post.date | date }}</time> · {{ post.minutes }} min read</span>

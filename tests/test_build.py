@@ -165,6 +165,16 @@ def test_the_two_copies_of_the_dark_colours_agree():
     assert tokens[0] == tokens[1]
 
 
+def test_a_card_carries_the_thumbnail_of_each_mode_and_a_shared_link_shows_the_dark_one(site):
+    cards = (build.OUT / "articles/index.html").read_text()
+    for post in site:
+        assert set(post.thumbnails) == {"dark", "light"}, post.slug
+        for mode, file in post.thumbnails.items():
+            assert f'<img class="in-{mode}" src="{post.url}{file}"' in cards
+        page = (build.OUT / f"articles/{post.slug}/index.html").read_text()
+        assert f'<meta property="og:image" content="{build.SITE["url"]}{post.url}{post.thumbnails["dark"]}">' in page
+
+
 def test_every_shell_step_of_the_workflow_parses():
     """A quote that bash cannot close fails only on main, at deploy time: catch it here."""
     workflow = yaml.safe_load((ROOT / ".github/workflows/site.yml").read_text())

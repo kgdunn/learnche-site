@@ -26,8 +26,8 @@ static/js/          motion.js (scroll reveal, demos, scroll figures), math.js (K
 tools/              import_posts.py (Medium), make_pdfs.py (Chromium), zenodo.py (DOIs),
                     visits.py (nightly on the server: page views, with the book's counter),
                     make_icons.py (the PNG copies of static/favicon.svg),
-                    make_thumbnails.py (an article's picture for its card, from its own figure,
-                    or from a drawing in thumbnails/)
+                    make_thumbnails.py (an article's picture for its card, in dark and in light,
+                    from its own figure or from a drawing in thumbnails/)
 tests/              pytest; the `browser` marker drives Chromium
 ```
 
@@ -51,11 +51,15 @@ installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
 - An article's front matter: `title`, `date` (required); `summary`, `tags`, `draft`, `original`,
   `doi`, `sections` (optional). `sections` is one word for each `##` heading, in order: the strip of
   links along the top of the screen. The author chooses the words; the build fails on a wrong count. A `draft: true` or a future `date` is left out unless `--drafts`.
-- An article's card, and a link to it on another site (`og:image`), show `image` from the front
-  matter, else the first image of its text. An article whose figures are all drawn by scripts has
-  neither, so `tools/make_thumbnails.py` makes its picture: a recipe names a figure and the part of it
-  to frame, and Chromium draws that part in its finished state, at 16:9 and 1280 px wide, on the dark
-  card colour in both modes. Change the figure, then run the tool again. A picture stays under 150 kB.
+- An article's card shows its thumbnail, which `tools/make_thumbnails.py` makes once for each mode:
+  `thumbnail-dark.png` and `thumbnail-light.png` in the article's folder (`.jpg` for soft shading). The
+  builder finds the two by their names. The card carries both, the style sheet shows the one for the
+  reader's mode (`--in-dark`, `--in-light`), and `loading="lazy"` keeps the other from downloading. So
+  a card never carries a dark picture on a white page, nor a white one on a dark page: the owner asked
+  for that on 26 December 2026. A link on another site (`og:image`) shows the dark one. Every article
+  has a recipe, and a test fails for one without: a recipe names a figure of the article and the part
+  of it to frame, and Chromium draws that part in its finished state, at 16:9 and 1280 px wide, on the
+  mode's card colour. Change the figure, then run the tool again. A picture stays under 150 kB.
   A recipe gives its picture one or two colours of the site's palette in the teal's place, so that
   the cards are not all teal: the owner asked for that, and for not every colour in every picture.
   An article with no figure to frame gets a drawing, `tools/thumbnails/<slug>.html`: HTML that fills

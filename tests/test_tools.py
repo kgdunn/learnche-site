@@ -170,12 +170,20 @@ def test_a_thumbnail_frames_the_part_at_16_by_9_with_room_on_every_side(box):
     assert frame["y"] <= top
 
 
-def test_every_article_with_a_recipe_shows_its_thumbnail_and_the_picture_is_small():
+def test_every_article_has_a_small_thumbnail_for_each_mode():
+    """The owner asked on 26 December 2026 for cards that look right in dark and in light: no article goes without."""
+    posts = build.ROOT / "content/posts"
+    articles = {source.parent.name for source in posts.glob("*/index.md")}
+    drafts = {
+        slug for slug in articles if build.split_front_matter((posts / slug / "index.md").read_text())[0].get("draft")
+    }
+    missing = articles - drafts - set(make_thumbnails.RECIPES)
+    assert not missing, f"add a recipe in tools/make_thumbnails.py and run the tool: {sorted(missing)}"
     for slug, recipe in make_thumbnails.RECIPES.items():
-        folder = build.ROOT / "content/posts" / slug
-        meta, _ = build.split_front_matter((folder / "index.md").read_text())
-        assert meta.get("image") == recipe.file, slug
-        assert (folder / recipe.file).stat().st_size < 150_000, slug  # many readers have a slow connection
+        made = {file.name for file in (posts / slug).glob("thumbnail*")}
+        assert made == {recipe.file(mode) for mode in make_thumbnails.MODES}, slug  # one for each mode, and no other
+        for name in made:
+            assert (posts / slug / name).stat().st_size < 150_000, name  # many readers have a slow connection
         assert recipe.figure or (make_thumbnails.DRAWINGS / f"{slug}.html").exists(), slug  # a figure, or a drawing
 
 

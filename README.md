@@ -36,10 +36,10 @@ uv run pytest                       # the checks the pull request runs
    Optional: `sections: [Power, Precision, Prediction]`, one word for each `##` heading. Readers then
    get those words along the top of the screen as links to the sections, where they fit on one line.
 
-   The article's card in the list, and a link to it on another site, show the first image of its
-   text. An article whose figures are all drawn by scripts has none: add a recipe for it in
-   `tools/make_thumbnails.py`, run the tool, and name the picture: `image: thumbnail.png`. An
-   article with no figure at all gets a small drawing in `tools/thumbnails/`.
+   The article's card in the list shows a thumbnail, drawn once for dark mode and once for light:
+   add a recipe for the article in `tools/make_thumbnails.py`, which names one of its figures, then
+   run the tool and commit the two pictures. An article with no figure gets a small drawing in
+   `tools/thumbnails/`. A link to the article on another site shows the dark picture.
 
 3. Preview it, then remove `draft: true`.
 4. Open a pull request. Once it merges, the site is published. An article with a future `date`

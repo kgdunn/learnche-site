@@ -58,6 +58,8 @@ class Post:
     doi: str | None  # minted on Zenodo by tools/zenodo.py, which writes it into the front matter
     # The strip along the top of the screen: (a heading's id, its one word). Empty: the article has no strip.
     sections: list[tuple[str, str]] = field(default_factory=list)
+    # The card's picture, one file for each mode: {"dark": "thumbnail-dark.png", "light": "thumbnail-light.png"}.
+    thumbnails: dict[str, str] = field(default_factory=dict)
 
     @property
     def url(self) -> str:
@@ -185,6 +187,9 @@ def load_posts(include_drafts: bool) -> tuple[list[Post], dict[str, set[str]]]:
         html, needs = render_markdown(text, out)
         # A figure's script, like a file of static/, gets a hash of its content in its address.
         html = DEMO.sub(lambda found, at=source.parent: f'data-demo="{found[1]}?v={digest(at / found[1])}"', html)
+        # tools/make_thumbnails.py leaves the card's picture in the folder, once for each mode.
+        made = sorted(source.parent.glob("thumbnail-*.*"))
+        thumbnails = {file.stem.removeprefix("thumbnail-"): file.name for file in made}
         post = Post(
             slug=source.parent.name,
             title=meta["title"],
@@ -192,12 +197,15 @@ def load_posts(include_drafts: bool) -> tuple[list[Post], dict[str, set[str]]]:
             summary=meta.get("summary") or first_paragraph(html),
             html=html,
             tags=meta.get("tags", []),
-            image=meta.get("image") or next(iter(re.findall(r'<img src="([^"]+)"', html)), None),
+            image=meta.get("image")
+            or thumbnails.get("dark")
+            or next(iter(re.findall(r'<img src="([^"]+)"', html)), None),
             original=meta.get("original"),
             words=len(re.sub(r"<[^>]+>", " ", html).split()),
             draft=draft or date > today,
             doi=meta.get("doi"),
             sections=section_links(meta.get("sections", []), html, source.parent.name),
+            thumbnails=thumbnails,
         )
         posts.append(post)
         features[post.slug] = needs

@@ -1274,18 +1274,37 @@ def test_reader_counts_draw_on_articles_and_the_statistics_page(browser):
         stats.rmdir()
 
 
-def test_a_card_shows_the_thumbnail_made_from_the_articles_figure_with_no_white_behind_it(browser):
+CARD_PICTURES = """(cards) => Promise.all(cards.map(async (card) => {
+  const shown = [...card.querySelectorAll("img")].filter((img) => img.offsetParent);
+  for (const img of shown) { img.loading = "eager"; await img.decode(); }
+  const ink = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d");
+  ink.drawImage(shown[0], 0, 0, 1, 1, 0, 0, 1, 1);  // the picture's corner
+  return {
+    shown: shown.map((img) => img.className), size: [shown[0].naturalWidth, shown[0].naturalHeight],
+    corner: [...ink.getImageData(0, 0, 1, 1).data].slice(0, 3),
+    card: getComputedStyle(card).backgroundColor.match(/\\d+/g).slice(0, 3).map(Number),
+  };
+}))"""
+
+
+@pytest.mark.parametrize(("mode", "other"), [("dark", "light"), ("light", "dark")])
+def test_a_card_shows_the_thumbnail_drawn_for_the_readers_mode_and_downloads_only_that_one(browser, mode, other):
+    """The owner asked on 26 December 2026: no dark picture on a white card, nor a white one on a dark card."""
     chromium, base = browser
-    page = chromium.new_page(viewport={"width": 768, "height": 1000}, color_scheme="dark")
+    page = chromium.new_page(viewport={"width": 768, "height": 1000}, color_scheme=mode)
+    fetched = []
+    page.on("request", lambda request: fetched.append(request.url))
     page.goto(base + "/articles/", wait_until="networkidle")
-    behind = "(img) => getComputedStyle(img).backgroundColor"
-    made = page.locator(".card img[src*='/thumbnail.']")
-    sizes = made.evaluate_all("""(imgs) => Promise.all(imgs.map(async (img) => {
-      img.loading = "eager";
-      await img.decode();
-      return [img.naturalWidth, img.naturalHeight];
-    }))""")
-    assert sizes == [[WIDE, HIGH]] * len(RECIPES)
-    assert made.first.evaluate(behind) == "rgba(0, 0, 0, 0)"  # its own dark colour reaches its round corners
-    assert page.locator(".card img:not([src*='/thumbnail.'])").first.evaluate(behind) == "rgb(255, 255, 255)"
+    cards = page.locator(".post-card").evaluate_all(CARD_PICTURES)
+    assert len(cards) == len(RECIPES)
+    for card in cards:
+        assert card["shown"] == [f"in-{mode}"] and card["size"] == [WIDE, HIGH]
+        # The picture is drawn on the card's own colour, so it has no edge (a JPEG is a few levels off).
+        assert all(abs(ink - paper) <= 4 for ink, paper in zip(card["corner"], card["card"], strict=True)), card
+    assert sum(f"/thumbnail-{mode}." in url for url in fetched) == len(RECIPES)
+    assert not any(f"/thumbnail-{other}." in url for url in fetched)  # slow connections: half the pictures stay away
+    page.locator(".mode-switch").click()  # the first click goes to the other mode, and the pictures follow
+    assert {tuple(card["shown"]) for card in page.locator(".post-card").evaluate_all(CARD_PICTURES)} == {
+        (f"in-{other}",)
+    }
     page.close()

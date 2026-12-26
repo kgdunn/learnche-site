@@ -9,7 +9,6 @@ tags:
 original:
   site: LinkedIn
   url: https://www.linkedin.com/feed/update/urn:li:share:7527737723105820672/
-image: thumbnail.png
 ---
 
 So you reach for a textbook and run them. Then you start to analyse the results, and the textbook stops helping. (I can say that. I wrote [one of those textbooks](https://learnche.org/pid/).)

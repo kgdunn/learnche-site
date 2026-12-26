@@ -10,7 +10,6 @@ tags:
 original:
   site: LinkedIn
   url: https://www.linkedin.com/feed/update/urn:li:share:7521714124876328960/
-image: thumbnail.png
 ---
 
 It has been fun reading recent posts that have each covered one part of AI-assisted troubleshooting:
