@@ -232,13 +232,17 @@ def test_the_about_page_gives_the_owners_address_as_a_mail_link(site):
     assert '<a href="mailto:Kevin.Dunn@learnche.org">Kevin.Dunn@learnche.org</a>' in page  # opens no new tab
 
 
-def test_the_closing_table_on_similarity_names_the_ten_ways_as_their_headings_do(site):
-    """The owner asked for the table on 26 December 2026. A heading that is reworded takes its row with it."""
+def test_the_table_on_similarity_opens_the_article_and_names_the_ten_ways_as_their_headings_do(site):
+    """The owner asked for the table, and then for it at the top, with "trait" defined before it (26 December 2026).
+
+    A row's name is its heading's and links to it, so a heading that is reworded takes its row with it.
+    """
     page = (build.OUT / "articles/how-to-visualize-similarity/index.html").read_text()
-    headings = [re.sub(r"<[^>]+>", "", h).strip(" #") for h in re.findall(r"<h2[^>]*>(.*?)</h2>", page, re.S)]
-    rows = re.findall(r"<tr>\s*<td>(.*?)</td>", page, re.S)
+    headings = re.findall(r'<h2 id="([^"]+)">(.*?)</h2>', page, re.S)[:10]
+    rows = re.findall(r'<tr>\s*<td><a href="#([^"]+)">(.*?)</a></td>', page, re.S)
     assert len(rows) == 10
-    assert rows == headings[:10]
+    assert rows == [(anchor, re.sub(r"<[^>]+>", "", title).strip(" #")) for anchor, title in headings]
+    assert page.index("<strong>trait</strong> is") < page.index("<table") < page.index('<h2 id="1-shape"')
 
 
 def test_every_shell_step_of_the_workflow_parses():

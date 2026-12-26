@@ -482,13 +482,16 @@ def similar_animals(browser, cue):
 
 
 def test_a_table_of_words_fits_a_phone_without_scrolling_sideways(browser):
-    """The closing table on similarity has three columns of words: on a 375 px phone all of it shows at once."""
+    """The table that opens the article on similarity has three columns of words: a 375 px phone shows all of it."""
     chromium, base = browser
-    page = chromium.new_page(viewport={"width": 375, "height": 800})
+    page = chromium.new_page(viewport={"width": 375, "height": 800}, has_touch=True)
     page.goto(base + "/articles/how-to-visualize-similarity/", wait_until="networkidle")
     table = page.locator(".prose > table")
     assert table.locator("tbody tr").count() == 10
     assert table.evaluate("(t) => t.scrollWidth - t.clientWidth") == 0
+    table.get_by_role("link", name="6. Proximity").tap()  # a row's name goes to its section
+    top = "document.getElementById('6-proximity').getBoundingClientRect().top"
+    page.wait_for_function(f"() => {top} >= 0 && {top} < 200")
     page.close()
 
 

@@ -18,6 +18,21 @@ Off the top of your head you might guess that color and closeness are important 
 
 **But which other possibilities exist to convey similarity? Let's look at 10(!) different ways.** When reading these, also consider which of them are effective to highlight dissimilarity, as that is often as important as showing similarity itself.
 
+The table lists the ten ways: what each one shows, and where it goes wrong. It uses three words. A **trait** is one property of an item, such as whether an animal has feathers. A **pair** is two items, and how alike they are over all their traits. A **group** is a set of items that belong together. The sections after the table take the ten ways one at a time.
+
+| Way | What it shows | Main pitfall |
+|---|---|---|
+| [1. Shape](#1-shape) | **Trait**, in about 6 categories | Small or overlapping markers look alike |
+| [2. Color](#2-color) | **Trait**, in about 8 categories or on a scale; **pairs**, against one chosen item | Not every reader sees every color |
+| [3. Textures or icons](#3-textures-or-icons) | **Trait**, in 3 or 4 categories | Needs large markers, and soon looks busy |
+| [4. Labels](#4-labels) | **Trait**, any number of them, for one item at a time | Shows nothing until the reader asks |
+| [5. Size](#5-size) | **Trait** or **pairs** on a scale, read roughly | Area is underestimated, and large markers cover small ones |
+| [6. Proximity](#6-proximity) | **Pairs**, all at once | No flat map keeps every distance |
+| [7. Lines](#7-lines) | **Pairs**, the strongest only | Clutter: 100 items have 4950 pairs |
+| [8. Boundaries](#8-boundaries) | **Groups**, at one level of detail | A hard line, also for an item between two groups |
+| [9. Background shading](#9-background-shading) | **Groups**, at one level of detail | Its colors compete with those of the markers |
+| [10. Temporal animation](#10-temporal-animation) | **Groups**, built up step by step | The reader must remember what came before |
+
 ## 1. Shape
 
 Squares, circles, stars... shapes (or markers) can be assigned to a categorical variable: the same shape per category. One expects objects visualized with the same marker are from the same category, and therefore have something in common. Eight-legged vs six-legged vs four-legged animals for example each have their own marker.
@@ -130,24 +145,6 @@ Combinations of these 10 techniques can be used to great effect. So do not force
 <div class="demo" data-demo="animals.js" data-cue="all">
 <p>Interactive figure: ten switches, one for each way, over the same hundred animals. It needs JavaScript.</p>
 </div>
-
-The table sums up the ten ways: what each one shows, and where it goes wrong.
-
-| Way | What it shows | Main pitfall |
-|---|---|---|
-| 1. Shape | **Trait**, in about 6 categories | Small or overlapping markers look alike |
-| 2. Color | **Trait**, in about 8 categories or on a scale; **pairs**, from one chosen item | Not every reader sees every color |
-| 3. Textures or icons | **Trait**, in 3 or 4 categories | Needs large markers, and soon looks busy |
-| 4. Labels | **Trait**, any number of them, for one item at a time | Shows nothing until the reader asks |
-| 5. Size | **Trait** or **pairs** on a scale, read roughly | Area is underestimated, and large markers cover small ones |
-| 6. Proximity | **Pairs**, all at once | No flat map keeps every distance |
-| 7. Lines | **Pairs**, the strongest only | Clutter: 100 items have 4950 pairs |
-| 8. Boundaries | **Groups**, one level at a time | A hard line, also for an item between two groups |
-| 9. Background shading | **Groups**, one level at a time | Its colors compete with those of the markers |
-| 10. Temporal animation | **Groups**, level after level | The reader must remember what came before |
-
-<p class="demo-caption">A trait is one property of each item. A pair is how alike two items are. A group is a set of
-items that belong together.</p>
 
 We're at the cusp of an age where AI prompts conjure up working code. So it is helpful to have a deeper understanding of **why** these similarity visualizations work, and exactly what to request when prompting.
 
