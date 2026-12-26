@@ -88,7 +88,8 @@ installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
   each image's alt text is its caption. In print the frames are laid out as a grid.
 - In print, and so in each PDF, figures float as in a typeset book (`site.css` section 10, with
   `make_pdfs.PRINT_LAYOUT`): a figure that does not fit moves to the next page and the text fills
-  the space, and a narrow plot sits beside the text. A screen rule that sizes figures uses
+  the space, and a narrow plot sits beside the text. A table stays whole on one page, with the line
+  that announces it. A screen rule that sizes figures uses
   `:where()`, so the print rules can override it; a browser test checks. An SVG pattern or a blur
   goes into the PDF as a picture and can make it many MB: draw a texture as paths, and drop a blur in print.
   Safari leaves out a CSS `filter` on a part of an SVG: soft shading is a gradient that fades to nothing.
