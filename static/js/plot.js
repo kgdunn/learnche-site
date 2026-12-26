@@ -148,8 +148,8 @@ export function drag(canvas, { grab, move, tap = () => {}, drop = () => {} }) {
 // and then bends sideways stays the page's. One pointer turns the thing: a second finger zooms the page.
 // on() says whether it may turn now; begin() and end() frame a turn; tap(event) is a press that never moved.
 // every() says whether every drag of a finger is ours, a steep one too. Then a swipe that starts on the thing no
-// longer scrolls the page, so it is only for a view that the reader chose with a button and can leave again; its
-// style then says `touch-action: pinch-zoom`, and its words say where to swipe to scroll.
+// longer scrolls the page, so it is only for a thing that the reader has taken up (pressed its button, or touched
+// it) and can leave again; its style then says `touch-action: pinch-zoom`, and its words say where to swipe to scroll.
 export function turnable(element, { by, on = () => true, every = () => false, begin = () => {}, end = () => {}, tap = () => {} }) {
   const STEEPEST = Math.tan(70 * Math.PI / 180);  // the slope of the steepest drag of a finger that is ours
   const SETS_OFF = 5, NEVER_ASKED = 30;  // px: where a mouse's drag has a direction, and where a finger's is ours unasked

@@ -313,17 +313,21 @@ const FIGURES = {
         svg.setAttribute("aria-label", ALT.proximity);
         s.put(k ? s.mapped : s.scattered);
       }
-      s.note([
-        "In random places, color and shape have to do all the work.",
-        "The algorithm knew only the 16 traits. Look who moved house: the tortoise beside the birds, the sea snake beside the fish.",
-        `From the front, the birds and the insects look like one cluster. From the side they are far apart. Drag the map to turn it.${finger ? " To scroll the page, swipe beside the map." : ""}`,
-      ][k]);
+      s.note(words());
     }
+    // While the figure plays by itself, a swipe up or down on the map still scrolls the page: the words say otherwise
+    // only once the reader has taken the map up.
+    const words = () => [
+      "In random places, color and shape have to do all the work.",
+      "The algorithm knew only the 16 traits. Look who moved house: the tortoise beside the birds, the sea snake beside the fish.",
+      `From the front, the birds and the insects look like one cluster. From the side they are far apart. Drag the map to turn it.${s.joined && finger ? " To scroll the page, swipe beside the map." : ""}`,
+    ][view];
+    s.onJoin = () => s.note(words());
     // The reader turns it by dragging (plot.js says which drags are the figure's), or with the arrow keys.
     const turnBy = (sideways, over) => { turning = false; from = null; pose = after(level(over), after(upright(sideways), pose)); draw(); };
     turnable(svg, {
       on: () => view === 2,
-      every: () => true,  // the reader chose 3D with its button: there every drag turns the map, also straight up or down
+      every: () => s.joined,  // once the reader has pressed 3D or touched the map, every drag turns it, also straight up or down
       begin() { s.busy = true; s.stopPlay(); s.tell(null); },
       by: (dx, dy) => turnBy(-dx * .009, dy * .009),
       end() { s.busy = false; },
@@ -336,9 +340,8 @@ const FIGURES = {
       turnBy(...by);
     });
     show(1);
-    // Its own play stays out of 3D. There the map takes every drag of a finger, and a reader who only scrolls past
-    // must not have a swipe taken by a view that nobody chose.
-    return [(k) => show(k % 2), 4200];
+    // Its own play: 2D, then 3D for two steps (about 8 s, half a turn), then random places, and round again.
+    return [(k) => { const next = [2, 2, 0, 1][k % 4]; if (next !== view) show(next); }, 4200];
   },
 
   lines(s) {
@@ -534,7 +537,14 @@ export default async function (box, { still }) {
   const [step, every] = FIGURES[cue](s, data);
   let timer = 0, k = 0, touched = false;
   // It plays by itself until the reader joins in.
-  const join = s.stopPlay = () => { touched = true; clearInterval(timer); s.$(".note").setAttribute("aria-live", "polite"); };
+  const join = s.stopPlay = () => {
+    clearInterval(timer);
+    if (touched) return;
+    touched = s.joined = true;  // from here on the figure is the reader's
+    box.classList.add("joined");
+    s.$(".note").setAttribute("aria-live", "polite");
+    s.onJoin?.();
+  };
   for (const kind of ["click", "input"]) box.addEventListener(kind, join, { capture: true });
   s.svg.addEventListener("pointermove", (event) => event.pointerType === "mouse" && s.nearest(event) !== null && join());
   return {

@@ -572,6 +572,46 @@ def test_in_3d_every_drag_of_a_finger_turns_the_map_and_a_swipe_beside_it_scroll
     page.close()
 
 
+def map_playing_by_itself(browser):
+    """The map of animals on a phone, left alone until its own play has brought it to 3D, and the time that took."""
+    chromium, base = browser
+    page = chromium.new_page(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    page.goto(base + "/articles/how-to-visualize-similarity/", wait_until="networkidle")
+    figure = page.locator("[data-cue='proximity']")
+    figure.scroll_into_view_if_needed()  # the figure is drawn when it first comes into view
+    figure.locator(".zoo").evaluate("(map) => map.scrollIntoView({ block: 'center' })")
+    expect(figure.locator(".zoo > svg")).to_have_class(re.compile("deep"), timeout=9_000)
+    box = figure.locator(".zoo > svg").bounding_box()
+    return page, figure, (box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+
+
+def test_left_alone_the_map_shows_3d_for_about_eight_seconds_and_a_swipe_on_it_still_scrolls(browser):
+    page, figure, centre = map_playing_by_itself(browser)
+    began = page.evaluate("performance.now()")
+    before = page.evaluate("scrollY")
+    finger_drag(page, centre, (0, -150))  # a reader who is only passing swipes up, with a thumb on the map
+    assert page.evaluate("scrollY") != before
+    expect(figure).not_to_have_class(re.compile("joined"))  # and the figure goes on playing
+    expect(figure.locator(".note")).not_to_contain_text("swipe beside the map")
+    expect(figure.locator(".zoo > svg")).not_to_have_class(re.compile("deep"), timeout=12_000)
+    assert 7_000 < page.evaluate("performance.now()") - began < 10_000  # the owner asked for about 8 s
+    expect(figure.get_by_role("button", name="Random places")).to_have_attribute("aria-pressed", "true")
+    page.close()
+
+
+def test_a_sideways_drag_takes_the_map_from_its_own_play_and_then_every_drag_turns_it(browser):
+    page, figure, centre = map_playing_by_itself(browser)
+    finger_drag(page, centre, (120, 0))
+    expect(figure).to_have_class(re.compile("joined"))
+    expect(figure.locator(".note")).to_contain_text("To scroll the page, swipe beside the map.")
+    before = figure.evaluate(PLACES), page.evaluate("scrollY")  # it turns by itself no more: only a drag moves it now
+    finger_drag(page, centre, (0, 150))
+    assert figure.evaluate(PLACES) != before[0] and page.evaluate("scrollY") == before[1]
+    page.wait_for_timeout(4_500)  # longer than a step of its own play
+    expect(figure.locator(".zoo > svg")).to_have_class(re.compile("deep"))
+    page.close()
+
+
 def test_a_finger_turns_the_cube_sideways_and_scrolls_the_page_up_and_down(browser):
     """The cube plays by itself, so a reader who only scrolls past must keep the swipe: a browser alone says
     that at 45 degrees, after the cube has twitched. The owner's drags set off at up to 63 degrees to turn."""

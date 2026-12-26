@@ -331,11 +331,13 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
 .zoo .lines path { fill: none; stroke: var(--muted); stroke-opacity: 0.55; }
 .zoo .border { fill: none; stroke: var(--fg); stroke-width: 1.2; stroke-linecap: round; opacity: 0; transition: opacity 0.4s; }
 .zoo .bordered .border { opacity: 1; }
-/* In three dimensions the script places every marker anew for each picture, so nothing glides. The reader chose this view
-   with its button, so every drag of one finger turns the map, also straight up or down: a swipe that starts on the map does
-   not scroll the page (plot.js turnable, `every`). Two fingers still zoom. The markers change places in the document as they
-   pass each other, so a press lands on the drawing itself, which stays where it is. */
-.zoo .deep { cursor: grab; touch-action: pinch-zoom; user-select: none; -webkit-user-select: none; }
+/* In three dimensions the script places every marker anew for each picture, so nothing glides. While the figure plays by
+   itself, a sideways drag turns the map and a swipe up or down scrolls the page, for a reader who is only passing. Once the
+   reader has pressed 3D or touched the map (`joined`), every drag of one finger turns it, also straight up or down, and a
+   swipe that starts on the map no longer scrolls the page (plot.js turnable, `every`). Two fingers still zoom. The markers
+   change places in the document as they pass each other, so a press lands on the drawing itself, which stays where it is. */
+.zoo .deep { cursor: grab; touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none; }
+.joined .zoo .deep { touch-action: pinch-zoom; }
 .zoo .deep .markers { pointer-events: none; }
 .zoo .deep:focus:not(:focus-visible) { outline: none; }
 .zoo .deep:active { cursor: grabbing; }
