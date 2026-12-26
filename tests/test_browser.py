@@ -1037,10 +1037,12 @@ def test_the_sections_stand_along_the_top_where_they_fit_and_a_tap_takes_the_rea
     strip, words = page.locator(".sections"), page.locator(".sections a")
     expect(words).to_have_count(11)
     expect(strip).to_be_hidden()  # at the head of the article the site's own header stands there
-    before = page.evaluate("document.documentElement.scrollHeight")
-    page.evaluate("scrollTo(0, document.querySelector('.prose').getBoundingClientRect().top + scrollY + 40)")
+    text = "document.querySelector('.prose').getBoundingClientRect().top + scrollY"  # where the text starts
+    before = page.evaluate(text)
+    page.evaluate(f"scrollTo(0, {text} + 40)")
     expect(strip).to_be_visible()
-    assert page.evaluate("document.documentElement.scrollHeight") == before  # it takes no room: nothing moved
+    assert page.evaluate(text) == before  # the strip takes no room: the text did not move
+    assert strip.evaluate("(strip) => getComputedStyle(strip).position") == "fixed"
     tops = words.evaluate_all("(links) => links.map((link) => Math.round(link.getBoundingClientRect().top))")
     assert len(set(tops)) == 1 and tops[0] < 20, tops  # one line, at the top of the screen
     for word, heading in (("Lines", "7-lines"), ("Shape", "1-shape"), ("Combinations", "combinations")):
