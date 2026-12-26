@@ -11,6 +11,7 @@ tags:
 original:
   site: LinkedIn
   url: https://www.linkedin.com/feed/update/urn:li:share:7505326646766432256/
+image: thumbnail.png
 ---
 
 Put things in a vessel, close the valves, come back N hours later and something different leaves.

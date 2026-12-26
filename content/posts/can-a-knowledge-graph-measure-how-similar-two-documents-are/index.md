@@ -9,6 +9,7 @@ tags:
 original:
   site: LinkedIn
   url: https://www.linkedin.com/feed/update/urn:li:ugcPost:7528964414352539648/
+image: thumbnail.png
 ---
 
 A few years ago I wanted to learn more about knowledge graphs.

@@ -25,7 +25,8 @@ static/js/          motion.js (scroll reveal, demos, scroll figures), math.js (K
                     mode.js (the light/dark switch; keeps the choice under the book's keys)
 tools/              import_posts.py (Medium), make_pdfs.py (Chromium), zenodo.py (DOIs),
                     visits.py (nightly on the server: page views, with the book's counter),
-                    make_icons.py (the PNG copies of static/favicon.svg)
+                    make_icons.py (the PNG copies of static/favicon.svg),
+                    make_thumbnails.py (an article's picture for its card, from its own figure)
 tests/              pytest; the `browser` marker drives Chromium
 ```
 
@@ -38,6 +39,7 @@ uv run pytest                                 # needs Chromium for the browser t
 uv run pytest -m "not browser"                # without Chromium
 uv run ruff check . && uv run ruff format --check .   # two separate gates, as in CI
 uv run tools/make_pdfs.py [<slug> ...]        # after a build
+uv run tools/make_thumbnails.py [<slug> ...]  # after a build; commit the pictures
 ```
 
 Chromium: `uv run playwright install chromium`, or set `CHROMIUM` to a browser already
@@ -48,6 +50,11 @@ installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
 - An article's front matter: `title`, `date` (required); `summary`, `tags`, `draft`, `original`,
   `doi`, `sections` (optional). `sections` is one word for each `##` heading, in order: the strip of
   links along the top of the screen. The author chooses the words; the build fails on a wrong count. A `draft: true` or a future `date` is left out unless `--drafts`.
+- An article's card, and a link to it on another site (`og:image`), show `image` from the front
+  matter, else the first image of its text. An article whose figures are all drawn by scripts has
+  neither, so `tools/make_thumbnails.py` makes its picture: a recipe names a figure and the part of it
+  to frame, and Chromium draws that part in its finished state, at 16:9 and 1280 px wide, on the dark
+  card colour in both modes. Change the figure, then run the tool again. A picture stays under 150 kB.
 - `build.render_markdown` reports the browser features a page needs (`math`, `python`), and the
   base template loads KaTeX or the Python runner only then.
 - `![alt](figures:path/to.png)` fetches a file from a repository named in `site.yaml` `sources`

@@ -10,6 +10,7 @@ tags:
 original:
   site: LinkedIn
   url: https://www.linkedin.com/feed/update/urn:li:ugcPost:7535129921980018688/
+image: thumbnail.png
 ---
 
 It feels like Christmas already, with so many new AI skills and tools to unwrap.

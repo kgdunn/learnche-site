@@ -6,7 +6,7 @@ import json
 import pytest
 
 import build
-from tools import import_posts, make_pdfs, visits, zenodo
+from tools import import_posts, make_pdfs, make_thumbnails, visits, zenodo
 
 FEED = """<rss xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><item>
 <title>Avoid R-squared</title>
@@ -155,3 +155,23 @@ def test_readers_are_counted_once_a_day_per_page_with_the_books_counter(tmp_path
         "/articles/a/": [[day.date().isoformat(), 2]],
         "/": [[(day - dt.timedelta(days=1)).date().isoformat(), 1]],
     }
+
+
+@pytest.mark.parametrize("box", [(100, 50, 600, 200), (100, 50, 200, 600)], ids=["wide", "tall"])
+def test_a_thumbnail_frames_the_part_at_16_by_9_with_room_on_every_side(box):
+    left, top, width, height = box
+    frame = make_thumbnails.frame_16_by_9(*box, margin=0.05)
+    assert frame["width"] / frame["height"] == pytest.approx(16 / 9)
+    assert frame["x"] + frame["width"] / 2 == pytest.approx(left + width / 2)  # the part sits in the middle
+    assert frame["y"] + frame["height"] / 2 == pytest.approx(top + height / 2)
+    room = 0.05 * frame["width"]
+    assert left - frame["x"] >= room - 1e-9  # and stays clear of the frame's sides
+    assert frame["y"] <= top
+
+
+def test_every_article_with_a_recipe_shows_its_thumbnail_and_the_picture_is_small():
+    for slug, recipe in make_thumbnails.RECIPES.items():
+        folder = build.ROOT / "content/posts" / slug
+        meta, _ = build.split_front_matter((folder / "index.md").read_text())
+        assert meta.get("image") == recipe.file, slug
+        assert (folder / recipe.file).stat().st_size < 150_000, slug  # many readers have a slow connection
