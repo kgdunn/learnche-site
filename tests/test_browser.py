@@ -531,6 +531,42 @@ def test_the_map_of_animals_turns_in_three_dimensions_and_goes_back_to_two(brows
     page.close()
 
 
+def finger_drag(page, start, by, steps=15):
+    """A drag with one finger through the browser's own handling of touch, so it may scroll the page instead."""
+    touch = page.context.new_cdp_session(page)
+    at = lambda k: [{"x": start[0] + by[0] * k / steps, "y": start[1] + by[1] * k / steps}]  # noqa: E731
+    touch.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": at(0)})
+    for k in range(1, steps + 1):
+        touch.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": at(k)})
+        page.wait_for_timeout(12)
+    touch.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+    page.wait_for_timeout(150)
+
+
+def test_a_finger_turns_the_map_unless_it_swipes_up_or_down_which_scrolls_the_page(browser):
+    """Left to itself, a phone's browser takes a drag steeper than 45 degrees for a scroll: the figure "sticks"."""
+    chromium, base = browser
+    page = chromium.new_page(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    page.add_init_script(STILL)  # so that only the finger turns it
+    page.goto(base + "/articles/how-to-visualize-similarity/", wait_until="networkidle")
+    figure = page.locator("[data-cue='proximity']")
+    figure.scroll_into_view_if_needed()
+    figure.get_by_role("button", name="3D").tap()
+
+    def drag(by):
+        figure.locator(".zoo").evaluate("(map) => map.scrollIntoView({ block: 'center' })")
+        box = figure.locator(".zoo > svg").bounding_box()
+        before = figure.evaluate(PLACES), page.evaluate("scrollY")
+        finger_drag(page, (box["x"] + box["width"] / 2, box["y"] + box["height"] / 2), by)
+        return figure.evaluate(PLACES) != before[0], page.evaluate("scrollY") != before[1]
+
+    assert drag((120, 0)) == (True, False)  # sideways: the map turns
+    assert drag((-70, 100)) == (True, False)  # 55 degrees from sideways: still the map's
+    assert drag((0, 150)) == (False, True)  # straight down: the page scrolls, and the map does not even twitch
+    assert drag((30, -140)) == (False, True)  # a thumb's swipe up, a little aslant: the page's too
+    page.close()
+
+
 def test_the_three_dimensional_map_turns_by_itself_until_the_reader_does(browser):
     chromium, base = browser
     page = chromium.new_page(viewport={"width": 375, "height": 800})
@@ -765,9 +801,9 @@ def test_runs_on_the_cube_decide_what_the_design_can_fit(browser):
     box = demo.locator("canvas").bounding_box()
     page.mouse.move(box["x"] + 60, box["y"] + 60)  # a sideways drag turns the cube and changes no run
     page.mouse.down()
-    page.mouse.move(box["x"] + 160, box["y"] + 60, steps=4)
+    page.mouse.move(box["x"] + 160, box["y"] + 60, steps=4)  # the first step only says that this is a drag
     page.mouse.up()
-    assert demo.locator("input").input_value() == "95" and read()[0] == "13"
+    assert demo.locator("input").input_value() == "80" and read()[0] == "13"
     page.close()
     assert not errors
 
