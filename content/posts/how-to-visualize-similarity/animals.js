@@ -14,6 +14,7 @@ const LEG_WORDS = { 0: "no legs", 2: "two legs", 4: "four legs", 5: "five legs",
 const FILLS = { "": "neither", stripes: "flies", dots: "lives in water", both: "both" };
 // The color of each group on the map, by group number: that of its commonest kind.
 const TINTS = [1, 0, 0, 2, 4, 3, 4], DEEPER = new Set([2, 6]);  // a second group of the same kind gets a deeper tint
+const CLOUD = [[0, .5], [.35, .3], [.7, .09], [1, 0]];  // how strong a cloud of shading is, from its middle to its rim
 
 const polygon = (points) => `M${points.map(([x, y]) => `${(x * R).toFixed(2)} ${(y * R).toFixed(2)}`).join("L")}Z`;
 const plus = [[-.36, -1.05], [.36, -1.05], [.36, -.36], [1.05, -.36], [1.05, .36], [.36, .36], [.36, 1.05], [-.36, 1.05], [-.36, .36], [-1.05, .36], [-1.05, -.36], [-.36, -.36]];
@@ -69,12 +70,23 @@ function sheet(box, { animals, borders, regions }, cues, label) {
       <div class="tag" hidden></div></div>
     <div class="keys"></div><div class="controls"></div><p class="note"></p>`;
   const $ = (selector) => box.querySelector(selector), svg = $("svg"), tag = $(".tag");
+  let said;  // the note's words now
   const nodes = [...$(".markers").children];
   let spots = scattered, told = null;
 
   const self = {
     id, svg, animals, mapped, scattered, $, cues,
-    note(words) { $(".note").textContent = words; },
+    // The figures' own words, so they may hold a <b>. The tallest note so far keeps its room, until the screen
+    // changes width: a figure that grows and shrinks as it plays moves the whole page under the reader.
+    note(words) {
+      const note = $(".note"), width = String(note.clientWidth);
+      if (words === said && width === note.dataset.width) return;
+      if (width !== note.dataset.width) note.style.minHeight = "";
+      note.innerHTML = said = words;
+      note.dataset.width = width;
+      const tall = note.getBoundingClientRect().height;  // to a part of a pixel: a rounded height would cut the room
+      if (tall) note.style.minHeight = `${tall}px`;
+    },
     draw(now) {
       self.cues = now;
       nodes.forEach((node, i) => {
@@ -144,8 +156,15 @@ function sheet(box, { animals, borders, regions }, cues, label) {
         return `<text y="${y - 7.5 * (lines.length - 1)}">${lines.map((line, k) => `<tspan x="${x}" dy="${k * 15}">${line}</tspan>`).join("")}</text>`;
       }).join("") : "";
     },
+    // A soft cloud around each animal, in its group's color: together they shade a region that has no edge.
+    // Each is a gradient that fades to nothing, which every browser and the PDF draw alike. (Safari leaves out
+    // a CSS blur on a part of an SVG, and showed 100 hard circles.)
     shade(on) {
-      $(".shade").innerHTML = !on ? "" : animals.map((a) => `<circle class="k${TINTS[a.group]}${DEEPER.has(a.group) ? " deeper" : ""}" cx="${a.x}" cy="${a.y}" r="19"/>`).join("");
+      const fade = CLOUD.map(([at, strength]) => `<stop offset="${at}" stop-opacity="${strength}"/>`).join("");
+      const clouds = [...new Set(animals.map((a) => a.group))].map((g) =>
+        `<radialGradient id="cloud${id}-${g}" class="k${TINTS[g]}${DEEPER.has(g) ? " deeper" : ""}">${fade}</radialGradient>`);
+      $(".shade").innerHTML = !on ? "" : `<defs>${clouds.join("")}</defs>`
+        + animals.map((a) => `<circle fill="url(#cloud${id}-${a.group})" cx="${a.x}" cy="${a.y}" r="44"/>`).join("");
     },
     // Lines between animals that match on at least `least` traits: the more they match, the thicker. Of one animal, or of all.
     join(least, of = null) {
@@ -349,7 +368,7 @@ const FIGURES = {
     const words = () => [
       "In random places, color and shape have to do all the work.",
       "The algorithm knew only the 16 traits. Look who moved house: the tortoise beside the birds, the sea snake beside the fish.",
-      `From the front, the birds and the insects look like one cluster. From the side they are far apart. Drag the map to turn it.${s.joined && finger ? " To scroll the page, swipe beside the map." : ""}`,
+      `From the front, the birds and the insects look like one cluster. From the side they are far apart. <b>Drag the 3D map to turn it.</b>${s.joined && finger ? " To scroll the page, swipe beside the map." : ""}`,
     ][view];
     s.onJoin = () => s.note(words());
     // The reader turns it by dragging (plot.js says which drags are the figure's), or with the arrow keys.

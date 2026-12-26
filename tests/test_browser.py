@@ -503,6 +503,41 @@ def test_a_popup_explains_one_marker_and_a_legend_button_picks_its_animals(brows
     page.close()
 
 
+def test_a_figure_keeps_its_height_as_its_note_changes(browser):
+    """A figure that grows and shrinks while it plays moves the whole page under the reader: Safari keeps no
+    place for them. So a note has room for whole lines, and the tallest note so far keeps its room."""
+    page, figure = similar_animals(browser, "boundaries")
+    for width in (375, 768, 1180):
+        page.set_viewport_size({"width": width, "height": 800})
+        figure.scroll_into_view_if_needed()
+        heights = []
+        for zoom in ("50", "0", "100", "50"):  # the shortest note first, then the two long ones, and back
+            figure.locator("input").fill(zoom)
+            heights.append(figure.bounding_box()["height"])
+        assert len(set(heights)) == 1, (width, heights)
+    page.close()
+
+
+def test_the_background_shading_is_soft_clouds_that_every_browser_draws(browser):
+    """Safari leaves out a CSS blur on a part of an SVG, and showed a hundred hard circles. Each cloud is a
+    gradient in its group's color that fades to nothing, with no filter."""
+    page, figure = similar_animals(browser, "shading")
+    shade = figure.locator(".shade")
+    assert shade.evaluate("(shade) => getComputedStyle(shade).filter") == "none"
+    expect(shade.locator("circle")).to_have_count(100)
+    clouds = shade.evaluate("""(shade) => [...shade.querySelectorAll('circle')].map((circle) => {
+        const stops = [...shade.querySelector(circle.getAttribute('fill').slice(4, -1)).querySelectorAll('stop')];
+        const strength = (stop) => +stop.getAttribute('stop-opacity');
+        return [getComputedStyle(stops[0]).stopColor, strength(stops[0]), strength(stops.at(-1))];
+    })""")
+    assert len({color for color, _, _ in clouds}) == 7  # one color for each group
+    assert all(middle > 0.3 and rim == 0 for _, middle, rim in clouds)
+    figure.locator(".markers > g").first.click(force=True)  # a tap on a group dims the six others
+    expect(figure.locator(".note")).not_to_contain_text("Seven groups")
+    assert 0 < shade.locator("circle.dim").count() < 100
+    page.close()
+
+
 PLACES = "(figure) => [...figure.querySelectorAll('.markers > g')].map((g) => g.style.transform).sort().join()"
 
 
@@ -564,6 +599,7 @@ def test_in_3d_every_drag_of_a_finger_turns_the_map_and_a_swipe_beside_it_scroll
     assert drag((0, 150)) == (False, True)  # in 2D the map does not turn: a swipe on it scrolls the page
     figure.get_by_role("button", name="3D").tap()
     expect(figure.locator(".note")).to_contain_text("To scroll the page, swipe beside the map.")
+    expect(figure.locator(".note b")).to_have_text("Drag the 3D map to turn it.")
     assert drag((120, 0)) == (True, False)  # sideways
     assert drag((50, 120)) == (True, False)  # aslant
     assert drag((0, 150)) == (True, False)  # straight down: it tips over, and the page stays
@@ -734,10 +770,12 @@ def test_color_as_a_scale_comes_in_three_color_maps_and_runs_from_the_background
     assert figure.locator(".legends").bounding_box()["height"] == room  # the two legends share one place: nothing moves
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     cell = "(cell) => hexOf(getComputedStyle(cell).backgroundColor)"
+    tall = set()
     for name, colors in scales.items():
         figure.get_by_role("button", name=name).click()
         expect(figure.get_by_role("button", name=name)).to_have_attribute("aria-pressed", "true")
         expect(figure.locator(".note")).to_contain_text(name)
+        tall.add(figure.bounding_box()["height"])
         dark, light = colors[0], colors[-1]
         page.emulate_media(color_scheme="light")
         page.wait_for_function(f"{CHOSEN} === '{dark}'")  # the animal itself: all 16 traits match
@@ -745,6 +783,7 @@ def test_color_as_a_scale_comes_in_three_color_maps_and_runs_from_the_background
         page.emulate_media(color_scheme="dark")
         page.wait_for_function(f"{CHOSEN} === '{light}'")
         assert figure.locator(".ramp i").first.evaluate(cell) == dark
+    assert len(tall) == 1, tall  # the three notes differ in length, and the figure keeps its height
     figure.get_by_role("button", name="Colors for categories").click()
     expect(figure.locator(".ramp")).to_be_hidden()
     expect(figure.locator(".keys")).to_be_visible()
@@ -963,6 +1002,30 @@ def test_the_dials_reach_the_same_curve_at_different_settings(browser):
     assert gap.inner_text() != "0.033" and "Move the dials" in demo.locator(".note").inner_text()
     page.close()
     assert not errors
+
+
+def test_a_bar_along_the_top_shows_how_far_the_reader_is_through_an_article(browser):
+    chromium, base = browser
+    page = chromium.new_page(viewport={"width": 375, "height": 800})
+    page.add_init_script(STILL)
+    page.goto(base + "/articles/how-to-visualize-similarity/", wait_until="networkidle")
+    bar = page.locator(".read-bar")
+    filled = "() => new DOMMatrix(getComputedStyle(document.querySelector('.read-bar')).transform).a"
+    end = "document.querySelector('.prose').getBoundingClientRect().bottom + scrollY - innerHeight"
+    assert bar.bounding_box()["y"] == 0 and bar.bounding_box()["height"] == 3
+    assert page.evaluate(filled) == 0
+    page.evaluate(f"scrollTo(0, ({end}) / 2)")
+    page.wait_for_function(f"Math.abs(({filled})() - 0.5) < 0.02")  # half of the text read: half of the bar
+    page.evaluate(f"scrollTo(0, {end})")
+    page.wait_for_function(f"({filled})() > 0.99")
+    page.evaluate("scrollTo(0, document.documentElement.scrollHeight)")  # past the text, the bar stays full
+    page.wait_for_function(f"({filled})() === 1")
+    assert page.evaluate("getComputedStyle(document.querySelector('.read-bar')).position") == "fixed"
+    page.emulate_media(media="print")
+    expect(bar).to_be_hidden()
+    page.goto(base + "/articles/", wait_until="networkidle")  # only an article has the bar
+    expect(page.locator(".read-bar")).to_have_count(0)
+    page.close()
 
 
 def test_cite_this_article_shows_the_citation_to_a_mouse_a_keyboard_and_a_finger_and_copies_it(browser):

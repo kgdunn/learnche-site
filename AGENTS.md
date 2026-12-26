@@ -19,7 +19,8 @@ static/css/site.css the one stylesheet; numbered sections, colour tokens for lig
 static/js/          motion.js (scroll reveal, demos, scroll figures), math.js (KaTeX),
                     run-python.js + python-worker.js (Pyodide), demos/ (home page figure),
                     readers.js (page-view sparklines from /_stats/site.json)
-                    cite.js ("Cite this article" at the head of an article: the citation, and a copy button)
+                    article.js (on articles: the bar that shows how far the reader is, and "Cite this
+                    article" at the head, with the citation and a copy button)
                     plot.js (helpers for the articles' figures: scales, least squares, dragging)
                     mode.js (the light/dark switch; keeps the choice under the book's keys)
 tools/              import_posts.py (Medium), make_pdfs.py (Chromium), zenodo.py (DOIs),
@@ -71,6 +72,7 @@ installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
   the space, and a narrow plot sits beside the text. A screen rule that sizes figures uses
   `:where()`, so the print rules can override it; a browser test checks. An SVG pattern or a blur
   goes into the PDF as a picture and can make it many MB: draw a texture as paths, and drop a blur in print.
+  Safari leaves out a CSS `filter` on a part of an SVG: soft shading is a gradient that fades to nothing.
   A part for the screen alone takes the class `on-screen`, and one for paper alone `print-only`.
 - Static assets are linked with `asset('css/site.css')`, which appends a content hash. Every
   script has one: Cloudflare and browsers keep a script for 4 hours, and under an unchanged address
@@ -113,6 +115,10 @@ installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
   `touch-action: pinch-zoom`), and its note says where to swipe to scroll. The owner asked for that
   on 26 December 2026, after a drag straight up, meant to move the plot, had scrolled the page.
   Tests drag with a finger.
+- A figure keeps its height while it plays. Safari keeps no place for the reader when something above
+  changes height, so a note that goes from one line to two moves the whole page, again and again. A
+  note has room for whole lines (`.demo .note`: lines of 1.5rem, and 3rem kept), and in the figures on similarity the tallest
+  note so far keeps its room. The owner saw the page move on an iPad on 26 December 2026.
 - Many readers have a slow connection. A page downloads nothing large before the reader asks:
   Python on a click of Run, and a film on a press of play (`preload="none"`, a `poster`, no
   `autoplay`, under 4 MB; a test checks). A caption says what a film costs to download.

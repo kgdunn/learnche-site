@@ -168,6 +168,8 @@ main { padding-inline: clamp(1rem, 4vw, 2.5rem); }
 .cite { margin-bottom: 2rem; padding: 1rem 1.2rem; border-left: 3px solid var(--accent); background: var(--card); border-radius: 0 var(--radius) var(--radius) 0; }
 .cite h2 { margin: 0 0 0.4rem; font-size: 1rem; }
 .cite p { margin: 0; overflow-wrap: anywhere; }
+/* How far the reader is through an article: a thin bar along the top of the screen, which article.js fills. */
+.read-bar { position: fixed; z-index: 20; inset: 0 0 auto; height: 3px; background: var(--accent); transform: scaleX(0); transform-origin: 0 0; }
 /* "Cite this article", at the head: the citation opens under the line and is as wide as the text, so it fits any
    screen with no script to place it. The link is the last on its line and reaches down to the box (the padding),
    so a mouse can move into the box without losing it. */
@@ -228,7 +230,10 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
 .readout b { color: var(--accent); font-variant-numeric: tabular-nums; }
 .demo button[aria-pressed="false"], .demo button.quiet { background: none; color: var(--accent); box-shadow: inset 0 0 0 1.5px currentColor; }
 .demo button.quiet { margin-left: auto; color: var(--muted); }
-.demo .note { margin: 0.5rem 0 0; min-height: 3em; font-size: 0.9rem; color: var(--muted); }
+/* A note keeps room for whole lines, two of them, so that a figure keeps its height as its note changes: a figure
+   that grows and shrinks while it plays moves the page under the reader. Its lines are 1.5rem, in rem so that
+   two lines are exactly the 3rem kept. */
+.demo .note { margin: 0.5rem 0 0; min-height: 3rem; font-size: 0.9rem; line-height: 1.5rem; color: var(--muted); }
 /* A bar split into what the line explains and what stays in the errors. */
 .demo .split { display: flex; gap: 2px; margin-top: 0.6rem; font-size: 0.8rem; font-weight: 600; }
 .demo .split span {
@@ -364,9 +369,9 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
 [data-cue="proximity"] .names text { fill: var(--muted); opacity: var(--axes, 0); transition: none; }
 [data-cue="proximity"] svg:not(.deep) :is(.axes, .names) { display: none; }
 .zoo .rings circle { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 0.8; opacity: 0.75; }
-.zoo .shade { filter: blur(7px); }
-.zoo .shade circle { fill: var(--kind); opacity: 0.4; transition: opacity 0.4s; }
-.zoo .shade .deeper { fill: color-mix(in oklab, var(--kind) 62%, var(--fg)); }
+.zoo .shade stop { stop-color: var(--kind); }
+.zoo .shade .deeper stop { stop-color: color-mix(in oklab, var(--kind) 62%, var(--fg)); }
+.zoo .shade circle { transition: opacity 0.4s; }
 .zoo .shade .dim { opacity: 0.06; }
 .zoo .regions text { font-size: 13px; font-weight: 700; paint-order: stroke; stroke: var(--card); stroke-width: 3.5; stroke-linejoin: round; }
 .zoo svg:not(.atlas) { overflow: visible; }  /* a soft cloud is not cut off at the edge of the map */
@@ -407,7 +412,10 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
 .demo .ramp .steps { display: flex; flex: 0 1 11rem; min-width: 5rem; overflow: hidden; border-radius: 4px; box-shadow: 0 0 0 1px var(--line); }
 .demo .ramp i { flex: 1; height: 0.9rem; background: var(--tint); transition: background 0.4s; }
 .demo .ramp .maps { display: flex; gap: 0.4rem; }
-@media (max-width: 34rem) { .demo[data-cue] .note { min-height: 5em; } }  /* three lines, so that the text below stays put as the note changes */
+@media (max-width: 34rem) {  /* on a phone the notes run to three lines, and those of two figures to four */
+  .demo[data-cue] .note { min-height: 4.5rem; }
+  .demo:is([data-cue="color"], [data-cue="animation"]) .note { min-height: 6rem; }
+}
 .demo .tree path { fill: none; stroke: var(--muted); stroke-width: 0.7; }
 .demo .tree circle { fill: var(--kind); }
 .demo .tree .cut { stroke: var(--ochre); stroke-width: 1.6; stroke-dasharray: 5 3; }
@@ -573,8 +581,6 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
   .demo[data-cue] .note { min-height: 0; }
   .demo .legends > .away { display: none; }  /* on paper nothing changes over, so the legend out of use needs no room */
   .zoo .tag { box-shadow: none; }
-  .zoo .shade { filter: none; opacity: 0.3; }
-  .zoo .shade circle { opacity: 1; }
   .prose > figure.beside { float: right; width: 50%; margin: 0.3rem 0 1rem 6mm; }
   .prose h2, .post-foot { clear: both; }
   .js .prose > *, .js [data-reveal] { opacity: 1 !important; translate: none !important; transition: none !important; }
