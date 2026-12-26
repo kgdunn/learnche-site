@@ -14,6 +14,10 @@
   {% if post.doi %}<meta name="citation_doi" content="{{ post.doi }}">{% endif %}
 {% endblock %}
 {% block main %}
+{# The citation, written once: it stands in the box at the foot, and opens under "Cite this article" at the
+   head. A title that ends in a mark of its own takes no full stop after it. #}
+{% set link = "https://doi.org/" ~ post.doi if post.doi else site.url ~ post.url %}
+{% set citation %}{{ site.cite_as }} ({{ post.date.year }}). {{ post.title }}{{ "" if post.title[-1] in "?!." else "." }} <i>learnche.org</i>. <a href="{{ link }}">{{ link }}</a>{% endset %}
 <article class="post">
   <header class="post-head">
     {% if post.draft %}<p class="draft-flag">Draft: not on the published site yet</p>{% endif %}
@@ -22,7 +26,11 @@
     <p class="meta">
       <time datetime="{{ post.date }}">{{ post.date | date }}</time> · {{ post.minutes }} min read
       {% if post.original %}· First published on {% if post.original.get('url') %}<a href="{{ post.original.url }}">{{ post.original.site }}</a>{% else %}{{ post.original.site }}{% endif %}{% endif %}
-      · <a href="{{ post.slug }}.pdf" download>Download PDF</a>
+      {# Without cite.js the link goes to the same citation at the foot of the article #}
+      <span class="on-screen">· <a href="{{ post.slug }}.pdf" download>Download PDF</a>
+        · <span class="cite-link"><a href="#cite" aria-expanded="false" aria-controls="cite-pop">Cite this article</a>
+          <span class="cite-pop" id="cite-pop"><span class="cite-text">{{ citation }}</span>
+            <button type="button" aria-live="polite" hidden>Copy</button></span></span></span>
     </p>
     {# Only in the PDF and on paper: where the article lives #}
     <p class="print-only">{{ site.author }} · {{ site.url }}{{ post.url }}{% if post.doi %} · doi:{{ post.doi }}{% endif %}
@@ -32,10 +40,9 @@
     {{ post.html | safe }}
   </div>
   <footer class="post-foot">
-    <aside class="cite">
+    <aside class="cite" id="cite">
       <h2>Cite this article</h2>
-      <p>{{ site.cite_as }} ({{ post.date.year }}). {{ post.title }}. <i>learnche.org</i>.
-        {% set link = "https://doi.org/" ~ post.doi if post.doi else site.url ~ post.url %}<a href="{{ link }}">{{ link }}</a></p>
+      <p>{{ citation }}</p>
     </aside>
     {% if post.tags %}<p class="tags">{% for tag in post.tags %}<span>{{ tag }}</span>{% endfor %}</p>{% endif %}
     {# Filled by readers.js from the server's nightly counts; stays hidden where there are none #}

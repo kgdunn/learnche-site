@@ -965,6 +965,61 @@ def test_the_dials_reach_the_same_curve_at_different_settings(browser):
     assert not errors
 
 
+def test_cite_this_article_shows_the_citation_to_a_mouse_a_keyboard_and_a_finger_and_copies_it(browser):
+    chromium, base = browser
+    address = base + "/articles/how-to-visualize-similarity/"
+    page = chromium.new_page(viewport={"width": 1200, "height": 700})
+    page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+    page.goto(address, wait_until="networkidle")
+    link, box = page.locator(".cite-link > a"), page.locator(".cite-pop")
+    expect(link).to_have_text("Cite this article")
+    expect(box).to_be_hidden()
+    link.hover()
+    expect(box).to_be_visible()
+    start, end = link.bounding_box(), box.bounding_box()
+    for y in range(int(start["y"] + start["height"] / 2), int(end["y"] + 12), 2):
+        page.mouse.move(start["x"] + start["width"] / 2, y)
+        assert box.is_visible(), f"the box left the mouse on its way down to it, at {y}"
+    box.get_by_role("button", name="Copy").click()
+    expect(box.locator("button")).to_have_text("Copied")
+    copied = page.evaluate("navigator.clipboard.readText()")
+    assert copied == " ".join(page.locator("#cite p").inner_text().split())  # as in the box at the foot
+    assert copied.startswith("Dunn, K. G. (") and copied.endswith(
+        "https://learnche.org/articles/how-to-visualize-similarity/"
+    )
+    page.mouse.move(600, 650)
+    expect(box).to_be_hidden()
+
+    link.focus()
+    page.keyboard.press("Enter")  # the page stays where it is, and the citation opens
+    expect(box).to_be_visible()
+    expect(link).to_have_attribute("aria-expanded", "true")
+    assert page.evaluate("scrollY") == 0
+    page.keyboard.press("Escape")
+    expect(box).to_be_hidden()
+    expect(link).to_be_focused()
+    expect(link).to_have_attribute("aria-expanded", "false")
+
+    page.emulate_media(media="print")  # on paper the citation is in the box at the foot, and no "·" ends the line
+    expect(link).to_be_hidden()
+    expect(page.locator(".post-head .meta")).to_have_text(re.compile(r"min read$"), use_inner_text=True)
+    expect(page.locator("#cite")).to_be_visible()
+    page.close()
+
+    phone = chromium.new_context(viewport={"width": 375, "height": 760}, has_touch=True, is_mobile=True)
+    page = phone.new_page()
+    page.goto(address, wait_until="networkidle")
+    link, box = page.locator(".cite-link > a"), page.locator(".cite-pop")
+    link.tap()
+    expect(box).to_be_visible()
+    place = box.bounding_box()
+    assert place["x"] >= 0 and place["x"] + place["width"] <= 375
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.locator("h1").tap()
+    expect(box).to_be_hidden()
+    phone.close()
+
+
 def test_the_course_plan_writes_a_request_to_copy(browser):
     errors = []
     slug = "why-is-corporate-training-often-so-bad-and-how-it-could-be-improved"

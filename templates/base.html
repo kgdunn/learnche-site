@@ -51,6 +51,9 @@
   {% if post is defined or url == '/stats/' %}
   <script type="module" src="{{ asset('js/readers.js') }}"></script>
   {% endif %}
+  {% if post is defined %}
+  <script type="module" src="{{ asset('js/cite.js') }}"></script>
+  {% endif %}
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>

@@ -19,6 +19,7 @@ static/css/site.css the one stylesheet; numbered sections, colour tokens for lig
 static/js/          motion.js (scroll reveal, demos, scroll figures), math.js (KaTeX),
                     run-python.js + python-worker.js (Pyodide), demos/ (home page figure),
                     readers.js (page-view sparklines from /_stats/site.json)
+                    cite.js ("Cite this article" at the head of an article: the citation, and a copy button)
                     plot.js (helpers for the articles' figures: scales, least squares, dragging)
                     mode.js (the light/dark switch; keeps the choice under the book's keys)
 tools/              import_posts.py (Medium), make_pdfs.py (Chromium), zenodo.py (DOIs),
@@ -70,6 +71,7 @@ installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
   the space, and a narrow plot sits beside the text. A screen rule that sizes figures uses
   `:where()`, so the print rules can override it; a browser test checks. An SVG pattern or a blur
   goes into the PDF as a picture and can make it many MB: draw a texture as paths, and drop a blur in print.
+  A part for the screen alone takes the class `on-screen`, and one for paper alone `print-only`.
 - Static assets are linked with `asset('css/site.css')`, which appends a content hash. Every
   script has one: Cloudflare and browsers keep a script for 4 hours, and under an unchanged address
   a reader gets the old one. The builder adds it to a figure's `data-demo`; the Python worker's
