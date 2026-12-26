@@ -55,6 +55,8 @@ installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
   neither, so `tools/make_thumbnails.py` makes its picture: a recipe names a figure and the part of it
   to frame, and Chromium draws that part in its finished state, at 16:9 and 1280 px wide, on the dark
   card colour in both modes. Change the figure, then run the tool again. A picture stays under 150 kB.
+  A recipe gives its picture one or two colours of the site's palette in the teal's place, so that
+  the cards are not all teal: the owner asked for that, and for not every colour in every picture.
 - `build.render_markdown` reports the browser features a page needs (`math`, `python`), and the
   base template loads KaTeX or the Python runner only then.
 - `![alt](figures:path/to.png)` fetches a file from a repository named in `site.yaml` `sources`

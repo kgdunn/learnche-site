@@ -14,6 +14,7 @@ own box. Run it again when the figure changes, and commit the picture.
 
 import argparse
 import base64
+import json
 import os
 import sys
 from dataclasses import dataclass
@@ -36,22 +37,37 @@ class Recipe:
     frame: str | None = None  # frame these elements inside the part only, and hide the part's other children
     margin: float = 0.06  # room around the frame, as a fraction of the picture's width
     soft: bool = False  # soft shading: a JPEG, which is then a fifth of the PNG's size
+    colours: str = ""  # style rules for the thumbnail alone: its own colours, so the cards are not all teal
 
     @property
     def file(self) -> str:
         return "thumbnail.jpg" if self.soft else "thumbnail.png"
 
 
+def tinted(token: str) -> str:
+    """Rules that put another colour of the site's palette where a figure uses the site's teal."""
+    soft = f"color-mix(in oklab, var(--{token}) 26%, var(--card))"
+    return f":root {{ --accent: var(--{token}) !important; --accent-soft: {soft} !important; }}"
+
+
+# One or two colours for each picture, all from the palette in site.css, and no colour twice in a row.
+# A table of factors has no colour of its own: its low levels take one colour and its high levels another.
+TINT = ".factors > :nth-child(4n + %d) { color: var(--%s) !important; border-color: currentColor !important; }"
+LOW_AND_HIGH = TINT % (2, "tok-fn") + TINT % (3, "tok-num")
 RECIPES = {
     "how-to-visualize-similarity": Recipe("[data-cue='shading']", ".zoo > svg", margin=0.02, soft=True),
-    "forty-plant-drawings-one-physical-space": Recipe(".demo", "svg.sheets", margin=0.03),
-    "interviewing-my-house": Recipe(".demo", ".house-scene", margin=0.03),
-    "can-a-knowledge-graph-measure-how-similar-two-documents-are": Recipe(".demo", ".pairs", width=540),
-    "you-keep-hearing-it-run-experiments": Recipe(".demo", ".factors", width=480),
+    "forty-plant-drawings-one-physical-space": Recipe(".demo", "svg.sheets", margin=0.03, colours=tinted("tok-fn")),
+    "interviewing-my-house": Recipe(".demo", ".house-scene", margin=0.03, colours=tinted("cat-4")),
+    "can-a-knowledge-graph-measure-how-similar-two-documents-are": Recipe(
+        ".demo", ".pairs", width=540, colours=tinted("tok-key")
+    ),
+    "you-keep-hearing-it-run-experiments": Recipe(".demo", ".factors", width=480, colours=LOW_AND_HIGH),
     "assembling-the-pieces-of-ai-assisted-troubleshooting": Recipe(
         ".demo", "ol.log", width=540, frame="li:nth-child(-n+3)"
     ),
-    "a-trade-off-table-for-omars-designs": Recipe(".demo >> nth=1", "table.staircase", margin=0.03),
+    "a-trade-off-table-for-omars-designs": Recipe(
+        ".demo >> nth=1", "table.staircase", margin=0.03, colours=tinted("cat-1")
+    ),
     "batch-processes-can-be-mysterious": Recipe(".demo", "canvas.unfold", margin=0.02),
 }
 
@@ -82,16 +98,18 @@ def frame_16_by_9(left: float, top: float, width: float, height: float, margin: 
     return {"x": left + width / 2 - wide / 2, "y": top + height / 2 - high / 2, "width": wide, "height": high}
 
 
-# The column's width, set before any figure is built: a figure sizes itself once, when it is first seen.
-COLUMN = """addEventListener("DOMContentLoaded", () => document.head.insertAdjacentHTML("beforeend",
-  "<style>.prose { max-width: %dpx !important; margin-inline: auto !important; }</style>"))"""
+# The column's width and the picture's colours, set before any figure is built: a figure sizes itself once,
+# when it is first seen, and one on a canvas reads its colours then.
+DRESS = """addEventListener("DOMContentLoaded", () => document.head.append(Object.assign(
+  document.createElement("style"), { textContent: %s })))"""
+COLUMN = ".prose { max-width: %dpx !important; margin-inline: auto !important; }"
 SCREEN = {"width": 1400, "height": 1500}
 
 
 def picture(page: Page, base: str, slug: str, recipe: Recipe) -> bytes:
     """The framed part of the figure, three times as sharp as the thumbnail needs."""
     page.add_init_script(STILL)
-    page.add_init_script(COLUMN % recipe.width)
+    page.add_init_script(DRESS % json.dumps(COLUMN % recipe.width + recipe.colours))
     page.goto(f"{base}/articles/{slug}/", wait_until="networkidle")
     figure = page.locator(recipe.figure).first
     figure.scroll_into_view_if_needed()
