@@ -486,6 +486,8 @@ def test_a_table_of_words_fits_a_phone_without_scrolling_sideways(browser):
     chromium, base = browser
     page = chromium.new_page(viewport={"width": 375, "height": 800}, has_touch=True)
     page.goto(base + "/articles/how-to-visualize-similarity/", wait_until="networkidle")
+    # A wide font where it is installed, as it is where pull requests are checked: a narrow one hides a table too wide.
+    page.add_style_tag(content=':root { --sans: "DejaVu Sans", system-ui, sans-serif; }')
     table = page.locator(".prose > table")
     assert table.locator("tbody tr").count() == 10
     assert table.evaluate("(t) => t.scrollWidth - t.clientWidth") == 0
