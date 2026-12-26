@@ -35,15 +35,17 @@ The table lists the ten ways: what each one shows, and where it goes wrong. It u
 
 ## 1. Shape
 
-Squares, circles, stars... shapes (or markers) can be assigned to a categorical variable: the same shape per category. One expects objects visualized with the same marker are from the same category, and therefore have something in common. Eight-legged vs six-legged vs four-legged animals for example each have their own marker.
+Squares, circles, stars... shapes (or markers) can be assigned to a categorical variable: the same shape per category. One expects objects visualized with the same marker are from the same category, and therefore have something in common. Mammals, birds and fish for example each have their own marker.
 
 <div class="demo" data-demo="animals.js" data-cue="shape">
-<p>Interactive figure: a hundred animals as markers, whose shape gives the number of legs. It needs JavaScript.</p>
+<p>Interactive figure: a hundred animals as markers, whose shape gives the kind of animal. It needs JavaScript.</p>
 </div>
 <p class="demo-caption">The same 100 animals return in every figure. They come from the
 <a href="https://doi.org/10.24432/C5R59V">Zoo data set</a> (R. Forsyth, CC BY 4.0), which gives 16 traits of each:
 the number of legs, and 15 answers of yes or no, such as "feathers" and "lives in water". Two animals are as alike as the
-number of traits on which they match. The Python code that prepares the data for every figure, and the code of the
+number of traits on which they match. The data set also puts each animal in one of seven classes: they are the five
+kinds of animal here, with the reptiles and amphibians as one kind, and the animals without a backbone as one. The kind
+plays no part in how alike two animals are. The Python code that prepares the data for every figure, and the code of the
 figures, are <a href="https://github.com/kgdunn/learnche-site/tree/main/content/posts/how-to-visualize-similarity">on
 GitHub</a>.</p>
 
@@ -54,7 +56,7 @@ We mentioned it above but color can also be more nuanced. Picking discrete color
 <div class="demo" data-demo="animals.js" data-cue="color">
 <p>Interactive figure: the same animals, colored by kind, or by how alike they are to one of them. It needs JavaScript.</p>
 </div>
-<p class="demo-caption">Color used both ways: five colors for five kinds of animal, and color as a scale. The scale comes
+<p class="demo-caption">Color used both ways: five colors for the same five kinds of animal as in the first figure, and color as a scale. The scale comes
 in three color maps that were made for showing numbers: <a href="https://www.fabiocrameri.ch/colourmaps/">batlow</a>
 (F. Crameri), <a href="https://bids.github.io/colormap/">viridis</a> (S. van der Walt and N. Smith) and
 <a href="https://doi.org/10.1371/journal.pone.0199239">cividis</a> (J. Nuñez and others). On the scale, tap any animal

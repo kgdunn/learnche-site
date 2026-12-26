@@ -7,10 +7,9 @@
 import { clamp, seeded, sum, turnable } from "/site-assets/js/plot.js";
 
 const W = 400, H = 320, R = 7.5, TAU = 2 * Math.PI;
-const LEGS = 12, FLIES = 4, SWIMS = 5, BIG = 15;  // where these traits stand in the list of 16
+const FLIES = 4, SWIMS = 5, BIG = 15;  // where these traits stand in the list of 16
 const TRAIT_WORDS = { milk: "milk", airborne: "flying", aquatic: "living in water", predator: "hunting", catsize: "size" };
 const KINDS = [["mammal", "mammals"], ["bird", "birds"], ["fish", "fish"], ["reptile or amphibian", "reptiles and amphibians"], ["no backbone", "without a backbone"]];
-const LEG_WORDS = { 0: "no legs", 2: "two legs", 4: "four legs", 5: "five legs", 6: "six legs", 8: "eight legs" };
 const FILLS = { "": "neither", stripes: "flies", dots: "lives in water", both: "both" };
 // The color of each group on the map, by group number: that of its commonest kind.
 const TINTS = [1, 0, 0, 2, 4, 3, 4], DEEPER = new Set([2, 6]);  // a second group of the same kind gets a deeper tint
@@ -19,18 +18,20 @@ const CLOUD = [[0, .5], [.35, .3], [.7, .09], [1, 0]];  // how strong a cloud of
 const polygon = (points) => `M${points.map(([x, y]) => `${(x * R).toFixed(2)} ${(y * R).toFixed(2)}`).join("L")}Z`;
 const plus = [[-.36, -1.05], [.36, -1.05], [.36, -.36], [1.05, -.36], [1.05, .36], [.36, .36], [.36, 1.05], [-.36, 1.05], [-.36, .36], [-1.05, .36], [-1.05, -.36], [-.36, -.36]];
 const CIRCLE = `M${-R * .95} 0a${R * .95} ${R * .95} 0 1 0 ${R * 1.9} 0a${R * .95} ${R * .95} 0 1 0 ${-R * 1.9} 0Z`;
-const SHAPES = {
-  0: CIRCLE,
-  2: polygon([[0, -1.1], [1.08, .8], [-1.08, .8]]),
-  4: polygon([[-.86, -.86], [.86, -.86], [.86, .86], [-.86, .86]]),
-  5: polygon([...Array(10)].map((_, k) => { const r = k % 2 ? .52 : 1.25, a = k * TAU / 10 - TAU / 4; return [r * Math.cos(a), r * Math.sin(a)]; })),
-  6: polygon(plus),
-  8: polygon(plus.map(([x, y]) => [(x - y) * Math.SQRT1_2, (x + y) * Math.SQRT1_2])),
-};
+// A shape for each kind of animal, in the order of KINDS: a category without an order, which is what a shape can
+// show. Until 26 December 2026 the shape gave the number of legs, and the owner saw that a count has an order.
+// The three largest kinds have the three shapes that differ most: circle, triangle and plus.
+const SHAPES = [
+  CIRCLE,
+  polygon([[0, -1.1], [1.08, .8], [-1.08, .8]]),
+  polygon([[-.86, -.86], [.86, -.86], [.86, .86], [-.86, .86]]),
+  polygon([...Array(10)].map((_, k) => { const r = k % 2 ? .52 : 1.25, a = k * TAU / 10 - TAU / 4; return [r * Math.cos(a), r * Math.sin(a)]; })),
+  polygon(plus),
+];
 
 let zoo;  // one download, for all the figures of the page
 const load = () => (zoo ??= fetch(new URL("animals.json", import.meta.url)).then((r) => r.json()).then((data) => {
-  data.animals = data.animals.map(([name, traits, kind, x, y, group]) => ({ name, traits, kind, x, y, group, legs: traits[LEGS] }));
+  data.animals = data.animals.map(([name, traits, kind, x, y, group]) => ({ name, traits, kind, x, y, group }));
   return data;
 }));
 // A step of a color scale, from 0 to 11, on a marker or on a cell of the scale's bar. More alike is further from the
@@ -47,15 +48,18 @@ const TEXTURES = {
   dots: steps.flatMap((i) => steps.map((j) => `M${i * 4.4 - 1.15} ${j * 4.4}a1.15 1.15 0 1 0 2.3 0a1.15 1.15 0 1 0 -2.3 0Z`)).join(""),
 };
 let figures = 0;  // the cutting shapes of each figure need names of their own
-const cutters = (id) => `<defs>${Object.entries(SHAPES).map(([legs, d]) => `<clipPath id="legs${legs}-${id}"><path d="${d}"/></clipPath>`).join("")}</defs>`;
+const cutters = (id) => `<defs>${SHAPES.map((d, kind) => `<clipPath id="kind${kind}-${id}"><path d="${d}"/></clipPath>`).join("")}</defs>`;
 
 // One marker. cues is the set of ways in use: without one, that part of the marker says nothing.
 function marker(a, cues, id) {
-  const d = cues.has("shape") ? SHAPES[a.legs] : CIRCLE, texture = cues.has("texture") ? fill(a) : "";
-  const cut = (name) => (texture === name || texture === "both" ? `<path class="cut" d="${TEXTURES[name]}" clip-path="url(#legs${cues.has("shape") ? a.legs : 0}-${id})"/>` : "");
+  const shape = cues.has("shape") ? a.kind : 0, texture = cues.has("texture") ? fill(a) : "";  // shape 0 is the circle
+  const d = SHAPES[shape];
+  const cut = (name) => (texture === name || texture === "both" ? `<path class="cut" d="${TEXTURES[name]}" clip-path="url(#kind${shape}-${id})"/>` : "");
   return `<path class="body" d="${d}"/>${cut("stripes")}${cut("dots")}`;
 }
 const swatch = (a, cues, id) => `<svg class="swatch${cues.has("color") ? ` k${a.kind}` : ""}" viewBox="-10 -10 20 20" aria-hidden="true">${marker(a, cues, id)}</svg>`;
+// The five kinds as the rows of a legend, each drawn in one way: by its shape, or by its color.
+const kindKeys = (s, cue) => KINDS.map(([, words], k) => [swatch(s.animals.find((a) => a.kind === k), new Set([cue]), s.id), words]);
 
 // The animals on their sheet, with everything a figure may switch on.
 function sheet(box, { animals, borders, regions }, cues, label) {
@@ -125,8 +129,8 @@ function sheet(box, { animals, borders, regions }, cues, label) {
       tag.hidden = i === null;
       if (i === null) return;
       const a = animals[i], now = self.cues, rows = [];
-      if (now.has("color")) rows.push([swatch(a, new Set(["color"]), id), KINDS[a.kind][0]]);
-      if (now.has("shape")) rows.push([swatch(a, new Set(["shape"]), id), LEG_WORDS[a.legs]]);
+      const kind = ["shape", "color"].filter((cue) => now.has(cue));  // both give the kind: one row says it once
+      if (kind.length) rows.push([swatch(a, new Set(kind), id), KINDS[a.kind][0]]);
       if (now.has("texture")) rows.push([swatch(a, new Set(["texture"]), id), { "": "on land", both: "flies, and lives in water" }[fill(a)] ?? FILLS[fill(a)]]);
       if (now.has("size")) rows.push(["", a.traits[BIG] === "1" ? "a cat's size or larger" : "smaller than a cat"]);
       tag.innerHTML = `<b>${a.name}</b>${rows.map(([mark, words]) => `<span>${mark}${words}</span>`).join("")}`;
@@ -213,22 +217,24 @@ function slider(s, words, steps, move) {
 // Each figure sets itself up in its finished state and returns [the next step of its own play, how long a step lasts].
 const FIGURES = {
   shape(s) {
-    const kinds = [8, 5, 6, 2, 4, 0], own = (n) => s.animals.filter((a) => +a.legs === n);
     s.draw(new Set(["shape"]));
-    const all = () => s.note("Every marker is one animal, in a random place. Press a number of legs.");
-    const press = legend(s, kinds.map((n) => [swatch(own(n)[0], new Set(["shape"]), s.id), LEG_WORDS[n]]), (k) => {
+    const all = () => s.note("Every marker is one animal, in a random place. Its shape gives the kind of animal. Press a kind.");
+    const say = (k) => {
+      const found = s.animals.filter((a) => a.kind === k), words = KINDS[k][1];
+      s.note(found.length > 10 ? `${found.length} of the 100 animals are ${words}.` : `The ${words}: ${list(found.map((a) => a.name))}.`);
+    };
+    const press = legend(s, kindKeys(s, "shape"), (k) => {
       s.tell(null);
-      s.only(k === null ? null : (a) => +a.legs === kinds[k]);
-      if (k === null) return all();
-      const found = own(kinds[k]);
-      s.note(found.length > 10 ? `${found.length} animals have ${LEG_WORDS[kinds[k]]}.` : `With ${LEG_WORDS[kinds[k]]}: ${list(found.map((a) => a.name))}.`);
+      s.only(k === null ? null : (a) => a.kind === k);
+      k === null ? all() : say(k);
     });
+    KINDS.forEach((_, k) => say(k));  // the tallest note takes its room now, so that nothing moves when it comes
     all();
-    return [(k) => press([0, 2, 3, null][k % 4]), 2600];
+    return [(k) => press([1, 3, 4, null][k % 4]), 2600];
   },
 
   color(s, { scales }) {
-    const kinds = KINDS.map(([, words], k) => [swatch(s.animals.find((a) => a.kind === k), new Set(["color"]), s.id), words]);
+    const kinds = kindKeys(s, "color");
     const find = (name) => s.animals.findIndex((a) => a.name === name);
     const maps = Object.keys(scales), why = {
       batlow: "batlow, by Fabio Crameri: equal steps in the number look like equal steps in color, also in grey and to color-blind readers.",
@@ -269,7 +275,7 @@ const FIGURES = {
       if (on) { s.only(null); keys.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", false)); return like(i); }
       chosen = null;
       s.strength(null);
-      s.note("Five colors for five kinds of animal. The eye sorts them before you have read a word.");
+      s.note("Five colors for the same five kinds of animal. The eye sorts them before you have read a word.");
     }
     s.svg.addEventListener("click", (event) => { const i = s.nearest(event); if (scale && i !== null) like(i); });
     show(false);
@@ -281,8 +287,8 @@ const FIGURES = {
   texture(s) {
     const cues = new Set(["shape", "texture"]), fills = ["stripes", "dots", "both", ""];
     s.draw(cues);
-    const all = () => s.note("The shape still says how many legs. The fill now adds where the animal lives.");
-    const press = legend(s, fills.map((f) => [swatch({ ...s.animals.find((a) => fill(a) === f), legs: 0 }, cues, s.id), FILLS[f]]), (k) => {
+    const all = () => s.note("The shape still gives the kind of animal. The fill now adds where the animal lives.");
+    const press = legend(s, fills.map((f) => [swatch({ ...s.animals.find((a) => fill(a) === f), kind: 0 }, cues, s.id), FILLS[f]]), (k) => {
       s.only(k === null ? null : (a) => fill(a) === fills[k]);
       if (k === null) return all();
       const found = s.animals.filter((a) => fill(a) === fills[k]);
@@ -567,7 +573,7 @@ function counts(own) {
 }
 
 const ALT = {
-  shape: "100 animals as markers in random places. The marker's shape gives the number of legs.",
+  shape: "100 animals as markers in random places. The marker's shape gives the kind of animal.",
   color: "100 animals as markers in random places. The color gives the kind of animal.",
   texture: "100 animals as markers in random places. The fill tells whether the animal flies or lives in water.",
   labels: "100 animals as markers with shape, color and texture, and a popup that explains one of them.",

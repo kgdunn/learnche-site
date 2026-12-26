@@ -513,9 +513,39 @@ def test_a_popup_explains_one_marker_and_a_legend_button_picks_its_animals(brows
     expect(figure.locator(".tag")).to_contain_text("flies, and lives in water")
     shape = page.locator("[data-cue='shape']")
     shape.scroll_into_view_if_needed()
-    shape.get_by_role("button", name="eight legs").click()
-    expect(shape.locator(".note")).to_have_text("With eight legs: octopus and scorpion.")
-    expect(shape.locator(".markers > g:not(.dim)")).to_have_count(2)
+    shape.get_by_role("button", name="birds").click()
+    expect(shape.locator(".note")).to_have_text("20 of the 100 animals are birds.")
+    expect(shape.locator(".markers > g:not(.dim)")).to_have_count(20)
+    page.close()
+
+
+def test_a_markers_shape_gives_the_kind_of_animal_as_its_color_does(browser):
+    """The owner saw on 26 December 2026 that the number of legs is a count, and a shape shows no order: the shape
+    now gives the kind of animal. So five shapes, each on the animals of one color, and a popup that says it once."""
+    page, figure = similar_animals(browser, "labels")
+    pairs = figure.evaluate("""(figure) => [...figure.querySelectorAll('.markers > g')]
+        .map((g) => g.getAttribute('class').match(/k\\d/)[0] + ' ' + g.querySelector('.body').getAttribute('d'))""")
+    assert len(set(pairs)) == 5  # one shape for each kind, and no shape on two kinds
+    assert len({pair.split(" ", 1)[1] for pair in pairs}) == 5
+    expect(figure.locator(".tag span")).to_have_text(["bird", "flies, and lives in water"])  # the duck: its kind, once
+    page.close()
+    chromium, base = browser
+    page = chromium.new_page(
+        viewport={"width": 320, "height": 800}
+    )  # the narrowest phone: the longest note has 4 lines
+    page.add_init_script(STILL)
+    page.goto(base + "/articles/how-to-visualize-similarity/", wait_until="networkidle")
+    shape = page.locator("[data-cue='shape']")
+    shape.scroll_into_view_if_needed()
+    expect(shape).to_have_attribute("data-ready", "")
+    expect(shape.get_by_role("button")).to_have_text(
+        ["mammals", "birds", "fish", "reptiles and amphibians", "without a backbone"]
+    )
+    before = shape.bounding_box()["height"]
+    shape.get_by_role("button", name="reptiles and amphibians").click()
+    expect(shape.locator(".note")).to_contain_text("The reptiles and amphibians: frog, venomous frog, newt")
+    expect(shape.locator(".markers > g:not(.dim)")).to_have_count(9)
+    assert shape.bounding_box()["height"] == before  # the longest note had its room from the start
     page.close()
 
 
