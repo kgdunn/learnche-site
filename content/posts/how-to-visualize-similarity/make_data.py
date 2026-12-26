@@ -13,7 +13,13 @@ The map in three dimensions is a principal component analysis: the squared dista
 is the number of traits on which they differ, so nothing is lost but the later components. (t-SNE in
 three dimensions keeps the neighbours of so few animals worse than in two; PCA keeps them better.)
 
-    uv run --with scikit-learn --with networkx make_data.py [path/to/zoo.data]
+The figure on color has three color maps, each as 12 colors: one for each number of matching traits
+from 5 to 16, taken at equal steps from their makers' own tables. batlow is one of the Scientific colour
+maps of F. Crameri (https://doi.org/10.5281/zenodo.1243862; Copyright (c) 2020 Fabio Crameri, MIT License),
+read from the cmcrameri package. viridis (S. van der Walt and N. Smith) and cividis (J. Nuñez, C. Anderton
+and R. Renslow, https://doi.org/10.1371/journal.pone.0199239) are read from matplotlib.
+
+    uv run --with scikit-learn --with networkx --with cmcrameri make_data.py [path/to/zoo.data]
 """
 
 import csv
@@ -27,6 +33,9 @@ from pathlib import Path
 
 import networkx as nx
 import numpy as np
+from cmcrameri import cm
+from matplotlib import colormaps
+from matplotlib.colors import to_hex
 from scipy.cluster.hierarchy import leaves_list, linkage, optimal_leaf_ordering
 from scipy.spatial import Voronoi
 from scipy.spatial.distance import squareform
@@ -169,6 +178,12 @@ def signs(spot: np.ndarray, group: np.ndarray) -> list[list]:
     return placed
 
 
+def scales(steps: int = 12) -> dict[str, list[str]]:
+    """Three color maps, each as the colors of 5 to 16 matching traits."""
+    maps = {"batlow": cm.batlow, "viridis": colormaps["viridis"], "cividis": colormaps["cividis"]}
+    return {name: [to_hex(colors(x)) for x in np.linspace(0, 1, steps)] for name, colors in maps.items()}
+
+
 if __name__ == "__main__":
     if len(sys.argv) > 1:
         text = Path(sys.argv[1]).read_text()
@@ -197,6 +212,7 @@ if __name__ == "__main__":
         "borders": borders(spot, group),
         "regions": signs(spot, group),
         "named": names_that_fit(names, spot),
+        "scales": scales(),
     }
     assert len(names) == 100
     (HERE / "animals.json").write_text(json.dumps(data, separators=(",", ":")) + "\n")

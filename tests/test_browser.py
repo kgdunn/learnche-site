@@ -671,18 +671,83 @@ def test_a_few_ways_carry_the_message_that_all_ten_hide(browser):
 
 
 def test_the_eye_is_measured_only_when_the_reader_asks(browser):
+    """The explanation, with its reference, would give the answer away: it comes with the measurement."""
     chromium, base = browser
     page = chromium.new_page(viewport={"width": 375, "height": 800})
     page.goto(base + "/articles/how-to-visualize-similarity/", wait_until="networkidle")
     figure = page.locator("[data-demo^='circles.js']")
     figure.scroll_into_view_if_needed()
     expect(figure).to_have_attribute("data-ready", "")
+    expect(figure.locator(".ask")).to_contain_text("Test yourself. Move the slider")
+    above = figure.locator(".ask").bounding_box()["y"] < figure.locator("svg").bounding_box()["y"]
+    assert above  # the reader meets what to do before the circles and the slider
     figure.locator("input").fill("51")  # 1.5 times as wide as the left circle
     expect(figure.locator(".true").first).to_be_hidden()
-    figure.get_by_role("button", name="Measure it").click()
+    expect(figure.locator(".note")).to_be_empty()
+    figure.get_by_role("button", name="Check my answer").click()
     expect(figure.locator(".note")).to_contain_text("2.3 times the area, and is 1.50 times as wide")
+    why = figure.locator(".note a")
+    expect(why).to_have_text("tend to underestimate areas")
+    expect(why).to_have_attribute("href", re.compile("makingmaps.net/.+perceptual-scaling"))
+    expect(why).to_have_attribute("target", "_blank")
+    figure.locator("input").fill("40")  # a new try takes the answer away again
+    expect(figure.locator(".note")).to_be_empty()
+    figure.get_by_role("button", name="Check my answer").click()
     figure.get_by_role("button", name="A second test").click()
-    expect(figure.locator(".note")).to_contain_text("make the two the same size")
+    expect(figure.locator(".ask")).to_contain_text("make the two the same size")
+    expect(figure.locator(".note")).to_be_empty()
+    page.close()
+
+
+CHOSEN = "hexOf(getComputedStyle(document.querySelector('[data-cue=color] .markers > .chosen .body')).fill)"
+SCALES = """fetch(new URL('animals.json', new URL(document.querySelector('[data-cue=color]').dataset.demo, location)))
+    .then((answer) => answer.json()).then((data) => data.scales)"""
+# A color as the screen shows it, whatever notation the browser reports it in: one dot of it, read back.
+HEX_OF = """window.hexOf = (color) => {
+    const dot = document.createElement('canvas').getContext('2d');
+    dot.fillStyle = color;
+    dot.fillRect(0, 0, 1, 1);
+    const [red, green, blue] = dot.getImageData(0, 0, 1, 1).data;
+    return '#' + [red, green, blue].map((v) => v.toString(16).padStart(2, '0')).join('');
+}"""
+
+
+def test_color_as_a_scale_comes_in_three_color_maps_and_runs_from_the_background(browser):
+    """batlow, viridis and cividis, as their makers publish them. More alike is further from the background:
+    the darkest color on a light page, the lightest on a dark one."""
+    chromium, base = browser
+    page = chromium.new_page(viewport={"width": 375, "height": 800}, color_scheme="light")
+    page.add_init_script(STILL)  # so that only the test presses the buttons
+    page.add_init_script(HEX_OF)
+    page.goto(base + "/articles/how-to-visualize-similarity/", wait_until="networkidle")
+    figure = page.locator("[data-cue='color']")
+    figure.scroll_into_view_if_needed()
+    expect(figure).to_have_attribute("data-ready", "")
+    scales = page.evaluate(SCALES)
+    assert list(scales) == ["batlow", "viridis", "cividis"]
+    assert (scales["batlow"][0], scales["batlow"][-1]) == ("#011959", "#faccfa")  # the ends that F. Crameri publishes
+    assert (scales["viridis"][0], scales["viridis"][-1]) == ("#440154", "#fde725")
+    room = figure.locator(".legends").bounding_box()["height"]
+    figure.get_by_role("button", name="Color as a scale").click()
+    expect(figure.locator(".ramp i")).to_have_count(12)
+    expect(figure.locator(".keys")).to_be_hidden()
+    assert figure.locator(".legends").bounding_box()["height"] == room  # the two legends share one place: nothing moves
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    cell = "(cell) => hexOf(getComputedStyle(cell).backgroundColor)"
+    for name, colors in scales.items():
+        figure.get_by_role("button", name=name).click()
+        expect(figure.get_by_role("button", name=name)).to_have_attribute("aria-pressed", "true")
+        expect(figure.locator(".note")).to_contain_text(name)
+        dark, light = colors[0], colors[-1]
+        page.emulate_media(color_scheme="light")
+        page.wait_for_function(f"{CHOSEN} === '{dark}'")  # the animal itself: all 16 traits match
+        assert figure.locator(".ramp i").last.evaluate(cell) == dark
+        page.emulate_media(color_scheme="dark")
+        page.wait_for_function(f"{CHOSEN} === '{light}'")
+        assert figure.locator(".ramp i").first.evaluate(cell) == dark
+    figure.get_by_role("button", name="Colors for categories").click()
+    expect(figure.locator(".ramp")).to_be_hidden()
+    expect(figure.locator(".keys")).to_be_visible()
     page.close()
 
 

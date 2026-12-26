@@ -32,6 +32,9 @@ const load = () => (zoo ??= fetch(new URL("animals.json", import.meta.url)).then
   data.animals = data.animals.map(([name, traits, kind, x, y, group]) => ({ name, traits, kind, x, y, group, legs: traits[LEGS] }));
   return data;
 }));
+// A step of a color scale, from 0 to 11, on a marker or on a cell of the scale's bar. More alike is further from the
+// background: lighter on a dark page, darker on a light one. The stylesheet picks which of the two colors shows.
+const tint = (node, colors, step) => { node.style.setProperty("--on-dark", colors[step]); node.style.setProperty("--on-light", colors[11 - step]); };
 const alike = (a, b) => sum([...a.traits].map((v, i) => v === b.traits[i]));
 const fill = (a) => (a.traits[FLIES] === "1" ? (a.traits[SWIMS] === "1" ? "both" : "stripes") : a.traits[SWIMS] === "1" ? "dots" : "");
 const list = (words) => (words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`);
@@ -84,9 +87,9 @@ function sheet(box, { animals, borders, regions }, cues, label) {
     places: () => spots,
     put(places) { spots = places; nodes.forEach((node, i) => { node.style.transform = `translate(${places[i][0]}px, ${places[i][1]}px)`; node.style.opacity = ""; }); },
     only(test) { nodes.forEach((node, i) => node.classList.toggle("dim", !!test && !test(animals[i], i))); },
-    strength(i) {  // color as a scale: how much each animal is like animal i
+    strength(i, colors) {  // color as a scale: the number of traits, from 5 to 16, that each animal shares with animal i
       nodes.forEach((node, j) => {
-        node.style.setProperty("--like", i === null ? "" : `${100 * clamp((alike(animals[i], animals[j]) - 5) / 11, 0, 1) ** 2}%`);
+        if (i !== null) tint(node, colors, clamp(alike(animals[i], animals[j]) - 5, 0, 11));
         node.classList.toggle("scaled", i !== null);
         node.classList.toggle("chosen", j === i);
       });
@@ -205,29 +208,55 @@ const FIGURES = {
     return [(k) => press([0, 2, 3, null][k % 4]), 2600];
   },
 
-  color(s) {
+  color(s, { scales }) {
     const kinds = KINDS.map(([, words], k) => [swatch(s.animals.find((a) => a.kind === k), new Set(["color"]), s.id), words]);
     const find = (name) => s.animals.findIndex((a) => a.name === name);
-    let scale = false;
+    const maps = Object.keys(scales), why = {
+      batlow: "batlow, by Fabio Crameri: equal steps in the number look like equal steps in color, also in grey and to color-blind readers.",
+      viridis: "viridis, the default of matplotlib: built on the same principles, from purple through green to yellow.",
+      cividis: "cividis: tuned so that readers with and without color blindness see almost the same picture.",
+    };
+    let scale = false, map = maps[0], chosen = null;
     s.draw(new Set(["color"]));
     const press = legend(s, kinds, (k) => { if (scale) show(false); s.only(k === null ? null : (a) => a.kind === k); });
-    const like = (i) => {
-      s.strength(i);
-      const best = s.animals.map((a, j) => [alike(a, s.animals[i]), j]).filter(([, j]) => j !== i).sort((a, b) => b[0] - a[0]);
-      s.note(`The stronger the color, the more alike the ${s.animals[i].name}. Closest: ${list(best.slice(0, 3).map(([n, j]) => `${s.animals[j].name} (${n} of 16 traits)`))}. Tap another animal.`);
+    // The scale has a legend of its own: its 12 colors in a row, and a button for each color map. The two legends
+    // stand in one place, so that nothing below the figure moves when they change over.
+    const keys = s.$(".keys"), both = document.createElement("div");
+    both.className = "legends";
+    keys.before(both);
+    both.append(keys);
+    both.insertAdjacentHTML("beforeend", `<div class="ramp"><div class="bar"><span>5 or fewer</span><span class="steps">${"<i></i>".repeat(12)}</span><span>all 16 match</span></div>
+      <div class="maps" role="group" aria-label="Color map">${maps.map((m) => `<button type="button">${m}</button>`).join("")}</div></div>`);
+    const ramp = s.$(".ramp"), choices = [...ramp.querySelectorAll("button")];
+    const paint = () => {
+      s.strength(chosen, scales[map]);
+      ramp.querySelectorAll("i").forEach((cell, step) => tint(cell, scales[map], step));
+      choices.forEach((b, k) => b.setAttribute("aria-pressed", maps[k] === map));
     };
+    const like = (i) => {
+      chosen = i;
+      paint();
+      const best = s.animals.map((a, j) => [alike(a, s.animals[i]), j]).filter(([, j]) => j !== i).sort((a, b) => b[0] - a[0]);
+      s.note(`Each color is a number of traits shared with the ${s.animals[i].name}. Closest: ${list(best.slice(0, 3).map(([n, j]) => `${s.animals[j].name} (${n} of 16 traits)`))}. Tap another animal.`);
+    };
+    const pick = (m) => { map = m; paint(); s.note(why[m]); };
+    choices.forEach((b, k) => b.addEventListener("click", () => pick(maps[k])));
     const mark = buttons(s, ["Colors for categories", "Color as a scale"], (k) => show(k === 1));
     function show(on, i = find("dolphin")) {
       scale = on;
       mark(on ? 1 : 0);
-      s.$(".keys").classList.toggle("off", on);
-      if (on) { s.only(null); s.$(".keys").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", false)); return like(i); }
+      keys.classList.toggle("away", on);
+      ramp.classList.toggle("away", !on);
+      if (on) { s.only(null); keys.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", false)); return like(i); }
+      chosen = null;
       s.strength(null);
       s.note("Five colors for five kinds of animal. The eye sorts them before you have read a word.");
     }
     s.svg.addEventListener("click", (event) => { const i = s.nearest(event); if (scale && i !== null) like(i); });
     show(false);
-    return [(k) => [() => show(true), () => show(true, find("honeybee")), () => { show(false); press(1); }, () => press(null)][k % 4](), 3400];
+    // Its own play: the scale in each of the three color maps, then for another animal, then the kinds again.
+    const first = (i) => { map = maps[0]; show(true, i); };
+    return [(k) => [() => first(), () => pick(maps[1]), () => pick(maps[2]), () => first(find("honeybee")), () => { show(false); press(1); }, () => press(null)][k % 6](), 3400];
   },
 
   texture(s) {

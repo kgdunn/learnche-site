@@ -36,8 +36,11 @@ We mentioned it above but color can also be more nuanced. Picking discrete color
 <div class="demo" data-demo="animals.js" data-cue="color">
 <p>Interactive figure: the same animals, colored by kind, or by how alike they are to one of them. It needs JavaScript.</p>
 </div>
-<p class="demo-caption">Color used both ways: five colors for five kinds of animal, and one color as a scale. On the scale,
-tap any animal to see which others resemble it.</p>
+<p class="demo-caption">Color used both ways: five colors for five kinds of animal, and color as a scale. The scale comes
+in three color maps that were made for showing numbers: <a href="https://www.fabiocrameri.ch/colourmaps/">batlow</a>
+(F. Crameri), <a href="https://bids.github.io/colormap/">viridis</a> (S. van der Walt and N. Smith) and
+<a href="https://doi.org/10.1371/journal.pone.0199239">cividis</a> (J. Nuñez and others). On the scale, tap any animal
+to see which others resemble it.</p>
 
 ## 3. Textures or icons
 
@@ -62,9 +65,8 @@ Another variant of color is marker size. This is certainly one to use sparingly 
 <div class="demo" data-demo="circles.js">
 <p>Interactive figure: two tests of how well you judge the size of a circle. It needs JavaScript.</p>
 </div>
-<p class="demo-caption">Test your own eye. People judge lengths well, but
-<a href="https://makingmaps.net/2007/08/28/perceptual-scaling-of-map-symbols/">tend to underestimate areas</a>, so many
-make the circle larger than it should be.</p>
+<p class="demo-caption">Two tests of how well the eye judges size. Check your answer to see what you made, and why
+it is hard.</p>
 
 If size and color are used together one gets a cleaner visualization. Take a look at any [Google Maps](https://maps.google.com/) page: the roads for highways are thicker (logically!) and darker, while thinner and lighter lines are used for suburban roads. This combination of size and color provides an intuitive clustering, so intuitive you've probably never realized your brain is picking that out without prior explanation. The very best sort of visualization.
 
