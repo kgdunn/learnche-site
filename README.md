@@ -38,7 +38,8 @@ uv run pytest                       # the checks the pull request runs
 
    The article's card in the list, and a link to it on another site, show the first image of its
    text. An article whose figures are all drawn by scripts has none: add a recipe for it in
-   `tools/make_thumbnails.py`, run the tool, and name the picture: `image: thumbnail.png`.
+   `tools/make_thumbnails.py`, run the tool, and name the picture: `image: thumbnail.png`. An
+   article with no figure at all gets a small drawing in `tools/thumbnails/`.
 
 3. Preview it, then remove `draft: true`.
 4. Open a pull request. Once it merges, the site is published. An article with a future `date`

@@ -1,0 +1,48 @@
+<!-- The article's point: a data scientist is a translator. One head with a mouth on each side stands as the
+     layer between two audiences, people and digital tools, and speaks to each in its own colour.
+     A rule for a part that <use> copies names one class alone: Chromium matches such a copy without its ancestors. -->
+<style>
+  .translator text { font-size: 30px; fill: var(--muted); text-anchor: middle; }
+  .translator text.tx-self { font-weight: 700; fill: var(--fg); }
+  .tx-layer { fill: var(--line); opacity: 0.55; }
+  .tx-head { fill: var(--bg); stroke: var(--fg); stroke-width: 5; stroke-linejoin: round; }
+  .tx-eye { fill: var(--fg); stroke: none; }
+  .tx-said { fill: none; stroke-width: 6; stroke-linecap: round; }
+  .tx-people { fill: var(--ochre); stroke: var(--ochre); }
+  .tx-tools { fill: var(--tok-fn); stroke: var(--tok-fn); }
+  .tx-back { opacity: 0.5; }
+  .tx-face { fill: var(--card); }
+</style>
+<svg class="translator" viewBox="0 0 1280 720" width="1280" height="720" aria-hidden="true">
+  <defs>
+    <g id="side">
+      <path class="tx-head" d="M0-185C70-185 118-150 122-100C124-80 126-70 119-56L156-6Q166 4 152 10L132 16Q146 24 141 32L104 50L138 66Q144 76 130 84C136 100 128 122 104 128C84 132 66 130 64 152V190H0"/>
+      <circle class="tx-eye" cx="86" cy="-56" r="8"/>
+    </g>
+    <g id="said" class="tx-said">
+      <path d="M167 23A50 50 0 0 1 167 77"/><path d="M197 5A85 85 0 0 1 197 95"/><path d="M227-14A120 120 0 0 1 227 114"/>
+    </g>
+    <g id="person" stroke="none"><circle cy="-42" r="27"/><path d="M-47 46C-47 6-26-8 0-8S47 6 47 46z"/></g>
+    <g id="agent" stroke="none">
+      <rect x="-27" y="-68" width="54" height="48" rx="11"/><circle cy="-86" r="6"/><rect x="-2.5" y="-84" width="5" height="18"/>
+      <circle class="tx-face" cx="-11" cy="-45" r="6"/><circle class="tx-face" cx="11" cy="-45" r="6"/>
+      <path d="M-47 46V8a16 16 0 0 1 16-16h62a16 16 0 0 1 16 16V46z"/>
+    </g>
+  </defs>
+  <rect class="tx-layer" x="586" width="108" height="720"/>
+  <g class="tx-people">
+    <g class="tx-back"><use href="#person" x="100" y="300"/><use href="#person" x="215" y="300"/><use href="#person" x="330" y="300"/></g>
+    <use href="#person" x="158" y="432"/><use href="#person" x="273" y="432"/>
+  </g>
+  <g class="tx-tools">
+    <g class="tx-back"><use href="#agent" x="950" y="300"/><use href="#agent" x="1065" y="300"/><use href="#agent" x="1180" y="300"/></g>
+    <use href="#agent" x="1007" y="432"/><use href="#agent" x="1122" y="432"/>
+  </g>
+  <g transform="translate(640 338) scale(1.06)">
+    <use href="#side"/><use href="#side" transform="scale(-1 1)"/>
+    <use class="tx-tools" href="#said"/><use class="tx-people" href="#said" transform="scale(-1 1)"/>
+  </g>
+  <text x="215" y="612">colleagues and stakeholders</text>
+  <text class="tx-self" x="640" y="612">data scientist</text>
+  <text x="1065" y="612">digital tools and agents</text>
+</svg>

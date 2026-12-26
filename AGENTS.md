@@ -26,7 +26,8 @@ static/js/          motion.js (scroll reveal, demos, scroll figures), math.js (K
 tools/              import_posts.py (Medium), make_pdfs.py (Chromium), zenodo.py (DOIs),
                     visits.py (nightly on the server: page views, with the book's counter),
                     make_icons.py (the PNG copies of static/favicon.svg),
-                    make_thumbnails.py (an article's picture for its card, from its own figure)
+                    make_thumbnails.py (an article's picture for its card, from its own figure,
+                    or from a drawing in thumbnails/)
 tests/              pytest; the `browser` marker drives Chromium
 ```
 
@@ -57,6 +58,9 @@ installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
   card colour in both modes. Change the figure, then run the tool again. A picture stays under 150 kB.
   A recipe gives its picture one or two colours of the site's palette in the teal's place, so that
   the cards are not all teal: the owner asked for that, and for not every colour in every picture.
+  An article with no figure to frame gets a drawing, `tools/thumbnails/<slug>.html`: HTML that fills
+  1280 x 720 in the site's colours and says the article's point in the article's own words. The owner
+  asked for one in place of a picture that an AI model made; that picture stays in its article.
 - `build.render_markdown` reports the browser features a page needs (`math`, `python`), and the
   base template loads KaTeX or the Python runner only then.
 - `![alt](figures:path/to.png)` fetches a file from a repository named in `site.yaml` `sources`
