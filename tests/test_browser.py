@@ -545,27 +545,54 @@ def finger_drag(page, start, *legs, steps=15):
     page.wait_for_timeout(150)
 
 
-def test_a_finger_turns_the_map_unless_it_swipes_up_or_down_which_scrolls_the_page(browser):
-    """Left to itself, a phone's browser takes a drag steeper than 45 degrees for a scroll: the figure "sticks"."""
+def test_in_3d_every_drag_of_a_finger_turns_the_map_and_a_swipe_beside_it_scrolls_the_page(browser):
+    """The owner dragged straight up on an iPad to move the plot, and the page scrolled instead."""
     chromium, base = browser
     page = chromium.new_page(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
     page.add_init_script(STILL)  # so that only the finger turns it
     page.goto(base + "/articles/how-to-visualize-similarity/", wait_until="networkidle")
     figure = page.locator("[data-cue='proximity']")
     figure.scroll_into_view_if_needed()
-    figure.get_by_role("button", name="3D").tap()
 
-    def drag(*legs, steps=15):
+    def drag(*legs, off=0, steps=15):
         figure.locator(".zoo").evaluate("(map) => map.scrollIntoView({ block: 'center' })")
         box = figure.locator(".zoo > svg").bounding_box()
         before = figure.evaluate(PLACES), page.evaluate("scrollY")
-        finger_drag(page, (box["x"] + box["width"] / 2, box["y"] + box["height"] / 2), *legs, steps=steps)
+        finger_drag(page, (box["x"] + box["width"] / 2, box["y"] + box["height"] / 2 + off), *legs, steps=steps)
         return figure.evaluate(PLACES) != before[0], page.evaluate("scrollY") != before[1]
 
-    assert drag((120, 0)) == (True, False)  # sideways: the map turns
-    assert drag((-70, 100)) == (True, False)  # 55 degrees from sideways: still the map's
-    assert drag((50, 120)) == (True, False)  # and 67 degrees: the owner's own drag on an iPad set off at 63
-    assert drag((0, 150)) == (False, True)  # straight down: the page scrolls, and the map does not even twitch
+    assert drag((0, 150)) == (False, True)  # in 2D the map does not turn: a swipe on it scrolls the page
+    figure.get_by_role("button", name="3D").tap()
+    expect(figure.locator(".note")).to_contain_text("To scroll the page, swipe beside the map.")
+    assert drag((120, 0)) == (True, False)  # sideways
+    assert drag((50, 120)) == (True, False)  # aslant
+    assert drag((0, 150)) == (True, False)  # straight down: it tips over, and the page stays
+    assert drag((-20, -120), steps=3) == (True, False)  # a fast flick up
+    assert drag((0, -150), off=230) == (False, True)  # the same swipe, begun on the words below the map
+    page.close()
+
+
+def test_a_finger_turns_the_cube_sideways_and_scrolls_the_page_up_and_down(browser):
+    """The cube plays by itself, so a reader who only scrolls past must keep the swipe: a browser alone says
+    that at 45 degrees, after the cube has twitched. The owner's drags set off at up to 63 degrees to turn."""
+    chromium, base = browser
+    page = chromium.new_page(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    page.add_init_script(STILL)
+    page.goto(base + "/articles/6-designs-5-factors-4-candidates-3-minutes-to-evaluate-them/", wait_until="networkidle")
+    cube = page.locator("[data-demo^='design-cube.js']")
+    cube.scroll_into_view_if_needed()
+    expect(cube).to_have_attribute("data-ready", "")
+
+    def drag(*legs, steps=15):
+        cube.locator("canvas").evaluate("(canvas) => canvas.scrollIntoView({ block: 'center' })")
+        box = cube.locator("canvas").bounding_box()
+        before = cube.locator("input").input_value(), page.evaluate("scrollY")
+        finger_drag(page, (box["x"] + box["width"] / 2, box["y"] + box["height"] / 2), *legs, steps=steps)
+        return cube.locator("input").input_value() != before[0], page.evaluate("scrollY") != before[1]
+
+    assert drag((120, 0)) == (True, False)  # sideways: the cube turns
+    assert drag((50, 120)) == (True, False)  # 67 degrees from sideways: still the cube's
+    assert drag((0, 150)) == (False, True)  # straight down: the page scrolls, and the cube does not even twitch
     assert drag((30, -140)) == (False, True)  # a thumb's swipe up, a little aslant: the page's too
     assert drag((0, 45), (120, 0)) == (False, True)  # it set off downwards: the page's, though it then bends sideways
     assert drag((-20, -120), steps=3) == (False, True)  # a fast flick up, 40 px at a step: the page's as well

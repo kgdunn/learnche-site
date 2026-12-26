@@ -147,12 +147,15 @@ export function drag(canvas, { grab, move, tap = () => {}, drop = () => {} }) {
 // goes on, and one that was told no does not start. So nothing turns before it, and a drag that sets off steeply
 // and then bends sideways stays the page's. One pointer turns the thing: a second finger zooms the page.
 // on() says whether it may turn now; begin() and end() frame a turn; tap(event) is a press that never moved.
-export function turnable(element, { by, on = () => true, begin = () => {}, end = () => {}, tap = () => {} }) {
+// every() says whether every drag of a finger is ours, a steep one too. Then a swipe that starts on the thing no
+// longer scrolls the page, so it is only for a view that the reader chose with a button and can leave again; its
+// style then says `touch-action: pinch-zoom`, and its words say where to swipe to scroll.
+export function turnable(element, { by, on = () => true, every = () => false, begin = () => {}, end = () => {}, tap = () => {} }) {
   const STEEPEST = Math.tan(70 * Math.PI / 180);  // the slope of the steepest drag of a finger that is ours
   const SETS_OFF = 5, NEVER_ASKED = 30;  // px: where a mouse's drag has a direction, and where a finger's is ours unasked
   let held = null, turned = false;  // the pointer that is down, and whether the last press became a turn
   const judge = (x, y, ours) => {  // once for each press; held.ours is undefined until then
-    held.ours = ours ?? Math.abs(y - held.y) <= STEEPEST * Math.abs(x - held.x);
+    held.ours = ours ?? (every() || Math.abs(y - held.y) <= STEEPEST * Math.abs(x - held.x));
     if (!held.ours) return;
     Object.assign(held, { x, y });  // the turn counts from here, so the thing does not jump
     turned = true;
