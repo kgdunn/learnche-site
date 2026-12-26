@@ -5,7 +5,7 @@
 //
 // The model is the article's, for three factors: an intercept, three linear terms and three squares.
 
-import { clamp, frame, redrawOn, sum } from "/site-assets/js/plot.js";
+import { clamp, frame, redrawOn, sum, turnable } from "/site-assets/js/plot.js";
 
 const POWERS = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], [2, 0, 0], [0, 2, 0], [0, 0, 2]];  // 1, A, B, C, A², B², C²
 const model = (point) => POWERS.map((powers) => powers.reduce((value, power, k) => value * point[k] ** power, 1));
@@ -76,7 +76,7 @@ export default function (box, { still }) {
     <p class="note"></p>`;
   const canvas = box.querySelector("canvas"), turn = box.querySelector("input"), buttons = [...box.querySelectorAll("button")];
   const values = box.querySelectorAll(".gauges b"), knobs = box.querySelectorAll(".track i"), note = box.querySelector(".note");
-  let runs = [], places = [], frameId = 0, touched = false, began = 0, held = null;
+  let runs = [], places = [], frameId = 0, touched = false, began = 0, from = 0, moved = 0;
   const choose = (name) => { runs = LATTICE.map(PRESETS[name]); };
   const chosen = (name) => LATTICE.every((point, i) => runs[i] === PRESETS[name](point));
 
@@ -127,21 +127,19 @@ export default function (box, { still }) {
     runs[i] = !runs[i];
     touch(); draw();
   }
-  // A sideways drag turns the cube and a tap changes a run. The stylesheet leaves an up-and-down swipe to the page.
-  canvas.addEventListener("pointerdown", (event) => { held = { x: event.clientX, turn: +turn.value, dragged: false }; canvas.setPointerCapture(event.pointerId); });
-  canvas.addEventListener("pointermove", (event) => {
-    const moved = held ? event.clientX - held.x : 0;
-    if (!held || (!held.dragged && Math.abs(moved) < 8)) return;
-    held.dragged = true;
-    turn.value = (((held.turn + 0.6 * moved) % 360) + 360) % 360;
-    touch(); draw();
+  // A sideways drag turns the cube and a tap changes a run: plot.js says which drags are the cube's, and which the page's.
+  turnable(canvas, {
+    begin() { from = +turn.value; moved = 0; },
+    by(dx) {
+      moved += dx;
+      turn.value = (((from + 0.6 * moved) % 360) + 360) % 360;
+      touch(); draw();
+    },
+    tap(event) {
+      const rect = canvas.getBoundingClientRect();
+      tap(event.clientX - rect.left, event.clientY - rect.top);
+    },
   });
-  canvas.addEventListener("pointerup", (event) => {
-    const rect = canvas.getBoundingClientRect();
-    if (held && !held.dragged) tap(event.clientX - rect.left, event.clientY - rect.top);
-    held = null;
-  });
-  canvas.addEventListener("pointercancel", () => { held = null; });
   turn.addEventListener("input", () => { touch(); draw(); });
   buttons.forEach((button) => button.addEventListener("click", () => { choose(button.textContent); touch(); draw(); }));
 

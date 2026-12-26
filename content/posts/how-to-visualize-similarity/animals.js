@@ -4,7 +4,7 @@
 //
 // animals.json holds the traits, the map, the groups, the borders and the tree: make_data.py makes it.
 
-import { clamp, seeded, sum } from "/site-assets/js/plot.js";
+import { clamp, seeded, sum, turnable } from "/site-assets/js/plot.js";
 
 const W = 400, H = 320, R = 7.5, TAU = 2 * Math.PI;
 const LEGS = 12, FLIES = 4, SWIMS = 5, BIG = 15;  // where these traits stand in the list of 16
@@ -160,7 +160,7 @@ function sheet(box, { animals, borders, regions }, cues, label) {
   };
   self.draw(cues);
   self.put(scattered);
-  svg.addEventListener("pointermove", (event) => event.pointerType === "mouse" && self.tell(self.nearest(event)));
+  svg.addEventListener("pointermove", (event) => event.pointerType === "mouse" && !self.busy && self.tell(self.nearest(event)));
   svg.addEventListener("pointerleave", (event) => event.pointerType === "mouse" && self.tell(null));
   svg.addEventListener("click", (event) => self.tell(self.nearest(event)));
   return self;
@@ -309,23 +309,17 @@ const FIGURES = {
       s.note([
         "In random places, color and shape have to do all the work.",
         "The algorithm knew only the 16 traits. Look who moved house: the tortoise beside the birds, the sea snake beside the fish.",
-        "From the front, the birds and the insects look like one cluster. From the side they are far apart. Drag it to turn it.",
+        "From the front, the birds and the insects look like one cluster. From the side they are far apart. Drag it sideways to turn it.",
       ][k]);
     }
-    // The reader turns it: sideways with a finger, any way with a mouse, or with the arrow keys.
-    let held = null, dragged = false;
+    // The reader turns it by dragging (plot.js says which drags are the figure's), or with the arrow keys.
     const turnBy = (dx, dy) => { turning = false; from = null; turn += dx; tilt = clamp(tilt + dy, -.2, 1.2); draw(); };
-    svg.addEventListener("pointerdown", (event) => { if (view === 2) { held = [event.clientX, event.clientY]; dragged = false; s.stopPlay(); } });
-    svg.addEventListener("pointermove", (event) => {
-      if (!held) return;
-      const [dx, dy] = [event.clientX - held[0], event.clientY - held[1]];
-      if (!dragged && Math.hypot(dx, dy) < 4) return;
-      if (!dragged) { dragged = true; svg.setPointerCapture(event.pointerId); s.tell(null); }
-      held = [event.clientX, event.clientY];
-      turnBy(-dx * .009, dy * .006);
+    turnable(svg, {
+      on: () => view === 2,
+      begin() { s.busy = true; s.stopPlay(); s.tell(null); },
+      by: (dx, dy) => turnBy(-dx * .009, dy * .006),
+      end() { s.busy = false; },
     });
-    for (const end of ["pointerup", "pointercancel"]) svg.addEventListener(end, () => (held = null));
-    svg.addEventListener("click", (event) => { if (dragged) event.stopImmediatePropagation(); dragged = false; }, { capture: true });
     svg.addEventListener("keydown", (event) => {
       const by = { ArrowLeft: [.12, 0], ArrowRight: [-.12, 0], ArrowUp: [0, -.08], ArrowDown: [0, .08] }[event.key];
       if (view !== 2 || !by) return;
