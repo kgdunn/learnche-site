@@ -9,6 +9,7 @@ from playwright.sync_api import expect, sync_playwright
 
 import build
 from tools.make_pdfs import PRINT_LAYOUT, READY, SCROLL_THROUGH, STILL, serve
+from tools.make_thumbnails import HIGH, RECIPES, WIDE
 
 pytestmark = pytest.mark.browser
 
@@ -1271,3 +1272,20 @@ def test_reader_counts_draw_on_articles_and_the_statistics_page(browser):
     finally:
         (stats / "site.json").unlink()
         stats.rmdir()
+
+
+def test_a_card_shows_the_thumbnail_made_from_the_articles_figure_with_no_white_behind_it(browser):
+    chromium, base = browser
+    page = chromium.new_page(viewport={"width": 768, "height": 1000}, color_scheme="dark")
+    page.goto(base + "/articles/", wait_until="networkidle")
+    behind = "(img) => getComputedStyle(img).backgroundColor"
+    made = page.locator(".card img[src*='/thumbnail.']")
+    sizes = made.evaluate_all("""(imgs) => Promise.all(imgs.map(async (img) => {
+      img.loading = "eager";
+      await img.decode();
+      return [img.naturalWidth, img.naturalHeight];
+    }))""")
+    assert sizes == [[WIDE, HIGH]] * len(RECIPES)
+    assert made.first.evaluate(behind) == "rgba(0, 0, 0, 0)"  # its own dark colour reaches its round corners
+    assert page.locator(".card img:not([src*='/thumbnail.'])").first.evaluate(behind) == "rgb(255, 255, 255)"
+    page.close()

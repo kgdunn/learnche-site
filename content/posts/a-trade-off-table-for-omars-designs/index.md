@@ -10,6 +10,7 @@ tags:
 original:
   site: LinkedIn
   url: https://www.linkedin.com/feed/update/urn:li:share:7513143501614936064/
+image: thumbnail.png
 ---
 
 I've been fascinated by definitive screening and OMARS designs since I first learned about them in the work of Peter Goos and Jose Núñez Ares.
