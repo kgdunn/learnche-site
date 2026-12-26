@@ -20,6 +20,13 @@
 {% set citation %}{{ site.cite_as }} ({{ post.date.year }}). {{ post.title }}{{ "" if post.title[-1] in "?!." else "." }} <i>learnche.org</i>. <a href="{{ link }}">{{ link }}</a>{% endset %}
 {# Filled by article.js as the reader scrolls through the text #}
 <div class="read-bar on-screen" aria-hidden="true"></div>
+{% if post.sections %}
+{# One word for each section, along the top of the screen once the reader is in the text. article.js shows
+   them only where they all fit on one line. Without it the headings keep their own links. #}
+<nav class="sections on-screen" aria-label="Sections of this article" hidden>
+  <div>{% for id, word in post.sections %}<a href="#{{ id }}">{{ word }}</a>{% endfor %}</div>
+</nav>
+{% endif %}
 <article class="post">
   <header class="post-head">
     {% if post.draft %}<p class="draft-flag">Draft: not on the published site yet</p>{% endif %}

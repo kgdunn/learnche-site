@@ -19,7 +19,7 @@ import shutil
 import time
 import urllib.error
 import urllib.request
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from email.utils import format_datetime
 from pathlib import Path
 
@@ -56,6 +56,8 @@ class Post:
     words: int
     draft: bool
     doi: str | None  # minted on Zenodo by tools/zenodo.py, which writes it into the front matter
+    # The strip along the top of the screen: (a heading's id, its one word). Empty: the article has no strip.
+    sections: list[tuple[str, str]] = field(default_factory=list)
 
     @property
     def url(self) -> str:
@@ -195,10 +197,19 @@ def load_posts(include_drafts: bool) -> tuple[list[Post], dict[str, set[str]]]:
             words=len(re.sub(r"<[^>]+>", " ", html).split()),
             draft=draft or date > today,
             doi=meta.get("doi"),
+            sections=section_links(meta.get("sections", []), html, source.parent.name),
         )
         posts.append(post)
         features[post.slug] = needs
     return sorted(posts, key=lambda p: p.date, reverse=True), features
+
+
+def section_links(words: list[str], html: str, slug: str) -> list[tuple[str, str]]:
+    """The front matter's `sections`, one word for each `##` heading in order, paired with the headings' ids."""
+    ids = re.findall(r'<h2 id="([^"]+)"', html)
+    if words and (len(words) != len(ids) or any(len(str(word).split()) != 1 for word in words)):
+        raise ValueError(f"{slug}: `sections` takes one word for each of the {len(ids)} `##` headings, and has {words}")
+    return list(zip(ids, map(str, words), strict=True)) if words else []
 
 
 def day_month_year(date: dt.date) -> str:

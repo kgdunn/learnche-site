@@ -202,6 +202,32 @@ def test_every_article_gives_one_citation_at_its_head_and_at_its_foot(site):
     assert asked.count("How to visualize similarity? <i>learnche.org</i>.") == 2
 
 
+def test_the_strip_of_sections_has_one_word_for_each_heading_and_links_to_it(site):
+    for post in site:
+        page = (build.OUT / "articles" / post.slug / "index.html").read_text()
+        strip = re.findall(r'<nav class="sections[^>]*>(.*?)</nav>', page, flags=re.S)
+        if not post.sections:
+            assert not strip, post.slug
+            continue
+        links = re.findall(r'<a href="#([^"]+)">([^<]+)</a>', strip[0])
+        assert links == post.sections, post.slug
+        assert [link for link, _ in links] == re.findall(r'<h2 id="([^"]+)"', page), post.slug
+        assert all(" " not in word for _, word in links), post.slug
+    assert any(post.sections for post in site)
+
+
+def test_the_build_stops_when_the_sections_do_not_match_the_headings():
+    html = '<h2 id="1-power">1. Power</h2><h2 id="2-precision">2. Precision</h2>'
+    assert build.section_links(["Power", "Precision"], html, "an-article") == [
+        ("1-power", "Power"),
+        ("2-precision", "Precision"),
+    ]
+    assert build.section_links([], html, "an-article") == []
+    for words in (["Power"], ["Power", "Precision", "Prediction"], ["Power", "How precise"]):
+        with pytest.raises(ValueError, match="an-article: `sections` takes one word for each of the 2"):
+            build.section_links(words, html, "an-article")
+
+
 def test_every_script_has_a_hash_of_its_content_in_its_address(site):
     """Scripts are kept for hours on the way to the reader: a changed one needs a new address."""
     page = (build.OUT / "articles/interviewing-my-house/index.html").read_text()

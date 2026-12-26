@@ -1028,6 +1028,86 @@ def test_a_bar_along_the_top_shows_how_far_the_reader_is_through_an_article(brow
     page.close()
 
 
+def test_the_sections_stand_along_the_top_where_they_fit_and_a_tap_takes_the_reader_there(browser):
+    chromium, base = browser
+    context = chromium.new_context(viewport={"width": 768, "height": 1024}, has_touch=True)  # an iPad, upright
+    page = context.new_page()
+    page.add_init_script(STILL)
+    page.goto(base + "/articles/how-to-visualize-similarity/", wait_until="networkidle")
+    strip, words = page.locator(".sections"), page.locator(".sections a")
+    expect(words).to_have_count(11)
+    expect(strip).to_be_hidden()  # at the head of the article the site's own header stands there
+    text = "document.querySelector('.prose').getBoundingClientRect().top + scrollY"  # where the text starts
+    before = page.evaluate(text)
+    page.evaluate(f"scrollTo(0, {text} + 40)")
+    expect(strip).to_be_visible()
+    assert page.evaluate(text) == before  # the strip takes no room: the text did not move
+    assert strip.evaluate("(strip) => getComputedStyle(strip).position") == "fixed"
+    tops = words.evaluate_all("(links) => links.map((link) => Math.round(link.getBoundingClientRect().top))")
+    assert len(set(tops)) == 1 and tops[0] < 20, tops  # one line, at the top of the screen
+    for word, heading in (("Lines", "7-lines"), ("Shape", "1-shape"), ("Combinations", "combinations")):
+        words.filter(has_text=word).tap()
+        expect(strip.locator("[aria-current]")).to_have_text(word)
+        top = page.evaluate(f"document.getElementById('{heading}').getBoundingClientRect().top")
+        assert strip.bounding_box()["height"] < top < 100, (word, top)  # just under the strip
+    # The bar follows the words: at the start of a section its end is where that section's word starts.
+    for figure in page.locator(".demo").all():  # every figure built, so that the page keeps its length
+        figure.scroll_into_view_if_needed()
+        expect(figure).to_have_attribute("data-ready", "")
+    tip = "document.querySelector('.read-bar').getBoundingClientRect().right"
+    for word, heading in (("Color", "2-color"), ("Proximity", "6-proximity"), ("Animation", "10-temporal-animation")):
+        top = f"document.getElementById('{heading}').getBoundingClientRect().top"
+        page.evaluate(f"scrollTo(0, Math.ceil({top} + scrollY - innerHeight / 3) + 1)")  # a pixel into the section
+        expect(strip.locator("[aria-current]")).to_have_text(word)
+        left = words.filter(has_text=word).bounding_box()["x"]
+        page.wait_for_function(f"Math.abs({tip} - {left}) < 3")
+    page.evaluate("scrollTo(0, 0)")
+    page.wait_for_function(f"{tip} === 0")
+    page.evaluate("scrollTo(0, document.documentElement.scrollHeight)")
+    page.wait_for_function(f"{tip} === innerWidth")  # and it is full where the text ends
+    page.set_viewport_size({"width": 600, "height": 900})  # too narrow for eleven words: none, not some
+    expect(strip).to_be_hidden()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    end = "document.querySelector('.prose').getBoundingClientRect().bottom + scrollY - innerHeight"
+    page.evaluate(f"scrollTo(0, ({end}) / 2)")  # with no words under it, the bar fills evenly again
+    page.wait_for_function(f"Math.abs({tip} / innerWidth - 0.5) < 0.02")
+    page.set_viewport_size({"width": 1180, "height": 820})
+    expect(strip).to_be_visible()
+    page.emulate_media(media="print")
+    expect(strip).to_be_hidden()
+    page.goto(base + "/articles/interviewing-my-house/", wait_until="networkidle")  # an article that names no sections
+    expect(page.locator(".sections")).to_have_count(0)
+    context.close()
+
+
+@pytest.mark.parametrize("anchoring", ["the browser's own", "none, as in Safari"])
+def test_a_figure_built_above_the_reader_leaves_their_text_where_it_is(browser, anchoring):
+    """A figure is built when first seen, and grows by hundreds of pixels. After a jump to a late section the
+    figures above are not built yet: scrolling back up, each one pushed the text down the screen as it grew."""
+    chromium, base = browser
+    page = chromium.new_page(viewport={"width": 768, "height": 1024})
+    page.add_init_script(STILL)
+    page.goto(base + "/articles/how-to-visualize-similarity/", wait_until="networkidle")
+    if anchoring.startswith("none"):
+        page.add_style_tag(content="html { overflow-anchor: none; }")
+    page.evaluate("scrollTo(0, document.querySelector('.prose').getBoundingClientRect().top + scrollY + 40)")
+    page.locator(".sections a", has_text="Animation").click()
+    heading = "document.getElementById('10-temporal-animation').getBoundingClientRect().top"
+    page.wait_for_function(f"Math.abs({heading} - 56) < 3")
+    above = page.locator("[data-cue='shading']")  # the figure before this section: jumped past, so not built
+    expect(above).not_to_have_attribute("data-ready", "")
+    short = above.bounding_box()["height"]
+    up = 30 - above.evaluate("(figure) => figure.getBoundingClientRect().bottom")  # until 30 px of it shows
+    before = page.evaluate(heading)
+    page.mouse.move(380, 500)
+    page.mouse.wheel(0, -up)
+    expect(above).to_have_attribute("data-ready", "")
+    assert above.bounding_box()["height"] > short + 300  # it grew, above the reader
+    page.wait_for_function(f"Math.abs({heading} - {before + up}) < 3")  # and the heading moved only as far as the wheel
+    assert above.evaluate("(figure) => figure.style.height + figure.style.overflow") == ""
+    page.close()
+
+
 def test_cite_this_article_shows_the_citation_to_a_mouse_a_keyboard_and_a_finger_and_copies_it(browser):
     chromium, base = browser
     address = base + "/articles/how-to-visualize-similarity/"

@@ -7,6 +7,7 @@ tags:
 - visualization
 - similarity
 - data science
+sections: [Shape, Color, Textures, Labels, Size, Proximity, Lines, Boundaries, Shading, Animation, Combinations]
 ---
 
 Similarity metrics are fairly intangible. Visualizing similarity is about turning them into an intuitive understanding for a subject matter expert, without additional mental overload.
@@ -103,7 +104,7 @@ In a similar vein, you could sketch a border or boundary around markers that clu
 
 ## 9. Background shading
 
-As with boundaries, distinctly colored backgrounds can be used to subtly indicate the elements drawn over that common background color belong together in some way. Graph algorithms like the Leiden or the Louvain clustering can be used to discover regions to be colored.
+As with boundaries, distinctly colored backgrounds can be used to subtly indicate the elements drawn over that common background color belong together in some way. Graph algorithms like the [Leiden](https://en.wikipedia.org/wiki/Leiden_algorithm) or the [Louvain](https://en.wikipedia.org/wiki/Louvain_method) clustering can be used to discover regions to be colored.
 
 <div class="demo" data-demo="animals.js" data-cue="shading">
 <p>Interactive figure: the names of the animals over clouds of color, one for each group that an algorithm found. It needs JavaScript.</p>
@@ -111,7 +112,7 @@ As with boundaries, distinctly colored backgrounds can be used to subtly indicat
 
 ## 10. Temporal animation
 
-With a human-controlled slider, or an uncontrolled video sequence, the plotted elements can be drawn sequentially. Force-directed physics models that animate clustering are also helpful to understand groupings. For example, the strongest clustering items are shown first, and successively weaker elements are layered around them after. This creates an impression of similarity.
+With a human-controlled slider, or an uncontrolled video sequence, the plotted elements can be drawn sequentially. [Force-directed](https://en.wikipedia.org/wiki/Force-directed_graph_drawing) physics models that animate clustering are also helpful to understand groupings. For example, the strongest clustering items are shown first, and successively weaker elements are layered around them after. This creates an impression of similarity.
 
 You can also imagine an interface with a slider that adjusts thresholds in an underlying but hidden dendrogram model. As the slider goes deeper into the tree structure it sequentially reveals more items, their connections and proximity. Color, labels and shading can add layers of secondary information.
 

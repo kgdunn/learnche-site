@@ -7,6 +7,7 @@ tags:
 - design of experiments
 - data science
 - experiment
+sections: [Power, Precision, Prediction]
 original:
   site: Medium
   url: https://kgdunn.medium.com/6-designs-5-factors-4-candidates-3-minutes-to-evaluate-them-08ebbef032ab
