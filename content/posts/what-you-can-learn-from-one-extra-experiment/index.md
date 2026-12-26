@@ -4,12 +4,7 @@ date: 2021-04-27
 summary: You may miss useful knowledge if you are only doing A/B testing, or following the Change One
   Single Thing (COST) approach to experimentation. Alternatives that provide more insight into your process
   are shown, and the costs of obtaining that insight are discussed.
-tags:
-- notes from industry
-- experimentation
-- experimental design
-- experiment
-- a b testing
+tags: [design of experiments, A/B testing]
 original:
   site: Medium
   url: https://medium.com/data-science/what-you-can-learn-from-one-extra-experiment-c14e3b0d2232

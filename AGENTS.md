@@ -64,7 +64,8 @@ installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
   the cards are not all teal: the owner asked for that, and for not every colour in every picture.
   An article with no figure to frame gets a drawing, `tools/thumbnails/<slug>.html`: HTML that fills
   1280 x 720 in the site's colours and says the article's point in the article's own words. The owner
-  asked for one in place of a picture that an AI model made; that picture stays in its article.
+  asked for one in place of a picture that an AI model made, and then for the drawing in the article
+  too: a figure there carries both pictures with the classes `in-dark` and `in-light`, as a card does.
 - `build.render_markdown` reports the browser features a page needs (`math`, `python`), and the
   base template loads KaTeX or the Python runner only then.
 - `![alt](figures:path/to.png)` fetches a file from a repository named in `site.yaml` `sources`

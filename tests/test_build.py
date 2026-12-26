@@ -204,6 +204,28 @@ def test_two_spellings_of_one_tag_fail_the_build(site):
     assert [tag for tag, _ in build.by_tag([first, replace(second, tags=["Data Science"])])] == ["Data Science"]
 
 
+def test_an_articles_own_picture_follows_the_mode_and_a_feed_gets_one_picture(site):
+    """The owner asked on 26 December 2026 for the drawing in the article too, where an AI model's picture stood."""
+    slug = "ideal-tooling-required-for-product-improvement-creation"
+    page = (build.OUT / f"articles/{slug}/index.html").read_text()
+    for mode in ("dark", "light"):
+        assert len(re.findall(rf'<img class="in-{mode}" src="thumbnail-{mode}.png" alt="[^"]+"', page)) == 1
+    assert not list((ROOT / "content/posts" / slug).glob("figure-*"))  # the old picture is gone, and nothing shows it
+    feed = (build.OUT / "feed.xml").read_text()
+    assert "in-light" in feed  # a feed reader has no style sheet to hide one of the two
+    assert "in-dark" not in feed
+    css = (ROOT / "static/css/site.css").read_text()
+    assert re.search(r"^\.in-dark \{ display: var\(--in-dark\); \}$", css, re.M)  # for a card and for a figure alike
+
+
+def test_a_long_title_may_break_after_its_slash(site):
+    """On a 390 px phone "improvement/creation" broke inside its last word; a card's title broke the same way."""
+    post = next(post for post in site if "/" in post.title)
+    page = (build.OUT / f"articles/{post.slug}/index.html").read_text()
+    assert f"<h1>{post.title.replace('/', '/<wbr>')}</h1>" in page
+    assert f"<title>{post.title} |" in page  # the tab's title is plain text
+
+
 def test_every_shell_step_of_the_workflow_parses():
     """A quote that bash cannot close fails only on main, at deploy time: catch it here."""
     workflow = yaml.safe_load((ROOT / ".github/workflows/site.yml").read_text())

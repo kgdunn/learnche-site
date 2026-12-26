@@ -1309,3 +1309,22 @@ def test_a_card_shows_the_thumbnail_drawn_for_the_readers_mode_and_downloads_onl
         (f"in-{other}",)
     }
     page.close()
+
+
+@pytest.mark.parametrize(("mode", "other"), [("dark", "light"), ("light", "dark")])
+def test_an_articles_own_picture_is_the_one_for_the_readers_mode_and_the_page_is_ready_to_print(browser, mode, other):
+    """The picture for the other mode never downloads, so the PDF tool's wait must not count it: it once timed out."""
+    chromium, base = browser
+    page = chromium.new_page(color_scheme=mode)
+    fetched = []
+    page.on("request", lambda request: fetched.append(request.url))
+    page.goto(base + "/articles/ideal-tooling-required-for-product-improvement-creation/", wait_until="networkidle")
+    page.evaluate(SCROLL_THROUGH)
+    page.wait_for_function(READY, timeout=10_000)
+    shown = (
+        "(imgs) => imgs.filter((img) => img.getClientRects().length).map((img) => [img.className, img.naturalWidth])"
+    )
+    assert page.locator(".prose figure img").evaluate_all(shown) == [[f"in-{mode}", WIDE]]
+    assert any(f"/thumbnail-{mode}.png" in url for url in fetched)
+    assert not any(f"/thumbnail-{other}.png" in url for url in fetched)
+    page.close()

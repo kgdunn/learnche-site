@@ -2,11 +2,7 @@
 title: Avoid R-squared to judge regression model performance
 date: 2021-04-05
 summary: Relying on R² to judge a regression model’s performance is misguided and misleading
-tags:
-- metrics
-- least squares
-- regression
-- model interpretability
+tags: [regression, least squares]
 original:
   site: Medium
   url: https://medium.com/data-science/avoid-r-squared-to-judge-regression-model-performance-5c2bc53c8e2e

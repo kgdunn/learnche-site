@@ -3,9 +3,7 @@ title: Can a knowledge graph measure how similar two documents are?
 date: 2026-11-18
 summary: I checked my chapter on designed experiments against two well-known textbooks, with a knowledge graph.
   It shows where their coverage intersects, also where the same idea goes by another name.
-tags:
-- knowledge graphs
-- design of experiments
+tags: [knowledge graphs, similarity, design of experiments]
 original:
   site: LinkedIn
   url: https://www.linkedin.com/feed/update/urn:li:ugcPost:7528964414352539648/

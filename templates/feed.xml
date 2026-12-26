@@ -16,7 +16,7 @@
     <updated>{{ post.date | rfc3339 }}</updated>
     <summary>{{ post.summary }}</summary>
     {# xml:base makes the post's relative image links resolve in a feed reader #}
-    <content type="html" xml:base="{{ site.url }}{{ post.url }}">{{ post.html }}</content>
+    <content type="html" xml:base="{{ site.url }}{{ post.url }}">{{ post.html | one_mode }}</content>
   </entry>
   {% endfor %}
 </feed>

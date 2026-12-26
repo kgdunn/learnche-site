@@ -27,6 +27,7 @@ import yaml
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
 from markdown_it import MarkdownIt
 from markdown_it.renderer import RendererHTML
+from markupsafe import Markup, escape
 from mdit_py_plugins.anchors import anchors_plugin
 from mdit_py_plugins.attrs import attrs_block_plugin, attrs_plugin
 from mdit_py_plugins.dollarmath import dollarmath_plugin
@@ -269,6 +270,10 @@ def templates() -> Environment:
     )
     env.filters["date"] = day_month_year
     env.filters["tag_url"] = tag_url
+    # A title's "this/that" may break after its slash: on a 390 px phone it broke inside the last word.
+    env.filters["breaks"] = lambda title: Markup(str(escape(title)).replace("/", "/<wbr>"))
+    # A feed reader has no style sheet to hide the picture of the other mode: it gets the light one alone.
+    env.filters["one_mode"] = lambda html: re.sub(r'<img class="in-dark"[^>]*>\s*', "", html)
     env.filters["rfc3339"] = lambda d: f"{d:%Y-%m-%d}T00:00:00Z"
     env.filters["rfc2822"] = lambda d: format_datetime(dt.datetime(d.year, d.month, d.day, tzinfo=dt.UTC))
     env.globals.update(site=SITE, asset=asset_url, now=dt.datetime.now(dt.UTC))

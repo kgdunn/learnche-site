@@ -3,10 +3,7 @@ title: Assembling the pieces of AI-assisted troubleshooting
 date: 2026-10-29
 summary: Recent posts have each covered one part of AI-assisted troubleshooting. Then I imagine combining
   them, for the experienced engineer and for the junior one.
-tags:
-- troubleshooting
-- process engineering
-- knowledge graphs
+tags: [troubleshooting, process engineering, knowledge graphs, artificial intelligence]
 original:
   site: LinkedIn
   url: https://www.linkedin.com/feed/update/urn:li:share:7521714124876328960/

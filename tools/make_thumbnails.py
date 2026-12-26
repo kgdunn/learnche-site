@@ -86,7 +86,7 @@ RECIPES = {
     "keeping-a-model-current-without-chasing-noise-or-lagging": Recipe(".demo", **PLOT, colours=tinted("tok-str")),
     "same-performance-different-operating-point": Recipe(".demo", **PLOT, colours=tinted("tok-fn")),
     "6-designs-5-factors-4-candidates-3-minutes-to-evaluate-them": Recipe(".demo", "canvas.cube", margin=0.02),
-    # These two have no figure to frame (one has a picture that an AI model made): each gets a drawing.
+    # These two have no figure to frame: each gets a drawing. The first one's article shows its drawing too.
     "ideal-tooling-required-for-product-improvement-creation": Recipe(margin=0),
     "data-scientists-uniquely-positioned-to-extract-value-from-ai-tools": Recipe(margin=0),
     "why-product-development-is-difficult": Recipe(

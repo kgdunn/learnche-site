@@ -3,7 +3,7 @@
   {% for mode, file in post.thumbnails.items() %}
   <img class="in-{{ mode }}" src="{{ post.url }}{{ file }}" alt="" width="1280" height="720" loading="lazy" decoding="async">
   {% endfor %}
-  <h3>{{ post.title }}</h3>
+  <h3>{{ post.title | breaks }}</h3>
   <p>{{ post.summary }}</p>
   <span class="meta"><time datetime="{{ post.date }}">{{ post.date | date }}</time> · {{ post.minutes }} min read</span>
 </a>

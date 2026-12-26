@@ -2,11 +2,7 @@
 title: 6 designs, 5 factors, 4 candidates, 3 minutes to evaluate them!
 date: 2026-06-22
 summary: How to compare experimental designs
-tags:
-- statistics
-- design of experiments
-- data science
-- experiment
+tags: [design of experiments, screening designs]
 sections: [Power, Precision, Prediction]
 original:
   site: Medium
