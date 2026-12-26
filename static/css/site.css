@@ -168,6 +168,19 @@ main { padding-inline: clamp(1rem, 4vw, 2.5rem); }
 .cite { margin-bottom: 2rem; padding: 1rem 1.2rem; border-left: 3px solid var(--accent); background: var(--card); border-radius: 0 var(--radius) var(--radius) 0; }
 .cite h2 { margin: 0 0 0.4rem; font-size: 1rem; }
 .cite p { margin: 0; overflow-wrap: anywhere; }
+/* "Cite this article", at the head: the citation opens under the line and is as wide as the text, so it fits any
+   screen with no script to place it. The link is the last on its line and reaches down to the box (the padding),
+   so a mouse can move into the box without losing it. */
+.post-head .meta { position: relative; }
+.cite-link { display: inline-block; padding-bottom: 0.5rem; margin-bottom: -0.5rem; }
+.cite-pop {
+  display: none; position: absolute; z-index: 5; inset: calc(100% - 1px) 0 auto; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem;
+  padding: 0.8rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.18); color: var(--fg); overflow-wrap: anywhere;
+}
+.cite-link.open .cite-pop { display: flex; }
+@media (hover: hover) { .cite-link:hover .cite-pop { display: flex; } }
+.cite-text { flex: 1 1 16rem; user-select: all; }
 .print-only { display: none; }
 .refs { padding-left: 1.4rem; }
 .refs li { margin-bottom: 0.8rem; }
@@ -194,7 +207,7 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
 /* 8. Interactive parts: live Python, demos with controls, and the scroll-driven figure. */
 .run-python pre { margin-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 .run-bar { display: flex; align-items: center; gap: 0.8rem; padding: 0.5rem 0.8rem; background: var(--code-bg); border-top: 1px solid var(--line); border-radius: 0 0 10px 10px; font: 0.85rem var(--sans); color: var(--muted); }
-.run-bar button, .demo button {
+.run-bar button, .demo button, .cite-pop button {
   font: 600 0.85rem var(--sans); padding: 0.35rem 1rem; border: 0; border-radius: 999px;
   background: var(--accent); color: var(--bg); cursor: pointer;
 }
@@ -532,8 +545,8 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
     --cat-0: #d77516; --cat-1: #2e5dcc; --cat-2: #0d9f90; --cat-3: #395e09; --cat-4: #9c1780; --night: 0%;
   }
   html { font-size: 10pt; }
-  .site-header, .site-footer, .skip, .run-bar, .run-result, .demo .controls, .demo .ask.on-screen, .header-anchor,
-  .post-head .meta a[download], .draft-flag, .post-foot > p:last-child, .scrolly-caption, .scrolly-progress,
+  .site-header, .site-footer, .skip, .run-bar, .run-result, .demo .controls, .on-screen, .header-anchor,
+  .draft-flag, .post-foot > p:last-child, .scrolly-caption, .scrolly-progress,
   .crumb, .readers, .next-prev { display: none !important; }
   .print-only { display: block; color: var(--muted); font-size: 0.85rem; }
   .post-head { margin-top: 0; max-width: none; }
