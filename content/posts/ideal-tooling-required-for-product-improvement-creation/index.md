@@ -10,6 +10,7 @@ tags:
 original:
   site: Medium
   url: https://kgdunn.medium.com/ideal-tooling-required-for-product-improvement-creation-eafd38e13c6d
+image: thumbnail.png
 ---
 
 This is the second article in our series. In the [prior article](/articles/why-product-development-is-difficult/) we spoke of many issues faced during data-driven product development; and as promised at the end of that article we would start to show possible solutions.

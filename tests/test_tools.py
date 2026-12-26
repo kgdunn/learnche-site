@@ -176,11 +176,15 @@ def test_every_article_with_a_recipe_shows_its_thumbnail_and_the_picture_is_smal
         meta, _ = build.split_front_matter((folder / "index.md").read_text())
         assert meta.get("image") == recipe.file, slug
         assert (folder / recipe.file).stat().st_size < 150_000, slug  # many readers have a slow connection
+        assert recipe.figure or (make_thumbnails.DRAWINGS / f"{slug}.html").exists(), slug  # a figure, or a drawing
 
 
 def test_the_thumbnails_are_not_all_in_the_sites_teal():
     """The owner asked on 26 December 2026 for more colour than one green, and not every colour in every picture."""
-    tints = [re.findall(r"var\(--((?:cat|tok)-\w+)\)", recipe.colours) for recipe in make_thumbnails.RECIPES.values()]
+    tints = []
+    for slug, recipe in make_thumbnails.RECIPES.items():
+        drawing = "" if recipe.figure else (make_thumbnails.DRAWINGS / f"{slug}.html").read_text()
+        tints.append(re.findall(r"var\(--((?:cat|tok)-\w+)\)", recipe.colours + drawing))
     assert sum(bool(tint) for tint in tints) >= len(tints) // 2  # half of them or more take another colour
     assert all(len(set(tint)) <= 2 for tint in tints)  # and none takes more than two
     css = (build.ROOT / "static/css/site.css").read_text()

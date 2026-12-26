@@ -10,6 +10,9 @@ holds an image needs neither: the builder takes its first image.
 Chromium draws the article's page in the dark colours, with the figure in its finished state. All
 but one part of the figure is hidden, and that part is framed at 16:9 on the colour of the figure's
 own box. Run it again when the figure changes, and commit the picture.
+
+An article with no figure to frame gets a drawing: tools/thumbnails/<slug>.html, a piece of HTML that
+fills a box of 1280 x 720 and takes its colours from the site's style sheet.
 """
 
 import argparse
@@ -27,12 +30,13 @@ sys.path.insert(0, str(ROOT))
 from tools.make_pdfs import SITE, STILL, serve  # noqa: E402
 
 WIDE, HIGH = 1280, 720
+DRAWINGS = Path(__file__).parent / "thumbnails"
 
 
 @dataclass
 class Recipe:
-    figure: str  # the figure in the article: a selector
-    part: str  # the part of that figure which the thumbnail shows
+    figure: str = ""  # the figure in the article: a selector. None: the picture is the article's drawing
+    part: str = ""  # the part of that figure which the thumbnail shows
     width: int = 700  # the text column's width while the figure is drawn: narrower makes the part's text larger
     frame: str | None = None  # frame these elements inside the part only, and hide the part's other children
     margin: float = 0.06  # room around the frame, as a fraction of the picture's width
@@ -69,6 +73,9 @@ RECIPES = {
         ".demo >> nth=1", "table.staircase", margin=0.03, colours=tinted("cat-1")
     ),
     "batch-processes-can-be-mysterious": Recipe(".demo", "canvas.unfold", margin=0.02),
+    # These two have no figure to frame (one has a picture that an AI model made): each gets a drawing.
+    "ideal-tooling-required-for-product-improvement-creation": Recipe(margin=0),
+    "data-scientists-uniquely-positioned-to-extract-value-from-ai-tools": Recipe(margin=0),
 }
 
 # Hide all but the part (and, with a frame, all of the part but the framed elements), put the colour of the
@@ -111,12 +118,18 @@ def picture(page: Page, base: str, slug: str, recipe: Recipe) -> bytes:
     page.add_init_script(STILL)
     page.add_init_script(DRESS % json.dumps(COLUMN % recipe.width + recipe.colours))
     page.goto(f"{base}/articles/{slug}/", wait_until="networkidle")
-    figure = page.locator(recipe.figure).first
-    figure.scroll_into_view_if_needed()
-    figure.and_(page.locator("[data-ready]")).wait_for()
-    part = figure.locator(recipe.part).first
-    part.evaluate("(part) => part.scrollIntoView({ block: 'center' })")
-    page.wait_for_timeout(600)  # the figure's own transitions
+    if recipe.figure:
+        figure = page.locator(recipe.figure).first
+        figure.scroll_into_view_if_needed()
+        figure.and_(page.locator("[data-ready]")).wait_for()
+        part = figure.locator(recipe.part).first
+        part.evaluate("(part) => part.scrollIntoView({ block: 'center' })")
+        page.wait_for_timeout(600)  # the figure's own transitions
+    else:  # a drawing, put on the article's page: the site's colours and typeface are there
+        drawing = (DRAWINGS / f"{slug}.html").read_text()
+        box = f'<div id="drawing" style="width: {WIDE}px; height: {HIGH}px">{drawing}</div>'
+        page.evaluate("(box) => { document.body.innerHTML = box; }", box)
+        part = page.locator("#drawing")
     clip = frame_16_by_9(*part.evaluate(ISOLATE, recipe.frame), recipe.margin)
     inside = clip["x"] >= 0 and clip["y"] >= 0 and clip["x"] + clip["width"] <= SCREEN["width"]
     if not inside or clip["width"] * 3 < WIDE:

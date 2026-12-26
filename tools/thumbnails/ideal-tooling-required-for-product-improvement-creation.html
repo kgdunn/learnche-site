@@ -1,0 +1,72 @@
+<!-- The article lists 15 features of the ideal tool. Each tile names one in the article's own words, under a small
+     drawing of it: the second colour marks what the feature is about. -->
+<style>
+  .features { display: grid; grid-template: repeat(3, 1fr) / repeat(5, 1fr); gap: 16px; box-sizing: border-box;
+    height: 100%; margin: 0; padding: 40px; list-style: none; counter-reset: feature;
+    font-size: 24px; line-height: 1.2; color: var(--fg); }
+  .features li { position: relative; counter-increment: feature; padding: 16px 18px 0; border-radius: 16px;
+    background: var(--bg); }
+  .features li::after { content: counter(feature); position: absolute; top: 12px; right: 16px;
+    font-size: 22px; font-weight: 700; color: var(--muted); }
+  .features svg { display: block; width: 156px; height: 100px; margin-bottom: 10px; fill: none;
+    stroke: var(--cat-4); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  .features .f { fill: var(--cat-4); stroke: none; }
+  .features .k { stroke: var(--ochre); }
+  .features .kf { fill: var(--ochre); stroke: none; }
+  .features .tint { fill: color-mix(in oklab, var(--ochre) 22%, transparent); }
+  .features .q { stroke: var(--muted); opacity: 0.6; }
+  .features .gap { fill: var(--bg); stroke: var(--ochre); stroke-width: 2; stroke-dasharray: 3 2.5; }
+  .features .all { stroke: none; }
+  .features text { font-size: 14px; font-weight: 700; fill: var(--cat-4); stroke: none; text-anchor: middle; }
+  .features text.kf { fill: var(--ochre); }
+</style>
+<ol class="features">
+  <li><svg viewBox="0 0 100 64"><circle class="kf" cx="16" cy="20" r="8"/><path class="kf" d="M2 54c0-12 6-19 14-19s14 7 14 19z"/>
+    <path d="M38 32h20M52 26l6 6-6 6"/><rect class="q" x="68" y="4" width="26" height="13" rx="3"/>
+    <rect class="f" x="68" y="25.5" width="26" height="13" rx="3"/><rect class="q" x="68" y="47" width="26" height="13" rx="3"/></svg>guided by the expert</li>
+  <li><svg viewBox="0 0 100 64"><circle cx="22" cy="34" r="18"/><circle cx="22" cy="34" r="9"/><circle class="kf" cx="22" cy="34" r="3.5"/>
+    <circle cx="60" cy="20" r="13"/><circle cx="60" cy="20" r="6"/><circle class="kf" cx="60" cy="20" r="2.5"/>
+    <circle cx="84" cy="48" r="10"/><circle class="kf" cx="84" cy="48" r="3"/></svg>multi-objective</li>
+  <li><svg viewBox="0 0 100 64"><defs><pattern id="cells" width="14" height="14" patternUnits="userSpaceOnUse">
+      <rect class="f" width="10" height="10" rx="2"/></pattern></defs>
+    <g transform="translate(10 6)"><rect class="all" width="80" height="52" fill="url(#cells)"/>
+      <rect class="gap" x="28" width="10" height="10" rx="2"/><rect class="gap" x="56" y="14" width="10" height="10" rx="2"/>
+      <rect class="gap" x="14" y="28" width="10" height="10" rx="2"/><rect class="gap" x="70" y="28" width="10" height="10" rx="2"/>
+      <rect class="gap" x="42" y="42" width="10" height="10" rx="2"/></g></svg>missing data</li>
+  <li><svg viewBox="0 0 100 64"><circle class="q" cx="30" cy="32" r="25" stroke-dasharray="4 5"/>
+    <circle class="f" cx="19" cy="26" r="4"/><circle class="f" cx="34" cy="18" r="4"/><circle class="f" cx="40" cy="38" r="4"/>
+    <circle class="f" cx="24" cy="44" r="4"/><circle class="f" cx="29" cy="31" r="4"/>
+    <path d="M61 32h17M72 26l6 6-6 6"/><circle class="kf" cx="91" cy="32" r="5.5"/></svg>inductive</li>
+  <li><svg viewBox="0 0 100 64"><rect class="q" x="26" y="8" width="48" height="48"/>
+    <circle class="f" cx="26" cy="8" r="5.5"/><circle class="f" cx="74" cy="8" r="5.5"/><circle class="f" cx="26" cy="56" r="5.5"/>
+    <circle class="f" cx="74" cy="56" r="5.5"/><circle class="kf" cx="50" cy="32" r="5.5"/></svg>small data</li>
+  <li><svg viewBox="0 0 100 64"><defs><pattern id="dots" width="8" height="8" patternUnits="userSpaceOnUse">
+      <circle class="f" cx="4" cy="4" r="2.2"/></pattern></defs>
+    <rect class="all" width="96" height="64" fill="url(#dots)"/></svg>large data</li>
+  <li><svg viewBox="0 0 100 64"><rect class="f" x="6" y="36" width="10" height="22" rx="2"/><rect class="f" x="22" y="22" width="10" height="36" rx="2"/>
+    <rect class="f" x="38" y="30" width="10" height="28" rx="2"/><rect class="f" x="54" y="10" width="10" height="48" rx="2"/>
+    <circle class="k tint" cx="62" cy="24" r="16"/><path class="k" stroke-width="5" d="M74 36l15 17"/></svg>interpretation</li>
+  <li><svg viewBox="0 0 100 64"><path class="q" d="M50 32L94 32M50 32L72 56.2M50 32L50 60M50 32L28 56.2M50 32L11.9 46M50 32L11.9 18M50 32L28 7.8M50 32L50 4M50 32L88.1 18"/>
+    <path class="k" d="M50 32L88.1 46M50 32L6 32M50 32L72 7.8"/><circle class="kf" cx="88.1" cy="46" r="4"/>
+    <circle class="kf" cx="6" cy="32" r="4"/><circle class="kf" cx="72" cy="7.8" r="4"/><circle class="f" cx="50" cy="32" r="4.5"/></svg>high-dimensional</li>
+  <li><svg viewBox="0 0 100 64"><path class="q" d="M12 44L36 28L60 40"/><circle class="f" cx="12" cy="44" r="5.5"/>
+    <circle class="f" cx="36" cy="28" r="5.5"/><circle class="f" cx="60" cy="40" r="5.5"/>
+    <path class="k" stroke-dasharray="3 5" d="M65 36L78 25"/><circle class="k" cx="86" cy="18" r="10" stroke-dasharray="4 4"/>
+    <text class="kf" x="86" y="23">?</text></svg>sequential and active</li>
+  <li><svg viewBox="0 0 100 64"><path class="q" d="M10 4V58H96"/><rect class="k tint" x="34" y="12" width="44" height="32" rx="3"/>
+    <circle class="f" cx="54" cy="29" r="5"/></svg>operating window</li>
+  <li><svg viewBox="0 0 100 64"><path class="f" transform="translate(4 18)" d="M0 30V10l11 7V10l11 7V0h10v30z"/>
+    <path d="M43 36h14M51 30l6 6-6 6"/><path class="kf" transform="translate(64 18)" d="M0 30V10l11 7V10l11 7V0h10v30z"/></svg>transfer learning</li>
+  <li><svg viewBox="0 0 100 64"><path class="f" d="M22 6C22 6 8 26 8 38a14 14 0 0 0 28 0C36 26 22 6 22 6z"/>
+    <path d="M45 34h14M53 28l6 6-6 6"/><rect class="kf" x="68" y="18" width="26" height="32" rx="7"/></svg>different conditions</li>
+  <li><svg viewBox="0 0 100 64"><circle class="f" cx="7" cy="32" r="5.5"/><rect class="f" x="16" y="26.5" width="11" height="11" rx="2"/>
+    <path class="f" d="M36 25.5l6.5 12h-13z"/><path class="k" d="M46.5 28.5h9M46.5 35.5h9"/>
+    <path class="f" d="M66 25.5l6.5 12h-13z"/><circle class="f" cx="81" cy="32" r="5.5"/>
+    <rect class="f" x="88" y="26.5" width="11" height="11" rx="2"/></svg>permutation invariant</li>
+  <li><svg viewBox="0 0 100 64"><path d="M10 34V53a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3V34"/><path class="f" d="M10 46v7a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3v-7z"/>
+    <path d="M32 46h14M40 40l6 6-6 6"/><path class="k" d="M56 6V53a5 5 0 0 0 5 5h28a5 5 0 0 0 5-5V6"/>
+    <path class="kf" d="M56 30v23a5 5 0 0 0 5 5h28a5 5 0 0 0 5-5V30z"/></svg>different scales</li>
+  <li><svg viewBox="0 0 100 64"><rect x="5" y="19" width="26" height="26" rx="5"/><text x="18" y="37">X</text>
+    <circle cx="82" cy="32" r="14"/><text x="82" y="37">Y</text><path d="M35 23C47 11 59 11 69 20M62 19l7 1-1-7"/>
+    <path class="k" stroke-width="4.5" d="M67 43C58 53 46 53 36 43M44 44l-8-1 1 8"/></svg>model inversion</li>
+</ol>
