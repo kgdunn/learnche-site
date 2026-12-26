@@ -255,17 +255,24 @@ const FIGURES = {
   proximity(s, { space, percent }) {
     s.draw(new Set(["shape", "color"]));
     const views = ["Random places", "2D", "3D"], reach = [140, 134, 122], { svg } = s;
+    const finger = matchMedia("(pointer: coarse)").matches;  // a touch screen: there a drag could also have been a scroll
     s.$(".rings").innerHTML = '<path class="axes"/>';  // behind the markers, and the names of the axes before them
     s.$(".names").innerHTML = percent.map((p, k) => `<text>PC${k + 1} [${p}%]</text>`).join("");
     const axes = s.$(".axes"), titles = [...s.$(".names").children];
-    let view = 1, turn = 0, tilt = .16, turning = false, from = null, since = 0, last = 0, frame = 0;
+    // The pose of the cloud is a rotation: it starts seen a little from above. Turning about the upright axis and tipping
+    // about the level one are both rotations, and each drag adds its own on top, so the cloud follows the finger whichever
+    // way it already lies and never comes to a stop.
+    const upright = (t) => [[Math.cos(t), 0, Math.sin(t)], [0, 1, 0], [-Math.sin(t), 0, Math.cos(t)]];
+    const level = (t) => [[1, 0, 0], [0, Math.cos(t), Math.sin(t)], [0, -Math.sin(t), Math.cos(t)]];
+    const after = (a, b) => a.map((row) => [0, 1, 2].map((j) => sum(row.map((v, k) => v * b[k][j]))));  // b, then a
+    const FRONT = level(.16);
+    let view = 1, pose = FRONT, turning = false, from = null, since = 0, last = 0, frame = 0;
     const mark = buttons(s, views, (k) => show(k));
 
-    // A turn about the upright axis, a little seen from above, and the perspective of a room.
-    const look = ([x, y, z]) => {
-      const a = x * Math.cos(turn) + z * Math.sin(turn), b = z * Math.cos(turn) - x * Math.sin(turn);
-      const far = b * Math.cos(tilt) - y * Math.sin(tilt), k = 720 / (720 + far);
-      return [W / 2 + a * k, H / 2 - (y * Math.cos(tilt) + b * Math.sin(tilt)) * k, k, far];
+    // A point of the cloud as it is seen: turned to the pose, then in the perspective of a room.
+    const look = (point) => {
+      const [x, y, far] = pose.map((row) => sum(row.map((v, k) => v * point[k]))), k = 720 / (720 + far);
+      return [W / 2 + x * k, H / 2 - y * k, k, far];
     };
     function draw(mix = 1) {
       const ease = mix * mix * (3 - 2 * mix);
@@ -278,7 +285,7 @@ const FIGURES = {
     function tick(now) {
       if (view !== 2 || !s.onscreen) return void (frame = 0);
       const mix = clamp((now - since) / 1000, 0, 1);
-      if (turning && mix === 1) turn += clamp(now - last, 0, 60) * .00045;
+      if (turning && mix === 1) pose = after(pose, upright(clamp(now - last, 0, 60) * .00045));  // about its own upright axis
       last = now;
       draw(mix);
       if (mix === 1) from = null;
@@ -296,7 +303,7 @@ const FIGURES = {
       const deep = k === 2;
       svg.classList.toggle("deep", deep);
       if (deep) {
-        [turn, tilt, turning, since] = [0, .16, true, performance.now()];
+        [pose, turning, since] = [FRONT, true, performance.now()];
         from = flat.map(([x, y]) => [x, y, 1, 0]);
         svg.setAttribute("tabindex", "0");
         svg.setAttribute("aria-label", `${ALT.proximity} Now in three dimensions: the arrow keys turn it.`);
@@ -309,15 +316,16 @@ const FIGURES = {
       s.note([
         "In random places, color and shape have to do all the work.",
         "The algorithm knew only the 16 traits. Look who moved house: the tortoise beside the birds, the sea snake beside the fish.",
-        "From the front, the birds and the insects look like one cluster. From the side they are far apart. Drag it sideways to turn it.",
+        `From the front, the birds and the insects look like one cluster. From the side they are far apart. Drag the map to turn it.${finger ? " To scroll the page, swipe beside the map." : ""}`,
       ][k]);
     }
     // The reader turns it by dragging (plot.js says which drags are the figure's), or with the arrow keys.
-    const turnBy = (dx, dy) => { turning = false; from = null; turn += dx; tilt = clamp(tilt + dy, -.2, 1.2); draw(); };
+    const turnBy = (sideways, over) => { turning = false; from = null; pose = after(level(over), after(upright(sideways), pose)); draw(); };
     turnable(svg, {
       on: () => view === 2,
+      every: () => true,  // the reader chose 3D with its button: there every drag turns the map, also straight up or down
       begin() { s.busy = true; s.stopPlay(); s.tell(null); },
-      by: (dx, dy) => turnBy(-dx * .009, dy * .006),
+      by: (dx, dy) => turnBy(-dx * .009, dy * .009),
       end() { s.busy = false; },
     });
     svg.addEventListener("keydown", (event) => {
@@ -328,7 +336,9 @@ const FIGURES = {
       turnBy(...by);
     });
     show(1);
-    return [(k) => { const next = [2, 2, 2, 0, 1][k % 5]; if (next !== view) show(next); }, 4200];
+    // Its own play stays out of 3D. There the map takes every drag of a finger, and a reader who only scrolls past
+    // must not have a swipe taken by a view that nobody chose.
+    return [(k) => show(k % 2), 4200];
   },
 
   lines(s) {

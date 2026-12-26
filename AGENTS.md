@@ -102,9 +102,14 @@ installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
   has not started within 2.5 s).
 - A figure that the reader turns by dragging uses `plot.js` `turnable`, and its style says
   `touch-action: pan-y pinch-zoom`: a finger's sideways drag turns it, and an up-and-down swipe
-  scrolls the page. Never `touch-action: none`: a figure must not trap the reader's scroll. Without
-  the helper a browser takes every drag steeper than 45 degrees for a scroll after the figure has
-  twitched, which a reader meets as a figure that sticks. A test drags with a finger.
+  scrolls the page. Without the helper a browser takes every drag steeper than 45 degrees for a
+  scroll after the figure has twitched, which a reader meets as a figure that sticks. A figure that
+  plays by itself must never take a reader's swipe up or down: they may only be scrolling past.
+  The one exception is a view that the reader chose with a button and can leave again, as the 3D
+  map of the article on similarity: there every drag turns it (`every`, with
+  `touch-action: pinch-zoom`), the figure's own play stays out of that view, and its note says
+  where to swipe to scroll. The owner asked for that on 26 December 2026, after a drag straight up,
+  meant to move the plot, had scrolled the page. Tests drag with a finger.
 - Many readers have a slow connection. A page downloads nothing large before the reader asks:
   Python on a click of Run, and a film on a press of play (`preload="none"`, a `poster`, no
   `autoplay`, under 4 MB; a test checks). A caption says what a film costs to download.
