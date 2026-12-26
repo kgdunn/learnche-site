@@ -30,10 +30,27 @@ pause.addEventListener("click", () => {
 });
 const demos = new WeakMap();
 
+// A figure is built when the reader first sees it, and is then several times as tall as the line that kept its
+// place. Built above the reader, who came from below or jumped past it, it would push the text they are reading
+// down the screen: no browser keeps their place then. So it is built at its old height and let go in one step.
+// Where its top is above the screen, the page scrolls by as much as its foot moved, and the text stays put.
+async function build(el, module) {
+  el.style.height = `${el.offsetHeight}px`;
+  el.style.overflow = "hidden";
+  try {
+    return await module.default(el, { still });
+  } finally {
+    const foot = el.getBoundingClientRect().bottom;
+    el.style.height = el.style.overflow = "";
+    const { top, bottom } = el.getBoundingClientRect();
+    if (top < 0 && bottom !== foot) scrollBy(0, bottom - foot);
+  }
+}
+
 async function toggleDemo(el, visible) {
   if (!demos.has(el)) {
     if (!visible) return;
-    demos.set(el, import(new URL(el.dataset.demo, location.href)).then((module) => module.default(el, { still })));
+    demos.set(el, import(new URL(el.dataset.demo, location.href)).then((module) => build(el, module)));
   }
   const demo = await demos.get(el);
   el.dataset.ready = "";

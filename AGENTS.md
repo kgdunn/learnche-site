@@ -120,6 +120,10 @@ installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
   changes height, so a note that goes from one line to two moves the whole page, again and again. A
   note has room for whole lines (`.demo .note`: lines of 1.5rem, and 3rem kept), and in the figures on similarity the tallest
   note so far keeps its room. The owner saw the page move on an iPad on 26 December 2026.
+- A figure is built when the reader first sees it, and is then several times as tall as the line
+  that kept its place. `motion.js` builds it at its old height and lets it go in one step: where its
+  top is above the screen, the page scrolls by as much as it grew. Without that, a reader who jumped
+  to a late section and scrolled back up saw the text jump about 600 px at every figure.
 - The strip of section words is fixed to the screen, so it takes no room in the page, and shows only
   where every word fits on one line. Its links jump, they do not glide: a glide would pass every
   figure on the way, and each would download its script.
