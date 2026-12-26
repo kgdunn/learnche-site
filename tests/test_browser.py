@@ -14,6 +14,7 @@ from tools.make_thumbnails import HIGH, RECIPES, WIDE
 pytestmark = pytest.mark.browser
 
 PAGES = ["/", "/articles/", "/courses/", "/publications/", "/about/", "/stats/", "/privacy/", "/404.html"]
+PAGES.append("/articles/tagged/data-science/")  # the list for one tag, with every other tag below it
 SOURCES = sorted(build.ROOT.glob("content/posts/*/index.md"))
 POSTS = [f"/articles/{source.parent.name}/" for source in SOURCES]
 RUNNABLE = [f"/articles/{source.parent.name}/" for source in SOURCES if "```python run" in source.read_text()]

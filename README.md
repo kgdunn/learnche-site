@@ -36,6 +36,9 @@ uv run pytest                       # the checks the pull request runs
    Optional: `sections: [Power, Precision, Prediction]`, one word for each `##` heading. Readers then
    get those words along the top of the screen as links to the sections, where they fit on one line.
 
+   Each tag at the foot of the article links to the list of every article with that tag, so spell
+   a tag as the other articles do.
+
    The article's card in the list shows a thumbnail, drawn once for dark mode and once for light:
    add a recipe for the article in `tools/make_thumbnails.py`, which names one of its figures, then
    run the tool and commit the two pictures. An article with no figure gets a small drawing in

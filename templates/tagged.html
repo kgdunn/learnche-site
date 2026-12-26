@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block main %}
+<header class="page-head">
+  <h1>Articles tagged &ldquo;{{ tag }}&rdquo;</h1>
+  <p class="lead">This tag is on {{ posts | length }} of the {{ total }} <a href="/articles/">articles</a>.</p>
+</header>
+<section class="band" aria-label="Articles tagged {{ tag }}">
+  <div class="cards">
+    {% for post in posts %}
+    {% with i = loop.index0 % 3 %}{% include "card.html" %}{% endwith %}
+    {% endfor %}
+  </div>
+</section>
+<nav class="band" aria-labelledby="all-tags">
+  <h2 id="all-tags" class="year" data-reveal>All tags</h2>
+  {# Each tag with the number of its articles; the one on this page is marked #}
+  <p class="tags">
+    {% for name, group in tags %}
+    <a href="{{ name | tag_url }}"{% if name == tag %} aria-current="page"{% endif %}>{{ name }} <small>{{ group | length }}</small></a>
+    {% endfor %}
+  </p>
+</nav>
+{% endblock %}

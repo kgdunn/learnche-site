@@ -102,6 +102,10 @@ installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
   an empty file, so the pages link the icon under `/site-assets/`.
 - `pages` in `build()` lists every page in reading order. The sitemap is made from it, and
   `tools/visits.py` counts exactly the sitemap's pages: a new kind of page goes into `pages`.
+- A tag at an article's foot links to `/articles/tagged/<tag>/`: the cards of every article with that
+  tag, newest first, and all tags below them, each with its count. The owner asked for that on
+  26 December 2026. These lists stay out of `pages`: they are links, and the statistics count the
+  articles. Spell a tag one way in every article: the build fails when two tags share an address.
 
 ## Rules
 
