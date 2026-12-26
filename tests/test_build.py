@@ -226,6 +226,12 @@ def test_a_long_title_may_break_after_its_slash(site):
     assert f"<title>{post.title} |" in page  # the tab's title is plain text
 
 
+def test_the_about_page_gives_the_owners_address_as_a_mail_link(site):
+    """The owner asked for it on 26 December 2026, once the mailbox at learnche.org worked."""
+    page = (build.OUT / "about/index.html").read_text()
+    assert '<a href="mailto:Kevin.Dunn@learnche.org">Kevin.Dunn@learnche.org</a>' in page  # opens no new tab
+
+
 def test_every_shell_step_of_the_workflow_parses():
     """A quote that bash cannot close fails only on main, at deploy time: catch it here."""
     workflow = yaml.safe_load((ROOT / ".github/workflows/site.yml").read_text())
