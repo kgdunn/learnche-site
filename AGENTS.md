@@ -19,8 +19,8 @@ static/css/site.css the one stylesheet; numbered sections, colour tokens for lig
 static/js/          motion.js (scroll reveal, demos, scroll figures), math.js (KaTeX),
                     run-python.js + python-worker.js (Pyodide), demos/ (home page figure),
                     readers.js (page-view sparklines from /_stats/site.json)
-                    article.js (on articles: the bar that shows how far the reader is, and "Cite this
-                    article" at the head, with the citation and a copy button)
+                    article.js (on articles: the bar that shows how far the reader is, the strip of
+                    section words under it, and "Cite this article" with a copy button)
                     plot.js (helpers for the articles' figures: scales, least squares, dragging)
                     mode.js (the light/dark switch; keeps the choice under the book's keys)
 tools/              import_posts.py (Medium), make_pdfs.py (Chromium), zenodo.py (DOIs),
@@ -46,7 +46,8 @@ installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
 ## How the builder works
 
 - An article's front matter: `title`, `date` (required); `summary`, `tags`, `draft`, `original`,
-  `doi` (optional). A `draft: true` or a future `date` is left out unless `--drafts`.
+  `doi`, `sections` (optional). `sections` is one word for each `##` heading, in order: the strip of
+  links along the top of the screen. The author chooses the words; the build fails on a wrong count. A `draft: true` or a future `date` is left out unless `--drafts`.
 - `build.render_markdown` reports the browser features a page needs (`math`, `python`), and the
   base template loads KaTeX or the Python runner only then.
 - `![alt](figures:path/to.png)` fetches a file from a repository named in `site.yaml` `sources`
@@ -119,6 +120,9 @@ installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
   changes height, so a note that goes from one line to two moves the whole page, again and again. A
   note has room for whole lines (`.demo .note`: lines of 1.5rem, and 3rem kept), and in the figures on similarity the tallest
   note so far keeps its room. The owner saw the page move on an iPad on 26 December 2026.
+- The strip of section words is fixed to the screen, so it takes no room in the page, and shows only
+  where every word fits on one line. Its links jump, they do not glide: a glide would pass every
+  figure on the way, and each would download its script.
 - Many readers have a slow connection. A page downloads nothing large before the reader asks:
   Python on a click of Run, and a film on a press of play (`preload="none"`, a `poster`, no
   `autoplay`, under 4 MB; a test checks). A caption says what a film costs to download.

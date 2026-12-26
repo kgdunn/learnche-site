@@ -170,6 +170,20 @@ main { padding-inline: clamp(1rem, 4vw, 2.5rem); }
 .cite p { margin: 0; overflow-wrap: anywhere; }
 /* How far the reader is through an article: a thin bar along the top of the screen, which article.js fills. */
 .read-bar { position: fixed; z-index: 20; inset: 0 0 auto; height: 3px; background: var(--accent); transform: scaleX(0); transform-origin: 0 0; }
+/* The sections of an article, one word each, along the top of the screen while the reader is in the text.
+   article.js gives `fits` where the words fit on one line, and `shown` once the article's head has gone by.
+   The strip is fixed, so it takes no room in the page and nothing moves when it comes or goes. */
+.sections {
+  position: fixed; z-index: 19; inset: 0 0 auto; padding: 3px clamp(1rem, 4vw, 2.5rem) 0;
+  background: var(--bg); border-bottom: 1px solid var(--line); transition: opacity 0.2s, visibility 0.2s;
+}
+.sections:not(.fits.shown) { opacity: 0; visibility: hidden; }
+/* As wide as the figures, not the text column: eleven words need about 660 px, which an iPad held upright has. */
+.sections > div { display: flex; justify-content: space-between; gap: 0.75rem; max-width: var(--wide); margin-inline: auto; white-space: nowrap; }
+.sections a { padding: 0.65rem 0; font-size: 0.8rem; color: var(--muted); text-decoration: none; }
+.sections a:hover, .sections a[aria-current] { color: var(--accent); }
+.sections a[aria-current] { box-shadow: inset 0 -2px var(--accent); }  /* a line, not bold: no word changes width */
+.prose :is(h2, h3) { scroll-margin-top: 3.5rem; }  /* a heading that a link goes to stops below the strip */
 /* "Cite this article", at the head: the citation opens under the line and is as wide as the text, so it fits any
    screen with no script to place it. The link is the last on its line and reaches down to the box (the padding),
    so a mouse can move into the box without losing it. */

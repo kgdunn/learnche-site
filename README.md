@@ -33,6 +33,9 @@ uv run pytest                       # the checks the pull request runs
    ---
    ```
 
+   Optional: `sections: [Power, Precision, Prediction]`, one word for each `##` heading. Readers then
+   get those words along the top of the screen as links to the sections, where they fit on one line.
+
 3. Preview it, then remove `draft: true`.
 4. Open a pull request. Once it merges, the site is published. An article with a future `date`
    waits: the site is rebuilt every morning, and the article appears on that day.
