@@ -57,7 +57,7 @@ C. Tseng and others (2025), "Shape It Up: An Empirically Grounded Approach for D
 
 ## 2. Color
 
-We mentioned it above but color can also be more nuanced. Picking discrete colors (e.g. [from matplotlib](https://matplotlib.org/stable/users/explain/colors/colormaps.html#qualitative)) can be mapped to categories. However colors can also lie on a continuous scale (e.g. income: low as blue and high as red) to designate a sliding scale of similarity. If many points are to be visualized then also apply transparency (alpha) to provide a layered effect.
+We mentioned it above but color can also be more nuanced. Picking discrete colors (e.g. [from matplotlib](https://matplotlib.org/stable/users/explain/colors/colormaps.html#qualitative)) can be mapped to categories. However colors can also lie on a continuous scale (e.g. income: low as blue and high as yellow) to designate a sliding scale of similarity. If many points are to be visualized then also apply transparency (alpha) to provide a layered effect.
 
 <div class="demo" data-demo="animals.js" data-cue="color">
 <p>Interactive figure: the same animals, colored by kind, or by how alike they are to one of them. It needs JavaScript.</p>
@@ -65,8 +65,9 @@ We mentioned it above but color can also be more nuanced. Picking discrete color
 <p class="demo-caption">Color used both ways: five colors for the same five kinds of animal as in the first figure, and color as a scale. The scale comes
 in three color maps that were made for showing numbers: <a href="https://www.fabiocrameri.ch/colourmaps/">batlow</a>
 (F. Crameri), <a href="https://bids.github.io/colormap/">viridis</a> (S. van der Walt and N. Smith) and
-<a href="https://doi.org/10.1371/journal.pone.0199239">cividis</a> (J. Nuñez and others). On the scale, tap any animal
-to see which others resemble it.</p>
+<a href="https://doi.org/10.1371/journal.pone.0199239">cividis</a> (J. Nuñez and others). Each runs in even steps
+from dark to light, and can also be read by people who do not see every color. On the scale, tap any animal to see
+which others resemble it.</p>
 
 <p class="sources">Reference: C. Tseng and others (2023), "Measuring Categorical Perception in Color-Coded Scatterplots",
 <a class="doi" href="https://doi.org/10.1145/3544548.3581416">doi:10.1145/3544548.3581416</a>.</p>
@@ -138,9 +139,11 @@ In a similar vein, you could sketch a border or boundary around markers that clu
 <div class="demo" data-demo="animals.js" data-cue="boundaries">
 <p>Interactive figure: a map of the animals with borders that appear as you zoom out. It needs JavaScript.</p>
 </div>
-<p class="demo-caption">One run of an algorithm draws its groups as facts. So the groups were found 500 times more, each
-time on traits drawn anew from the 16, with other settings and in another random order. The more of those runs drew a
-border, the thicker and darker it is.</p>
+<p class="demo-caption">Each run of the boundary discovery algorithm has a random start. It is the
+<a href="https://en.wikipedia.org/wiki/Louvain_method">Louvain</a> algorithm: every animal starts as a group of its own,
+and animals and whole groups keep joining for as long as that leaves more links between close matches inside a group
+than chance would; here each run also draws the 16 traits and the settings anew. Run it 500 times, and you can show
+consistent borders with darker and thicker lines.</p>
 
 ## 9. Background shading
 
@@ -174,6 +177,8 @@ Combinations of these 10 techniques can be used to great effect. So do not force
 <div class="demo" data-demo="animals.js" data-cue="all">
 <p>Interactive figure: ten switches, one for each way, over the same hundred animals. It needs JavaScript.</p>
 </div>
+
+What about dissimilarity and outliers? Proximity and lines show them best: a large distance on the map, or no line at all. The scorpion is the outlier among these animals: no other animal matches it on more than 12 of the 16 traits, so it stands alone on the map and is the last animal that a line reaches. A boundary hides this, because the scorpion still falls inside one of the seven countries.
 
 We're at the cusp of an age where AI prompts conjure up working code. So it is helpful to have a deeper understanding of **why** these similarity visualizations work, and exactly what to request when prompting.
 

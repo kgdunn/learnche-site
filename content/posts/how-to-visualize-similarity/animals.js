@@ -429,9 +429,10 @@ const FIGURES = {
     const set = slider(s, "Join more animals", 6, (value) => { v = value; show(); });
     function show() {
       const least = 16 - v, count = s.join(least, of), who = of === null ? "animals" : `the ${s.animals[of].name} and those`;
+      const alone = s.animals.filter((a, i) => !s.animals.some((b, j) => j !== i && alike(a, b) >= least));  // no line reaches them
       s.only(of === null ? null : (a, i) => i === of || alike(a, s.animals[of]) >= least);
       s.note(`${count} ${count === 1 ? "line" : "lines"}, between ${who} that match on ${least === 16 ? "all 16" : `at least ${least} of the 16`} traits. `
-        + (of !== null ? "Tap it again for all the lines." : least > 14 ? "They stay inside the clusters." : least > 13 ? "The first long lines appear." : least > 11 ? "The long lines start to hide the short ones." : "Everything is joined, so nothing stands out."));
+        + (of !== null ? "Tap it again for all the lines." : alone.length === 1 ? `Only the ${alone[0].name} has no line yet: an outlier.` : least > 14 ? "They stay inside the clusters." : least > 13 ? "The first long lines appear." : least > 11 ? "The long lines start to hide the short ones." : "Everything is joined, so nothing stands out."));
     }
     s.svg.addEventListener("click", (event) => {
       const i = s.nearest(event);
@@ -539,15 +540,18 @@ const FIGURES = {
       return discs;
     };
     const plan = cuts.map((k) => settle(cut(k)));
-    s.$(".zoo").insertAdjacentHTML("afterend", `<svg class="tree" viewBox="0 0 ${W} 96" role="img" aria-label="The tree behind the groups" hidden>${branches()}<path class="cut"/></svg>`);
+    // The tree's own picture: the leaves stand at FOOT, and a merge at its height in the tree. It is tall, so that the
+    // many low merges can be told apart (the owner asked for more vertical stretch, 27 December 2026).
+    const FOOT = 170, top = tree.at(-1)[2], level = (h) => FOOT - h / top * (FOOT - 8);
+    s.$(".zoo").insertAdjacentHTML("afterend", `<svg class="tree" viewBox="0 0 ${W} ${FOOT + 6}" role="img" aria-label="The tree behind the groups" hidden>${branches()}<path class="cut"/></svg>`);
     function branches() {
-      const at = {}, top = tree.at(-1)[2], y = (h) => 90 - h / top * 82;
-      leaves.forEach((leaf, k) => (at[leaf] = [4 + k * (W - 8) / (n - 1), 90]));
-      const d = tree.map(([a, b, h], k) => { const [xa, ya] = at[a], [xb, yb] = at[b]; at[n + k] = [(xa + xb) / 2, y(h)]; return `M${xa.toFixed(1)} ${ya.toFixed(1)}V${y(h).toFixed(1)}H${xb.toFixed(1)}V${yb.toFixed(1)}`; });
-      return `<path d="${d.join("")}"/>${leaves.map((leaf) => `<circle class="k${s.animals[leaf].kind}" cx="${at[leaf][0].toFixed(1)}" cy="92" r="1.8"/>`).join("")}`;
+      const at = {};
+      leaves.forEach((leaf, k) => (at[leaf] = [4 + k * (W - 8) / (n - 1), FOOT]));
+      const d = tree.map(([a, b, h], k) => { const [xa, ya] = at[a], [xb, yb] = at[b], y = level(h); at[n + k] = [(xa + xb) / 2, y]; return `M${xa.toFixed(1)} ${ya.toFixed(1)}V${y.toFixed(1)}H${xb.toFixed(1)}V${yb.toFixed(1)}`; });
+      return `<path d="${d.join("")}"/>${leaves.map((leaf) => `<circle class="k${s.animals[leaf].kind}" cx="${at[leaf][0].toFixed(1)}" cy="${FOOT + 2}" r="1.8"/>`).join("")}`;
     }
     const set = slider(s, "Go deeper into the tree", cuts.length - 1, (v) => {
-      const discs = plan[v], places = [], top = tree.at(-1)[2], k = cuts[v];
+      const discs = plan[v], places = [], k = cuts[v];
       s.tell(null);
       discs.forEach(({ own, x, y, r }) => own.forEach((i, m) => {
         const far = own.length === 1 ? 0 : (r - 3 - R) * Math.sqrt((m + .5) / own.length) * 1.04, angle = m * 2.39996;
@@ -555,7 +559,7 @@ const FIGURES = {
       }));
       s.put(places);
       s.$(".rings").innerHTML = discs.map(({ x, y, r }) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}"/>`).join("");
-      const [upper, lower] = [k === 1 ? top * 1.06 : tree[n - k][2], tree[n - 1 - k]?.[2] ?? 0], y = 90 - (upper + lower) / 2 / top * 82;
+      const [upper, lower] = [k === 1 ? top * 1.06 : tree[n - k][2], tree[n - 1 - k]?.[2] ?? 0], y = level((upper + lower) / 2);
       s.$(".tree .cut").setAttribute("d", `M0 ${y.toFixed(1)}H${W}`);
       const large = discs.map(({ own }) => own.map((i) => s.animals[i])).sort((a, b) => b.length - a.length);
       s.note(k === 1 ? "One group: all 100 animals. Go deeper to split it." : k < 7 ? `${k} groups: ${large.map(counts).join("; ")}.`
