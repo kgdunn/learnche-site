@@ -70,6 +70,32 @@ const observer = new IntersectionObserver((entries) => {
 const selector = "[data-reveal], [data-demo], .prose > :is(figure, .demo, .math.block, .run-python, blockquote, pre)";
 document.querySelectorAll(selector).forEach((el) => observer.observe(el));
 
+// A slider says what it does for as long as the reader holds it: its data-hint, in a bubble above its thumb (after
+// the sliders of "A Visual Exploration of Gaussian Processes", Görtler and others, distill.pub, 2019). The bubble
+// lies over the page, so nothing moves to make room for it. A slider that a figure moves by itself says nothing.
+const bubble = Object.assign(document.createElement("div"), { className: "slider-hint on-screen", hidden: true });
+const hinted = (event) => (event.target.matches?.('input[type="range"][data-hint]') ? event.target : null);
+let held = null;
+function say() {
+  const { left, top, width } = held.getBoundingClientRect(), THUMB = 18;  // px: about a thumb's width in every browser
+  const low = +held.min, high = held.max === "" ? 100 : +held.max, along = (held.value - low) / (high - low || 1);
+  if (!bubble.isConnected) document.body.append(bubble);
+  bubble.textContent = held.dataset.hint;
+  bubble.hidden = false;
+  const half = bubble.offsetWidth / 2 + 6, at = left + THUMB / 2 + along * (width - THUMB);
+  bubble.style.left = `${Math.min(Math.max(at, half), document.documentElement.clientWidth - half)}px`;  // whole on the screen
+  bubble.style.top = `${top}px`;
+}
+const hold = (event) => { if ((held = hinted(event))) say(); };
+const release = () => { held = null; bubble.hidden = true; };
+addEventListener("pointerdown", hold, true);
+addEventListener("keydown", (event) => /^(Arrow|Home|End|Page)/.test(event.key) && hold(event), true);  // the keyboard holds it too
+addEventListener("input", (event) => held && held === event.target && say(), true);
+addEventListener("scroll", () => held && say(), true);  // it stays with its slider
+for (const kind of ["pointerup", "pointercancel"]) addEventListener(kind, release, true);
+addEventListener("focusout", (event) => event.target === held && release(), true);  // not when the slider held before loses the focus
+addEventListener("focusin", (event) => hinted(event)?.setAttribute("aria-description", event.target.dataset.hint), true);  // and a screen reader hears it
+
 // Scrollytelling: the frames are the images inside .scrolly; each image's alt text is its caption.
 for (const box of document.querySelectorAll(".scrolly")) {
   const frames = [...box.querySelectorAll("img")];

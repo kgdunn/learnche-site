@@ -34,7 +34,7 @@ export default function (box, { still }) {
     <canvas class="mini" role="img" aria-label="Prediction error against adaptation rate: high at both ends, lowest in between"></canvas>
     <div class="controls">
       <label for="adapt-rate">Adaptation rate</label>
-      <input id="adapt-rate" type="range" min="0" max="100" step="1" value="${BEST[0]}">
+      <input id="adapt-rate" type="range" min="0" max="100" step="1" value="${BEST[0]}" data-hint="How fast the model follows new data: to the left it lags the drift, to the right it chases the noise.">
       <output for="adapt-rate"></output>
     </div>
     <div class="readout" aria-live="off"><span>Prediction error = <b class="error"></b></span><span>Lowest possible = <b>${BEST[1].toFixed(2)}</b></span></div>`;

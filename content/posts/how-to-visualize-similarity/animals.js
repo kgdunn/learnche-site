@@ -248,8 +248,9 @@ function buttons(s, words, press) {
   all.forEach((b, k) => b.addEventListener("click", () => press(k)));
   return (k) => all.forEach((b, j) => b.setAttribute("aria-pressed", j === k));
 }
-function slider(s, words, steps, move) {
-  s.$(".controls").innerHTML = `<label>${words}</label><input type="range" min="0" max="${steps}" value="0" aria-label="${words}">`;
+// hint: what the slider does, said above its thumb for as long as the reader holds it (motion.js).
+function slider(s, words, steps, hint, move) {
+  s.$(".controls").innerHTML = `<label>${words}</label><input type="range" min="0" max="${steps}" value="0" aria-label="${words}" data-hint="${hint}">`;
   const input = s.$("input");
   input.addEventListener("input", () => move(+input.value));
   return (v) => { input.value = v; move(v); };
@@ -690,7 +691,7 @@ const FIGURES = {
     s.draw(new Set(["color"]));
     s.put(s.mapped);
     let v = 1, of = null;
-    const set = slider(s, "Join more animals", 6, (value) => { v = value; show(); });
+    const set = slider(s, "Join more animals", 6, "Each step asks one trait fewer of two animals before a line joins them.", (value) => { v = value; show(); });
     function show() {
       const least = 16 - v, count = s.join(least, of), who = of === null ? "animals" : `the ${s.animals[of].name} and those`;
       const alone = s.animals.filter((a, i) => !s.animals.some((b, j) => j !== i && alike(a, b) >= least));  // no line reaches them
@@ -728,7 +729,7 @@ const FIGURES = {
     ];
     s.notes = WORDS.flat();
     let many = true, zoom = 0;  // one run draws every border as a fact; the reruns say how often each one returns
-    const set = slider(s, "Zoom in", 100, (v) => {
+    const set = slider(s, "Zoom in", 100, "Zooms in on the map: the names of the regions make way for those of the animals.", (v) => {
       zoom = v;
       const z = 1 + 4 * (v / 100), w = W / z, h = H / z, close = clamp((z - 1) / 1.6, 0, 1);
       const [cx, cy] = [200 + 98 * close, 160 - 68 * close];  // towards the coast where the sea lion and the seal part
@@ -814,7 +815,7 @@ const FIGURES = {
       const d = tree.map(([a, b, h], k) => { const [xa, ya] = at[a], [xb, yb] = at[b], y = level(h); at[n + k] = [(xa + xb) / 2, y]; return `M${xa.toFixed(1)} ${ya.toFixed(1)}V${y.toFixed(1)}H${xb.toFixed(1)}V${yb.toFixed(1)}`; });
       return `<path d="${d.join("")}"/>${leaves.map((leaf) => `<circle class="k${s.animals[leaf].kind}" cx="${at[leaf][0].toFixed(1)}" cy="${FOOT + 2}" r="1.8"/>`).join("")}`;
     }
-    const set = slider(s, "Go deeper into the tree", cuts.length - 1, (v) => {
+    const set = slider(s, "Go deeper into the tree", cuts.length - 1, "Cuts the tree lower down: more clusters, and smaller ones.", (v) => {
       const discs = plan[v], places = [], k = cuts[v];
       s.tell(null);
       discs.forEach(({ own, x, y, r }) => own.forEach((i, m) => {

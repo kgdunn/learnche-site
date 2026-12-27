@@ -14,7 +14,7 @@ export default function (box, { still }) {
     <canvas role="img" aria-label="Interaction plot of browning time against butter, one line for each flour. The fourth experiment, regular flour with 240 g butter, is an open circle."></canvas>
     <div class="controls">
       <label for="guess-fourth">Your prediction: regular flour, 240 g butter</label>
-      <input id="guess-fourth" type="range" min="10" max="30" step="0.5" value="${ADDED}">
+      <input id="guess-fourth" type="range" min="10" max="30" step="0.5" value="${ADDED}" data-hint="Moves the open circle to the browning time you expect for the fourth experiment.">
       <output for="guess-fourth"></output>
       <button type="button">Bake it</button>
     </div>

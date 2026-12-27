@@ -66,7 +66,7 @@ export default function (box, { still }) {
   box.innerHTML = `
     <div class="controls">${names.map((name) => `<button type="button" aria-pressed="false">${name}</button>`).join("")}</div>
     <canvas class="cube" role="img" aria-label="A cube of 27 points, with a run of the design at the filled ones"></canvas>
-    <div class="controls"><label for="cube-turn">Turn the cube</label><input id="cube-turn" type="range" min="0" max="360" value="35"></div>
+    <div class="controls"><label for="cube-turn">Turn the cube</label><input id="cube-turn" type="range" min="0" max="360" value="35" data-hint="Turns the cube about its upright axis, so that the runs at the back come to the front."></div>
     <div class="gauges" aria-live="off">
       <span>Runs</span><span></span><b></b>
       <span>Terms it can fit</span><span></span><b></b>
@@ -113,8 +113,9 @@ export default function (box, { still }) {
     box.querySelector(".gauges").ariaLive = "polite";  // quiet while the cube plays by itself
   }
   function play(now) {  // a turn every 18 s, and the next family every 3.5 s
-    const name = names[Math.floor((now - began) / 3500) % names.length];
-    turn.value = (35 + (now - began) * 0.02) % 360;
+    const since = Math.max(0, now - began);  // a frame's time can lie just before the moment the play began
+    const name = names[Math.floor(since / 3500) % names.length];
+    turn.value = (35 + since * 0.02) % 360;
     if (!chosen(name)) choose(name);
     draw();
     frameId = requestAnimationFrame(play);

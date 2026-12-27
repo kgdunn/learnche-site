@@ -16,7 +16,7 @@ const turn = (p, i, n, long) => ease((p - (1 - long) * (i / (n - 1))) / long);
 export default async function (box, { still }) {
   box.innerHTML = `
     <canvas class="unfold" role="img" aria-label="Data of 55 nylon batches: a cube of ten sheets that unfolds into a table, whose rows become dots on a map of the batches."></canvas>
-    <div class="controls"><label for="unfold-batches">Unfold</label><input id="unfold-batches" type="range" min="0" max="2" step="0.01" value="${still ? 2 : 0}"></div>
+    <div class="controls"><label for="unfold-batches">Unfold</label><input id="unfold-batches" type="range" min="0" max="2" step="0.01" value="${still ? 2 : 0}" data-hint="First half: the ten sheets come off the cube and lie side by side. Second half: each row shrinks to one dot."></div>
     <p class="note"></p>`;
   const canvas = box.querySelector("canvas"), slider = box.querySelector("input"), note = box.querySelector(".note");
   const [grey, { nylon }] = await Promise.all([picture("nylon.png"), fetch(new URL("batches.json", import.meta.url)).then((r) => r.json())]);

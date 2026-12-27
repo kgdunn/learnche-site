@@ -56,7 +56,7 @@ export default async function (box, { still }) {
     </table>
     <div class="controls" hidden>
       <label for="cell-entry-size">Effect to find</label>
-      <input id="cell-entry-size" type="range" min="0" max="${sizes.length - 1}" step="1" value="${size}">
+      <input id="cell-entry-size" type="range" min="0" max="${sizes.length - 1}" step="1" value="${size}" data-hint="The size of the effect you hope to find, as a multiple of the noise. Every number in the column follows it.">
       <output for="cell-entry-size"></output>
     </div>
     <p class="note"></p>`;

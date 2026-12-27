@@ -12,7 +12,7 @@ const WHY = `Why this is hard: people judge lengths well, but <a href="https://m
 export default function (box, { still }) {
   box.innerHTML = `<p class="ask on-screen"></p><svg class="eye" viewBox="0 0 ${W} ${H}" role="img" aria-label="Two circles. The slider changes the size of the right one.">
       <rect width="${W / 2 + 60}" height="${H}" rx="8"/><circle class="left"/><circle class="right"/><circle class="true under"/><circle class="true"/></svg>
-    <div class="controls"><input type="range" min="12" max="78" step="0.25" aria-label="Size of the right circle">
+    <div class="controls"><input type="range" min="12" max="78" step="0.25" aria-label="Size of the right circle" data-hint="Changes the size of the right circle only.">
       <button type="button">Check my answer</button></div><p class="note" aria-live="polite"></p>`;
   const $ = (selector) => box.querySelector(selector), input = $("input"), button = $("button"), ask = $(".ask"), note = $(".note");
   let round = 0, measured = false, touched = false, timer = 0, t = 0;

@@ -45,7 +45,7 @@ export default function (box, { still }) {
     <div class="controls suspects">${SUSPECTS.map(({ name }) => `<button type="button" aria-pressed="false">${name}</button>`).join("")}</div>
     <div class="controls" hidden>
       <label for="house-outdoors">Outdoors</label>
-      <input id="house-outdoors" type="range" min="-5" max="15" step="1" value="2">
+      <input id="house-outdoors" type="range" min="-5" max="15" step="1" value="2" data-hint="The temperature outdoors. Each circle follows the heat that its suspect lets out.">
       <output for="house-outdoors"></output>
       <button type="button" class="quiet">Ask again</button>
     </div>`;

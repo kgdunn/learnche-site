@@ -18,7 +18,7 @@ export default function (box, { still }) {
     <canvas role="img" aria-label="Scatter plot with the fitted line, its confidence band, and the prediction band"></canvas>
     <div class="controls">
       <label for="r2-count">Experiments</label>
-      <input id="r2-count" type="range" min="0" max="100" step="1" value="${still ? 100 : 0}">
+      <input id="r2-count" type="range" min="0" max="100" step="1" value="${still ? 100 : 0}" data-hint="Adds experiments from the same process. Watch which numbers settle, and which interval narrows.">
       <output for="r2-count"></output>
     </div>
     <div class="readout" aria-live="off">
