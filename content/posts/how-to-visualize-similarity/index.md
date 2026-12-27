@@ -1,13 +1,13 @@
 ---
 title: How to visualize similarity?
-date: 2026-12-26
+date: 2026-12-27
 summary: How can one visualize something as abstract as "(dis)similarity"? Ten ways, all shown on the same
   hundred animals.
 tags:
 - visualization
 - similarity
 - data science
-sections: [Shape, Color, Textures, Labels, Size, Proximity, Lines, Boundaries, Shading, Animation, Combinations]
+sections: [Shape, Color, Textures, Labels, Size, Proximity, Lines, Heatmap, Boundaries, Animation, Combinations]
 ---
 
 Similarity metrics are fairly intangible. Visualizing similarity is about turning them into an intuitive understanding for a subject matter expert, without additional mental overload.
@@ -29,8 +29,8 @@ The table lists the ten ways: what each one shows, and where it goes wrong. It u
 | [5. Size](#5-size) | **Trait** or **pairs** on a scale, read roughly | Area is underestimated, and large markers cover small ones |
 | [6. Proximity](#6-proximity) | **Pairs**, all at once | No flat map keeps every distance |
 | [7. Lines](#7-lines) | **Pairs**, the strongest only | Clutter: 100 items have 4950 pairs |
-| [8. Boundaries](#8-boundaries) | **Groups**, at one level of detail | A hard divide, even if an item can belong in two groups simultaneously |
-| [9. Background shading](#9-background-shading) | **Groups**, at one level of detail | Its colors compete with those of the markers |
+| [8. Heatmap](#8-heatmap) | **Pairs**, every one of them | Needs a good order of its rows, and room: 100 items take 10 000 cells |
+| [9. Boundaries and shading](#9-boundaries-and-shading) | **Groups**, at one level of detail | A hard divide, even if an item can belong in two groups simultaneously |
 | [10. Temporal animation](#10-temporal-animation) | **Groups**, built up step by step | The reader must remember what came before |
 
 ## 1. Shape
@@ -117,7 +117,9 @@ Here again the theory of maps helps make something easy to see. Things drawn clo
 </div>
 <p class="demo-caption">The 2D map comes from t-SNE: close matches stay close, but the distance between two far-apart
 clusters says little. The 3D map shows three principal components, where the large distances do count, and the third takes the
-explained variation from 55% to 68%. In both, the markers are eased apart so that none overlap.</p>
+explained variation from 55% to 68%. In both, the markers are eased apart so that none overlap. t-SNE starts from random
+places, so each run draws another map: this one was picked from 24 runs, because it keeps every group of way 9 in one piece.
+Press "Other runs" to see 60 more.</p>
 
 ## 7. Lines
 
@@ -132,9 +134,23 @@ the dolphin's run to the seals and to the fish.</p>
 <p class="sources">Reference: M. Ghoniem and others (2005), "On the Readability of Graphs Using Node-Link and Matrix-Based
 Representations: A Controlled Experiment and Statistical Analysis", <a class="doi" href="https://doi.org/10.1057/palgrave.ivs.9500092">doi:10.1057/palgrave.ivs.9500092</a>.</p>
 
-## 8. Boundaries
+## 8. Heatmap
 
-In a similar vein, you could sketch a border or boundary around markers that cluster together. Once more the theory of maps helps highlight this concept by looking at how a mapping app starts to show country borders as you zoom out. It is also a good insight that drawing such borders makes no sense when at a detailed zoom level.
+A heatmap gives every item a row and a column, and the color of a cell shows how similar its two items are. Every pair is visible at once: no pair is left out, as with lines, and no distance is distorted, as on a 2D map. The order of the rows and columns decides what you see though. A heatmap should not just be shown in one default order, if it can tell a different story with another order. Mike Bostock's [matrix of the characters in Les Misérables](https://bost.ocks.org/mike/miserables/) shows how powerful this is: pick another order, and the rows and columns glide to their new places.
+
+<div class="demo" data-demo="animals.js" data-cue="heatmap">
+<p>Interactive figure: a square with a row and a column for each animal, colored by how many traits two animals share, and buttons that change the order of the rows. It needs JavaScript.</p>
+</div>
+<p class="demo-caption">Each order tells its own story. Tap a cell to see its two animals; the last button then orders all
+animals by how much they are like the animal of that row.</p>
+
+<p class="sources">References: L. Wilkinson and M. Friendly (2009), "The History of the Cluster Heat Map",
+<a class="doi" href="https://doi.org/10.1198/tas.2009.0033">doi:10.1198/tas.2009.0033</a>; M. Behrisch and others (2016), "Matrix Reordering Methods for Table and Network Visualization",
+<a class="doi" href="https://doi.org/10.1111/cgf.12935">doi:10.1111/cgf.12935</a>.</p>
+
+## 9. Boundaries and shading
+
+Back on the map, you could sketch a border or boundary around markers that cluster together. Once more the theory of maps helps highlight this concept by looking at how a mapping app starts to show country borders as you zoom out. It is also a good insight that drawing such borders makes no sense when at a detailed zoom level.
 
 <div class="demo" data-demo="animals.js" data-cue="boundaries">
 <p>Interactive figure: a map of the animals with borders that appear as you zoom out. It needs JavaScript.</p>
@@ -143,8 +159,6 @@ In a similar vein, you could sketch a border or boundary around markers that clu
 <a href="https://en.wikipedia.org/wiki/Louvain_method">Louvain</a> algorithm: every animal starts as its own group, and
 clusters are formed by joining close matches in a random order; here each run also draws the 16 traits and the settings
 anew. Run it 500 times, and you can show consistent borders with darker and thicker lines.</p>
-
-## 9. Background shading
 
 As with boundaries, distinctly colored backgrounds can be used to subtly indicate the elements drawn over that common background color belong together in some way. Graph algorithms like the [Leiden](https://en.wikipedia.org/wiki/Leiden_algorithm) or the [Louvain](https://en.wikipedia.org/wiki/Louvain_method) clustering can be used to discover regions to be colored.
 
@@ -161,8 +175,8 @@ You can also imagine an interface with a slider that adjusts thresholds in an un
 <div class="demo" data-demo="animals.js" data-cue="animation">
 <p>Interactive figure: a slider that splits the animals into more and more groups, down a hidden tree. It needs JavaScript.</p>
 </div>
-<p class="demo-caption">The tree is built from the 16 traits. It files the tortoise with the mammals, where the prior two
-methods we showed had it land up in the cluster with the birds: an animal between two clusters goes either way. A good
+<p class="demo-caption">The tree is built from the 16 traits. It files the tortoise with the mammals, where the boundaries and
+the shading had it land up in the cluster with the birds: an animal between two clusters goes either way. A good
 visualization shows that ambiguity.</p>
 
 <p class="sources">References: B. Tversky and others (2002), "Animation: can it facilitate?",
@@ -174,7 +188,7 @@ visualization shows that ambiguity.</p>
 Combinations of these 10 techniques can be used to great effect. So do not force-feed the viewer the message using most of them. Rather use a few of them to emphasize an unexpected similarity.
 
 <div class="demo" data-demo="animals.js" data-cue="all">
-<p>Interactive figure: ten switches, one for each way, over the same hundred animals. It needs JavaScript.</p>
+<p>Interactive figure: ten switches over the same hundred animals, each for a way that can be laid over the others. It needs JavaScript.</p>
 </div>
 
 What about dissimilarity and outliers? Proximity and lines show them best: a large distance on the map, or no line at all. The scorpion is the outlier among these animals: no other animal matches it on more than 12 of the 16 traits, so it stands alone on the map and is the last animal that a line reaches. A boundary hides this, because the scorpion still falls inside one of the seven countries.

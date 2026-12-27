@@ -470,7 +470,7 @@ def test_the_light_dark_switch_sits_at_the_top_right_on_the_row_of_the_name(brow
 
 
 def similar_animals(browser, cue):
-    """One of the ten figures on similarity, in its finished state."""
+    """One of the figures on similarity, in its finished state."""
     chromium, base = browser
     page = chromium.new_page(viewport={"width": 375, "height": 800})
     page.add_init_script(STILL)
@@ -599,6 +599,122 @@ def test_a_figure_keeps_its_height_as_its_note_changes(browser):
             figure.locator("input").fill(zoom)
             heights.append(figure.bounding_box()["height"])
         assert len(set(heights)) == 1, (width, heights)
+    page.close()
+
+
+# How often the kind changes from one row of the heatmap to the next: read from the strip along its left side.
+KIND_CHANGES = """(figure) => {
+  const canvas = figure.querySelector("canvas"), cell = canvas.width / 105, ctx = canvas.getContext("2d");
+  const read = (row) => ctx.getImageData(Math.round(2 * cell), Math.round((5.5 + row) * cell), 1, 1).data.join();
+  const colors = [...Array(100).keys()].map(read);
+  return colors.filter((color, row) => row && color !== colors[row - 1]).length;
+}"""
+
+
+def test_the_heatmap_tells_another_story_in_each_order_and_names_a_tapped_pair(browser):
+    """The owner asked for the heatmap as a way of its own, in more than one order (27 December 2026): "A heatmap
+    should not just be one default reordering if it can tell a different story with another re ordering"."""
+    page, figure = similar_animals(browser, "heatmap")
+    canvas, note, tag = figure.locator("canvas"), figure.locator(".note"), figure.locator(".tag")
+    buttons = figure.locator(".controls button")
+    page.wait_for_function("() => document.querySelector('[data-cue=heatmap] canvas').width > 300")
+    box = canvas.bounding_box()
+    assert abs(box["width"] - box["height"]) < 1 and 280 < box["width"] <= 375  # a square that fills the phone
+    assert buttons.all_inner_texts() == ["Name", "Kind", "Clustered", "Typical", "From the dolphin"]
+    expect(buttons.nth(2)).to_have_attribute("aria-pressed", "true")  # standing still: the order that the tree gives
+    clustered = figure.evaluate(KIND_CHANGES)
+    heights = [figure.bounding_box()["height"]]
+    orders = {"Typical": "tuatara", "From the dolphin": "As the dolphin sees it", "Name": "says little"}
+    for word, text in orders.items():
+        figure.get_by_role("button", name=word).click()
+        expect(note).to_contain_text(text)
+        heights.append(figure.bounding_box()["height"])
+    by_name = figure.evaluate(KIND_CHANGES)
+    figure.get_by_role("button", name="Kind").click()
+    expect(note).to_contain_text("each kind is a block")
+    heights.append(figure.bounding_box()["height"])
+    assert len(set(heights)) == 1, heights  # the figure keeps its height from one order to the next
+    assert figure.evaluate(KIND_CHANGES) == 4 < clustered < by_name  # five kinds, each in one piece
+    # By kind and then by name, the aardvark is the first row, and the chicken, the first bird, is column 40.
+    cell = box["width"] / 105
+    canvas.click(position={"x": (5 + 40.5) * cell, "y": (5 + 0.5) * cell})
+    expect(tag).to_contain_text("aardvark and chicken")
+    expect(tag).to_contain_text("5 of the 16 traits match")
+    popup = tag.bounding_box()
+    assert box["x"] - 1 <= popup["x"] and popup["x"] + popup["width"] <= box["x"] + box["width"] + 1  # in the figure
+    expect(buttons.last).to_have_text("From the aardvark")
+    buttons.last.click()
+    expect(note).to_contain_text("As the aardvark sees it")
+    canvas.click(position={"x": 2 * cell, "y": 50 * cell})  # the strip of kinds is no cell: the popup goes
+    expect(tag).to_be_hidden()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.close()
+
+
+def test_the_rows_of_the_heatmap_slide_to_a_new_order_and_it_plays_until_the_reader_joins(browser):
+    """As in the matrix of Les Misérables that the owner named: a change of order is a move that the eye can follow,
+    not a jump. The owner asked for it a fifth slower than the first trial: 2.16 s from the first row to the last."""
+    chromium, base = browser
+    page = chromium.new_page(viewport={"width": 375, "height": 800})
+    page.clock.install()  # the page's clock, so that the test says how much time has passed
+    page.goto(base + "/articles/how-to-visualize-similarity/", wait_until="networkidle")
+    figure = page.locator("[data-cue='heatmap']")
+    figure.scroll_into_view_if_needed()
+    expect(figure).to_have_attribute("data-ready", "")
+    pressed = figure.locator(".controls button[aria-pressed=true]")
+    expect(pressed).to_have_text("Name")  # with motion on, it starts with the order that says nothing
+    by_name = figure.evaluate(KIND_CHANGES)
+    page.clock.run_for(5100)
+    expect(pressed).to_have_text("Kind")  # its own play has gone to the next order
+    page.clock.run_for(1000)
+    assert figure.evaluate(KIND_CHANGES) > 4  # half-way through the move, the rows are still on their way
+    page.clock.run_for(1300)
+    assert figure.evaluate(KIND_CHANGES) == 4 < by_name  # 2.3 s after the press they have arrived
+    figure.get_by_role("button", name="Clustered").click()  # the reader joins
+    page.clock.run_for(12_000)
+    expect(pressed).to_have_text("Clustered")  # and the figure stays with the reader's order
+    page.close()
+
+
+def test_the_map_shows_60_other_runs_when_the_reader_asks_and_says_why_they_differ(browser):
+    """The owner asked to show the variance of other t-SNE runs, as the borders show theirs, and for the note to
+    explain why there is more than one solution (27 December 2026). The file of runs is fetched only on the press:
+    many readers have a slow connection."""
+    chromium, base = browser
+    page = chromium.new_page(viewport={"width": 375, "height": 800}, has_touch=True)
+    page.add_init_script(STILL)
+    fetched = []
+    page.on("request", lambda request: fetched.append(request.url.rsplit("/", 1)[-1]))
+    page.goto(base + "/articles/how-to-visualize-similarity/", wait_until="networkidle")
+    figure = page.locator("[data-cue='proximity']")
+    figure.scroll_into_view_if_needed()
+    expect(figure).to_have_attribute("data-ready", "")
+    dots, note = figure.locator(".others circle"), figure.locator(".note")
+    assert "animals.json" in fetched and "runs.json" not in fetched
+    before = figure.evaluate(PLACES)
+    figure.get_by_role("button", name="Other runs").tap()
+    expect(dots).to_have_count(6000)  # 100 animals in 60 runs
+    assert fetched.count("runs.json") == 1
+    assert figure.evaluate(PLACES) == before  # under the same map as 2D
+    expect(note).to_contain_text("Why more than one map? t-SNE starts with the animals in random places")
+    expect(note).to_contain_text("of the 60 split no group")
+    shown = "(figure) => [...figure.querySelectorAll('.others circle')].filter((c) => c.getClientRects().length).length"
+    marker = figure.locator(".markers > g").first
+    marker.tap()
+    expect(note).to_contain_text("The aardvark in 60 other runs")
+    expect(note).to_contain_text("% of the map's width from its place here")
+    assert figure.evaluate(shown) == 60  # only its own dots
+    expect(figure.locator(".markers > g.dim")).to_have_count(99)
+    box = figure.locator(".zoo > svg").bounding_box()
+    page.touchscreen.tap(box["x"] + box["width"] / 2, box["y"] + box["height"] * 0.47)  # between the clusters
+    expect(note).to_contain_text("Why more than one map?")
+    assert figure.evaluate(shown) == 6000
+    figure.get_by_role("button", name="2D").tap()
+    expect(dots).to_have_count(0)
+    figure.get_by_role("button", name="Other runs").tap()
+    expect(dots).to_have_count(6000)
+    assert fetched.count("runs.json") == 1  # kept from the first press
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.close()
 
 
@@ -870,7 +986,7 @@ def test_a_few_ways_carry_the_message_that_all_ten_hide(browser):
     expect(note).to_contain_text("a tortoise and an ostrich match on 14 of 16 traits. Only feathers and legs")
     expect(figure.locator(".markers > g:not(.dim)")).to_have_count(2)
     figure.get_by_role("button", name="All ten").click()
-    expect(note).to_contain_text("10 of the 10 ways in use")
+    expect(note).to_contain_text("10 of the 10 switches are on")
     figure.get_by_role("button", name="Proximity").click()  # lines and borders mean nothing without the map
     expect(note).to_contain_text("Switch on proximity too: lines, boundaries and shading need the map.")
     page.close()

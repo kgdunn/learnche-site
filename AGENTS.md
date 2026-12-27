@@ -149,7 +149,15 @@ installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
 - A group that an algorithm found is shown with its doubt. The owner asked for it on 27 December 2026: one run draws
   its borders as facts. The data script of the similarity article finds the groups 500 times more (traits drawn anew,
   other settings, another random order); a border is thicker and darker the more of those runs drew it, and a cloud
-  of shading is paler the less often its animal stayed in its group.
+  of shading is paler the less often its animal stayed in its group. The same holds for a map from t-SNE, which
+  starts at random: the script draws it 60 times more (`runs.json`), the button "Other runs" lays them under the
+  map as faint dots, and its note says why the runs differ. That file is fetched on the press, not before.
+- A heatmap comes with more than one order of its rows. The owner asked for it on 27 December 2026: "A heatmap
+  should not just be one default reordering if it can tell a different story with another". In the similarity
+  article the rows and columns slide to the new order in 2.16 s (the owner asked for a fifth slower than the first
+  trial), and a row starts later the lower its new place. It is drawn on a canvas, with every edge rounded to a
+  pixel of the screen: 10 000 moving cells are too many for an SVG. A cell names its two items on a tap or under
+  the mouse; a mouse that lies still while the page scrolls under it joins nothing.
 - A figure is built when the reader first sees it, and is then several times as tall as the line
   that kept its place. `motion.js` builds it at its old height and lets it go in one step: where its
   top is above the screen, the page scrolls by as much as it grew. Without that, a reader who jumped

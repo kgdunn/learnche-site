@@ -2,7 +2,9 @@
 
 import io
 import json
+import math
 import re
+import statistics
 import subprocess
 import urllib.error
 import xml.etree.ElementTree as ET
@@ -295,11 +297,12 @@ def test_the_similarity_article_claims_no_more_than_it_shows(site):
 
 
 def test_the_tree_of_the_animals_carries_the_owners_caption(site):
-    """The owner's words, given on 27 December 2026."""
+    """The owner's words, given on 27 December 2026. They said "the prior two methods we showed": the boundaries and
+    the shading, which became one way that day, with the heatmap before them. So the caption names the two."""
     page = " ".join((build.OUT / "articles/how-to-visualize-similarity/index.html").read_text().split())
     assert (
-        "The tree is built from the 16 traits. It files the tortoise with the mammals, where the prior two methods we"
-        " showed had it land up in the cluster with the birds: an animal between two clusters goes either way. A good"
+        "The tree is built from the 16 traits. It files the tortoise with the mammals, where the boundaries and the"
+        " shading had it land up in the cluster with the birds: an animal between two clusters goes either way. A good"
         " visualization shows that ambiguity.</p>"
     ) in page
     assert "no longer imagined" not in page
@@ -323,6 +326,63 @@ def test_the_similarity_article_answers_two_points_of_its_review(site):
     assert sorted(nearest.values())[1] > 12  # and of no other animal
 
 
+def test_the_heatmap_is_a_way_of_its_own_and_boundaries_and_shading_are_one(site):
+    """The owner asked for the heatmap as a new way, and for boundaries and shading as one way, so that ten remain
+    (27 December 2026). The sentence on the order of a heatmap is theirs."""
+    page = (build.OUT / "articles/how-to-visualize-similarity/index.html").read_text()
+    sections = dict(re.findall(r'<h2 id="([^"]+)">.*?</h2>(.*?)(?=<h2 id=)', page, re.S))
+    assert list(sections)[7:10] == ["8-heatmap", "9-boundaries-and-shading", "10-temporal-animation"]
+    cues = {anchor: re.findall(r'data-cue="(\w+)"', text) for anchor, text in sections.items()}
+    assert cues["8-heatmap"] == ["heatmap"]
+    assert cues["9-boundaries-and-shading"] == ["boundaries", "shading"]
+    heatmap = " ".join(sections["8-heatmap"].split())
+    assert (
+        "A heatmap should not just be shown in one default order, if it can tell a different story with another order."
+        in heatmap
+    )
+    assert 'href="https://bost.ocks.org/mike/miserables/"' in heatmap  # the example that the owner named
+    # What the figure's notes say of the animals holds in the data.
+    data = json.loads((build.ROOT / "content/posts/how-to-visualize-similarity/animals.json").read_text())
+    names, traits, kinds = zip(*(animal[:3] for animal in data["animals"]), strict=True)
+    alike = [[sum(x == y for x, y in zip(a, b, strict=True)) for b in traits] for a in traits]
+    between = {
+        (p, q): statistics.mean(alike[i][j] for i in range(100) for j in range(100) if (kinds[i], kinds[j]) == (p, q))
+        for p in range(5)
+        for q in range(p)
+    }
+    assert max(between, key=between.get) == (3, 2)  # the fish come closest to the reptiles and amphibians
+    leaves = data["leaves"]
+    assert sorted(leaves) == list(range(100))
+    at = leaves.index(names.index("tortoise"))
+    assert {kinds[leaves[at - 1]], kinds[leaves[at + 1]]} == {0, 1}  # it lies between a mammal and a bird
+    typical = [(sum(row) - 16) / 99 for row in alike]
+    assert names[typical.index(max(typical))] == "tuatara" and names[typical.index(min(typical))] == "honeybee"
+
+
+def test_the_map_of_the_animals_comes_with_60_other_runs_and_says_how_it_was_chosen(site):
+    """The review asked how far the one map can be trusted, and how it was chosen. The owner asked to show other
+    runs of t-SNE, as the borders show their reruns (27 December 2026)."""
+    folder = build.ROOT / "content/posts/how-to-visualize-similarity"
+    others = json.loads((folder / "runs.json").read_text())
+    assert len(others["runs"]) == 60 and 30 < others["whole"] < 60  # most runs split no group, and not all
+    assert all(len(run) == 200 for run in others["runs"])  # x and y of each of the 100 animals
+    assert all(
+        0 <= x <= 400 and 0 <= y <= 320 for run in others["runs"] for x, y in zip(run[::2], run[1::2], strict=True)
+    )
+    assert (folder / "runs.json").stat().st_size < 50_000  # readers on slow connections fetch it, when they ask
+    assert (build.OUT / "articles/how-to-visualize-similarity/runs.json").exists()
+    # The caption says how the map was chosen: of 3 settings times 8 random starts.
+    assert "itertools.product((14, 20, 26), range(8))" in (folder / "make_data.py").read_text()
+    page = " ".join((build.OUT / "articles/how-to-visualize-similarity/index.html").read_text().split())
+    assert "this one was picked from 24 runs, because it keeps every group of way 9 in one piece" in page
+    # Its own places lie in the cloud of the other runs: an animal is closer to its own dots than to a far corner.
+    places = [(animal[3], animal[4]) for animal in json.loads((folder / "animals.json").read_text())["animals"]]
+    moved = [
+        math.hypot(run[2 * i] - x, run[2 * i + 1] - y) for run in others["runs"] for i, (x, y) in enumerate(places)
+    ]
+    assert 40 < statistics.median(moved) < 120
+
+
 def test_a_section_on_similarity_ends_with_its_references_and_each_links_to_its_doi(site):
     """The owner asked for a section's references as smaller text at its end, linked by DOI (27 December 2026)."""
     page = (build.OUT / "articles/how-to-visualize-similarity/index.html").read_text()
@@ -333,6 +393,7 @@ def test_a_section_on_similarity_ends_with_its_references_and_each_links_to_its_
         "3-textures-or-icons": 1,
         "5-size": 2,
         "7-lines": 1,
+        "8-heatmap": 2,
         "10-temporal-animation": 2,
     }
     for anchor, count in expected.items():
