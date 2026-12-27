@@ -553,3 +553,15 @@ def test_a_busy_server_is_asked_again_and_a_missing_file_is_not(monkeypatch):
     answer(503, 503)
     with pytest.raises(urllib.error.HTTPError):
         build.download("https://example.com/c.png", waits=(0,))
+
+
+def test_every_slider_of_a_figure_says_what_it_does():
+    """A slider carries a line that the page shows above its thumb for as long as the reader holds it (motion.js):
+    asked for on every article, on 27 December 2026. A new slider comes with its line."""
+    sliders = [
+        (script.name, tag)
+        for script in sorted((build.ROOT / "content/posts").glob("*/*.js"))
+        for tag in re.findall(r"<input[^>]*type=\"range\"[^>]*>", script.read_text())
+    ]
+    assert len(sliders) >= 14
+    assert not [name for name, tag in sliders if "data-hint=" not in tag]

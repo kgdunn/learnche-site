@@ -152,12 +152,26 @@ installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
   of shading is paler the less often its animal stayed in its group. The same holds for a map from t-SNE, which
   starts at random: the script draws it 60 times more (`runs.json`), the button "Other runs" lays them under the
   map as faint dots, and its note says why the runs differ. That file is fetched on the press, not before.
+  The runs arrive one at a time: the markers move to each of the first five, so that a run is seen as a whole map,
+  and the other 55 only add their dots. A tap ends that play, and standing still shows them all at once.
 - A heatmap comes with more than one order of its rows. The owner asked for it on 27 December 2026: "A heatmap
   should not just be one default reordering if it can tell a different story with another". In the similarity
   article the rows and columns slide to the new order in 2.16 s (the owner asked for a fifth slower than the first
   trial), and a row starts later the lower its new place. It is drawn on a canvas, with every edge rounded to a
   pixel of the screen: 10 000 moving cells are too many for an SVG. A cell names its two items on a tap or under
-  the mouse; a mouse that lies still while the page scrolls under it joins nothing.
+  the mouse; a mouse that lies still while the page scrolls under it joins nothing. The reader also ticks which of
+  the 16 traits count: the colors and every order follow, and the clustered order is then computed in the page
+  (`clustered`, average linkage). With all 16 it is the order of the data script, as the tree of way 10 has it.
+- A slider of a figure says what it does for as long as the reader holds it: its `data-hint`, which `motion.js`
+  shows above the thumb and over the page, so nothing moves for it. After 4 s it makes way for the figure under
+  it. The owner asked for this on every article on 27 December 2026; a test fails for a slider without the line.
+  The line says what moves, or what to watch. It never gives away an answer that the figure asks the reader for.
+- A part of a figure never takes the attribute `data-reveal`: that is the page's fade on scroll, and a part made
+  after the page loaded is never faded in. A button of the product game was invisible that way; a test checks.
+- A number that a figure quotes from a simulation is counted once and written into the script, beside the function
+  that counts it, and a test runs that function and compares: the two players of the product game (`typical`) take
+  a slow phone half a second. The players are compared, not ranked: the note gives both the half of the games
+  where they differ little and the nine in ten where they differ much.
 - A figure is built when the reader first sees it, and is then several times as tall as the line
   that kept its place. `motion.js` builds it at its old height and lets it go in one step: where its
   top is above the screen, the page scrolls by as much as it grew. Without that, a reader who jumped

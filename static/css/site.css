@@ -265,8 +265,10 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
 .readout { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; margin-top: 0.5rem; font-size: 0.95rem; }
 .readout b { color: var(--accent); font-variant-numeric: tabular-nums; }
 /* What a slider does, said above its thumb for as long as the reader holds it (motion.js). It lies over the page. */
-.slider-hint { position: fixed; z-index: 40; width: max-content; max-width: min(17rem, calc(100vw - 1rem)); padding: 0.35rem 0.6rem; border-radius: 0.4rem;
-  background: var(--fg); color: var(--bg); font: 0.8rem/1.35 var(--sans); text-align: center; pointer-events: none; translate: -50% calc(-100% - 0.55rem); }
+.slider-hint { position: fixed; z-index: 40; width: max-content; max-width: min(20rem, calc(100vw - 1rem)); padding: 0.35rem 0.6rem; border-radius: 0.4rem;
+  background: var(--fg); color: var(--bg); font: 0.8rem/1.35 var(--sans); text-align: center; pointer-events: none; translate: -50% calc(-100% - 0.55rem);
+  animation: hint-leaves 0.5s 4s forwards; }  /* read in 4 s: then it makes way for the figure under it, though the slider is still held */
+@keyframes hint-leaves { to { opacity: 0; } }
 /* The game of the article on product development: the row that steps through the experiments, and the two players' marks. */
 .demo .replay { flex-wrap: nowrap; gap: 0.5rem; }
 .demo .replay button { padding: 0.1rem 0.75rem; font-size: 1.2rem; line-height: 1.3; }
