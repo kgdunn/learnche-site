@@ -161,9 +161,9 @@ You can also imagine an interface with a slider that adjusts thresholds in an un
 <div class="demo" data-demo="animals.js" data-cue="animation">
 <p>Interactive figure: a slider that splits the animals into more and more groups, down a hidden tree. It needs JavaScript.</p>
 </div>
-<p class="demo-caption">That interface, no longer imagined. The tree is built from the 16 traits alone. It files the tortoise
-with the mammals, where the groups of the two figures above file it with the birds: an animal between two clusters goes
-either way, and a good picture lets you see that.</p>
+<p class="demo-caption">The tree is built from the 16 traits. It files the tortoise with the mammals, where the prior two
+methods we showed had it land up in the cluster with the birds: an animal between two clusters goes either way. A good
+visualization shows that ambiguity.</p>
 
 <p class="sources">References: B. Tversky and others (2002), "Animation: can it facilitate?",
 <a class="doi" href="https://doi.org/10.1006/ijhc.2002.1017">doi:10.1006/ijhc.2002.1017</a>; G. Robertson and others (2008), "Effectiveness of Animation in Trend Visualization",

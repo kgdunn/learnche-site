@@ -280,6 +280,17 @@ def test_the_borders_of_the_animals_carry_the_owners_caption(site):
     assert "each run also draws the 16 traits and the settings anew" in caption  # the owner asked to keep this clause
 
 
+def test_the_tree_of_the_animals_carries_the_owners_caption(site):
+    """The owner's words, given on 27 December 2026."""
+    page = " ".join((build.OUT / "articles/how-to-visualize-similarity/index.html").read_text().split())
+    assert (
+        "The tree is built from the 16 traits. It files the tortoise with the mammals, where the prior two methods we"
+        " showed had it land up in the cluster with the birds: an animal between two clusters goes either way. A good"
+        " visualization shows that ambiguity.</p>"
+    ) in page
+    assert "no longer imagined" not in page
+
+
 def test_the_similarity_article_answers_two_points_of_its_review(site):
     """The color example named a scale that no color map of the figure shows, and the opening asked about
     outliers without a return to them. The owner asked for both to be fixed (27 December 2026)."""
