@@ -253,7 +253,7 @@ def test_a_section_on_similarity_ends_with_its_references_and_each_links_to_its_
         "1-shape": 2,
         "2-color": 1,
         "3-textures-or-icons": 1,
-        "5-size": 1,
+        "5-size": 2,
         "7-lines": 1,
         "10-temporal-animation": 2,
     }
@@ -263,6 +263,10 @@ def test_a_section_on_similarity_ends_with_its_references_and_each_links_to_its_
         links = re.findall(r'<a class="doi" href="https://doi.org/([^"]+)"[^>]*>doi:([^<]+)</a>', last.group(1))
         assert len(links) == count == last.group(1).count("<a "), anchor
         assert all(href == shown and href.startswith("10.") for href, shown in links), anchor
+    # Two general references close the article: the owner wanted few citations in the text (27 December 2026).
+    close = re.findall(r'<p class="sources">(.*?)</p>', page, re.S)[-1]
+    assert close.startswith("General references:") and close.count('<a class="doi"') == 2 == close.count("<a ")
+    assert page.index("Thank you to Oh-hyeon") < page.index(close) < page.index('<footer class="post-foot">')
 
 
 def test_every_shell_step_of_the_workflow_parses():

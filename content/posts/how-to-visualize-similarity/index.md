@@ -43,7 +43,8 @@ Squares, circles, stars... shapes (or markers) can be assigned to a categorical 
 <p class="demo-caption">The same 100 animals return in every figure. They come from the
 <a href="https://doi.org/10.24432/C5R59V">Zoo data set</a> (R. Forsyth, CC BY 4.0), which gives 16 traits of each:
 the number of legs, and 15 answers of yes or no, such as "feathers" and "lives in water". Two animals are as alike as the
-number of traits on which they match. The data set also puts each animal in one of seven classes: they are the five
+number of traits on which they match. A shared "no" counts as a match: two animals without feathers are alike in that
+trait. The data set also puts each animal in one of seven classes: they are the five
 kinds of animal here, with the reptiles and amphibians as one kind, and the animals without a backbone as one. The kind
 plays no part in how alike two animals are. The Python code that prepares the data for every figure, and the code of the
 figures, are <a href="https://github.com/kgdunn/learnche-site/tree/main/content/posts/how-to-visualize-similarity">on
@@ -101,12 +102,14 @@ it is hard.</p>
 
 If size and color are used together one gets a cleaner visualization. Take a look at any [Google Maps](https://maps.google.com/) page: the roads for highways are thicker (logically!) and darker, while thinner and lighter lines are used for suburban roads. This combination of size and color provides an intuitive clustering, so intuitive you've probably never realized your brain is picking that out without prior explanation. The very best sort of visualization.
 
-<p class="sources">Reference: J. J. Flannery (1971), "The Relative Effectiveness of Some Common Graduated Point Symbols in
-the Presentation of Quantitative Data", <a class="doi" href="https://doi.org/10.3138/J647-1776-745H-3667">doi:10.3138/J647-1776-745H-3667</a>.</p>
+<p class="sources">References: J. J. Flannery (1971), "The Relative Effectiveness of Some Common Graduated Point Symbols in
+the Presentation of Quantitative Data", <a class="doi" href="https://doi.org/10.3138/J647-1776-745H-3667">doi:10.3138/J647-1776-745H-3667</a>;
+W. S. Cleveland and R. McGill (1984), "Graphical Perception: Theory, Experimentation, and Application to the Development
+of Graphical Methods", <a class="doi" href="https://doi.org/10.1080/01621459.1984.10478080">doi:10.1080/01621459.1984.10478080</a>.</p>
 
 ## 6. Proximity
 
-Here again the theory of maps helps make something blindingly obvious. Things drawn close together have an intuitive similarity. Algorithms like UMAP and t-SNE help take similarity metrics from higher dimensions down to lower 2D or 3D projections, while preserving similarity in the original space. Use these methods to pre-calculate your (x,y,z) plotting coordinates for the markers, then apply judicious use of color, shape and size to add categorical nuance. Also place outliers just a bit further away from everything else, but not necessarily proportionally further.
+Here again the theory of maps helps make something blindingly obvious. Things drawn close together have an intuitive similarity. Algorithms like UMAP and t-SNE help take similarity metrics from higher dimensions down to lower 2D or 3D projections, while keeping close neighbors close. Use these methods to pre-calculate your (x,y,z) plotting coordinates for the markers, then apply judicious use of color, shape and size to add categorical nuance. Also place outliers just a bit further away from everything else, but not necessarily proportionally further.
 
 <div class="demo" data-demo="animals.js" data-cue="proximity">
 <p>Interactive figure: the animals move from random places to a map where like stands beside like, in two or in three dimensions. It needs JavaScript.</p>
@@ -172,3 +175,8 @@ Combinations of these 10 techniques can be used to great effect. So do not force
 We're at the cusp of an age where AI prompts conjure up working code. So it is helpful to have a deeper understanding of **why** these similarity visualizations work, and exactly what to request when prompting.
 
 *Thank you to Oh-hyeon and Wiktor for reviewing this article.*
+
+<p class="sources">General references: for shape, color, texture and size, J. Bertin (1983), "Semiology of Graphics:
+Diagrams, Networks, Maps" (in French, 1967), with an extract at <a class="doi" href="https://doi.org/10.1002/9780470979587.ch2">doi:10.1002/9780470979587.ch2</a>;
+for proximity, lines, boundaries and shading, J. Wagemans and others (2012), "A Century of Gestalt Psychology in Visual
+Perception: I. Perceptual Grouping and Figure-Ground Organization", <a class="doi" href="https://doi.org/10.1037/a0029333">doi:10.1037/a0029333</a>.</p>

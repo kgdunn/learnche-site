@@ -214,6 +214,12 @@ function slider(s, words, steps, move) {
   return (v) => { input.value = v; move(v); };
 }
 
+// What the reader's control of an animation gives, and what its absence costs.
+const PACE = {
+  true: "Human-controlled: you set the pace with the slider, and can go back to what came before.",
+  false: "Uncontrolled: it plays at its own pace, like a video. You must remember what came before.",
+};
+
 // Each figure sets itself up in its finished state and returns [the next step of its own play, how long a step lasts].
 const FIGURES = {
   shape(s) {
@@ -504,8 +510,18 @@ const FIGURES = {
       s.note(k === 1 ? "One group: all 100 animals. Go deeper to split it." : k < 7 ? `${k} groups: ${large.map(counts).join("; ")}.`
         : `${k} groups, the largest of ${large[0].length} animals. ${k > 30 ? "At this depth a group holds only animals with the same 16 traits, or nearly." : `On their own: ${list(large.filter((g) => g.length === 1).map((g) => g[0].name).slice(0, 5))}.`}`);
     });
-    s.$(".controls").insertAdjacentHTML("beforeend", '<button type="button" aria-pressed="false">Show the hidden tree</button>');
-    const button = s.$(".controls button"), picture = s.$(".tree");
+    // The text speaks of "a human-controlled slider, or an uncontrolled video sequence": the reader tries both.
+    s.$(".controls").insertAdjacentHTML("beforeend", `<p class="pace">${PACE.true}</p><button type="button" aria-pressed="true">Human control</button>
+      <button type="button" aria-pressed="false">Show the hidden tree</button>`);
+    const [hand, button] = s.$(".controls").querySelectorAll("button"), picture = s.$(".tree");
+    hand.addEventListener("click", () => {
+      const on = Boolean(s.alone);  // the control comes back, or goes
+      s.alone = s.$("input").disabled = !on;
+      hand.setAttribute("aria-pressed", on);
+      s.$(".pace").textContent = PACE[on];
+      s.$(".note").setAttribute("aria-live", on ? "polite" : "off");  // a note that changes by itself is not read out
+      s.play();
+    });
     const reveal = (on) => { picture.toggleAttribute("hidden", !on); button.setAttribute("aria-pressed", on); };
     button.addEventListener("click", () => reveal(picture.hasAttribute("hidden")));
     set(3);
@@ -590,8 +606,14 @@ export default async function (box, { still }) {
   const s = Object.assign(sheet(box, data, new Set(), ALT[cue]), { still, traits: data.traits, named: data.named });
   const [step, every] = FIGURES[cue](s, data);
   let timer = 0, k = 0, touched = false;
-  // It plays by itself until the reader joins in.
+  // It plays by itself until the reader joins in, and again for as long as the reader gives the control away
+  // (s.alone). The reader asked for that play, so it also runs where the moving figures are switched off.
+  const play = s.play = () => {
+    clearInterval(timer);
+    if (s.alone ? box.classList.contains("in-view") : s.onscreen && !touched) timer = setInterval(() => step(k++), every);
+  };
   const join = s.stopPlay = () => {
+    if (s.alone) return;
     clearInterval(timer);
     if (touched) return;
     touched = s.joined = true;  // from here on the figure is the reader's
@@ -602,7 +624,7 @@ export default async function (box, { still }) {
   for (const kind of ["click", "input"]) box.addEventListener(kind, join, { capture: true });
   s.svg.addEventListener("pointermove", (event) => event.pointerType === "mouse" && s.nearest(event) !== null && join());
   return {
-    start() { s.onscreen = true; s.wake?.(); clearInterval(timer); if (!touched) timer = setInterval(() => step(k++), every); },
-    stop() { s.onscreen = false; clearInterval(timer); },
+    start() { s.onscreen = true; s.wake?.(); play(); },
+    stop() { s.onscreen = false; play(); },
   };
 }
