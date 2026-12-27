@@ -245,6 +245,18 @@ def test_the_table_on_similarity_opens_the_article_and_names_the_ten_ways_as_the
     assert page.index("<strong>trait</strong> is") < page.index("<table") < page.index('<h2 id="1-shape"')
 
 
+def test_a_section_on_similarity_ends_with_its_references_and_each_links_to_its_doi(site):
+    """The owner asked for a section's references as smaller text at its end, linked by DOI (27 December 2026)."""
+    page = (build.OUT / "articles/how-to-visualize-similarity/index.html").read_text()
+    sections = dict(re.findall(r'<h2 id="([^"]+)">.*?</h2>(.*?)(?=<h2 id=)', page, re.S))
+    for anchor, count in {"1-shape": 2, "2-color": 1, "3-textures-or-icons": 1}.items():
+        last = re.search(r'<p class="sources">(.*?)</p>\s*$', sections[anchor], re.S)
+        assert last, anchor
+        links = re.findall(r'<a class="doi" href="https://doi.org/([^"]+)"[^>]*>doi:([^<]+)</a>', last.group(1))
+        assert len(links) == count == last.group(1).count("<a "), anchor
+        assert all(href == shown and href.startswith("10.") for href, shown in links), anchor
+
+
 def test_every_shell_step_of_the_workflow_parses():
     """A quote that bash cannot close fails only on main, at deploy time: catch it here."""
     workflow = yaml.safe_load((ROOT / ".github/workflows/site.yml").read_text())

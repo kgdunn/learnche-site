@@ -49,6 +49,11 @@ plays no part in how alike two animals are. The Python code that prepares the da
 figures, are <a href="https://github.com/kgdunn/learnche-site/tree/main/content/posts/how-to-visualize-similarity">on
 GitHub</a>.</p>
 
+<p class="sources">References: A. Z. Wang and others (2026), "Characterizing Visualization Perception with Psychological
+Phenomena: Uncovering the Role of Subitizing in Data Visualization", <a class="doi" href="https://doi.org/10.1109/TVCG.2025.3634807">doi:10.1109/TVCG.2025.3634807</a>;
+C. Tseng and others (2025), "Shape It Up: An Empirically Grounded Approach for Designing Shape Palettes",
+<a class="doi" href="https://doi.org/10.1109/TVCG.2024.3456385">doi:10.1109/TVCG.2024.3456385</a>.</p>
+
 ## 2. Color
 
 We mentioned it above but color can also be more nuanced. Picking discrete colors (e.g. [from matplotlib](https://matplotlib.org/stable/users/explain/colors/colormaps.html#qualitative)) can be mapped to categories. However colors can also lie on a continuous scale (e.g. income: low as blue and high as red) to designate a sliding scale of similarity. If many points are to be visualized then also apply transparency (alpha) to provide a layered effect.
@@ -62,6 +67,9 @@ in three color maps that were made for showing numbers: <a href="https://www.fab
 <a href="https://doi.org/10.1371/journal.pone.0199239">cividis</a> (J. Nuñez and others). On the scale, tap any animal
 to see which others resemble it.</p>
 
+<p class="sources">Reference: C. Tseng and others (2023), "Measuring Categorical Perception in Color-Coded Scatterplots",
+<a class="doi" href="https://doi.org/10.1145/3544548.3581416">doi:10.1145/3544548.3581416</a>.</p>
+
 ## 3. Textures or icons
 
 While not often used, the same shape, but with a different texture or an icon embedded in the shape could add another layer of nuance. Different cross-hatched fills can provide insight into another categorical level. For example the species is indicated by marker shape, while the subspecies with a textured fill or pictogram.
@@ -69,6 +77,9 @@ While not often used, the same shape, but with a different texture or an icon em
 <div class="demo" data-demo="animals.js" data-cue="texture">
 <p>Interactive figure: the same animals, with stripes for those that fly and dots for those that live in water. It needs JavaScript.</p>
 </div>
+
+<p class="sources">Reference: T. He and others (2023), "Design Characterization for Black-and-White Textures in
+Visualization", <a class="doi" href="https://doi.org/10.1109/TVCG.2023.3326941">doi:10.1109/TVCG.2023.3326941</a>.</p>
 
 ## 4. Labels
 

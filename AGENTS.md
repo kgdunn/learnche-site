@@ -155,6 +155,8 @@ installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
   `autoplay`, under 4 MB; a test checks). A caption says what a film costs to download.
 - Articles keep the author's wording. Changes to an imported article are limited to notation,
   formatting, and additions that are plainly additive (an interactive figure, a runnable block).
+- A section's references go at its end, in `<p class="sources">`: smaller text, each reference with
+  its DOI as the link (`<a class="doi">`). Look a DOI up; never write one from memory.
 - `tools/import_posts.py` never overwrites a post folder without `--force`: imported posts carry
   hand edits.
 - A printed number in a runnable block is echoed in a comment (`# 0.691`), and it must be what
