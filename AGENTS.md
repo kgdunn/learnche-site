@@ -144,7 +144,12 @@ installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
 - A figure keeps its height while it plays. Safari keeps no place for the reader when something above
   changes height, so a note that goes from one line to two moves the whole page, again and again. A
   note has room for whole lines (`.demo .note`: lines of 1.5rem, and 3rem kept), and in the figures on similarity the tallest
-  note so far keeps its room. The owner saw the page move on an iPad on 26 December 2026.
+  note so far keeps its room. A figure that knows its notes lists them in `s.notes`, and has the room of the tallest
+  from the start. The owner saw the page move on an iPad on 26 December 2026.
+- A group that an algorithm found is shown with its doubt. The owner asked for it on 27 December 2026: one run draws
+  its borders as facts. The data script of the similarity article finds the groups 500 times more (traits drawn anew,
+  other settings, another random order); a border is thicker and darker the more of those runs drew it, and a cloud
+  of shading is paler the less often its animal stayed in its group.
 - A figure is built when the reader first sees it, and is then several times as tall as the line
   that kept its place. `motion.js` builds it at its old height and lets it go in one step: where its
   top is above the screen, the page scrolls by as much as it grew. Without that, a reader who jumped

@@ -390,6 +390,12 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
 .zoo .lines path { fill: none; stroke: var(--muted); stroke-opacity: 0.55; }
 .zoo .border { fill: none; stroke: var(--fg); stroke-width: 1.2; stroke-linecap: round; opacity: 0; transition: opacity 0.4s; }
 .zoo .bordered .border { opacity: 1; }
+/* The borders over 500 reruns, in place of the one run's. --often is the fraction of the reruns that drew an edge:
+   the larger, the darker and the thicker, from a hairline to a line heavier than the one run's. */
+.zoo .doubt { display: none; opacity: var(--far); }
+.zoo .doubt path { fill: none; stroke: var(--fg); stroke-opacity: var(--often); stroke-width: calc(0.4px + 3.2px * var(--often)); stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.zoo .reruns .doubt { display: inline; }
+.zoo .reruns .border { display: none; }
 /* In three dimensions the script places every marker anew for each picture, so nothing glides. While the figure plays by
    itself, a sideways drag turns the map and a swipe up or down scrolls the page, for a reader who is only passing. Once the
    reader has pressed 3D or touched the map (`joined`), every drag of one finger turns it, also straight up or down, and a
@@ -407,7 +413,7 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
 .zoo .rings circle { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 0.8; opacity: 0.75; }
 .zoo .shade stop { stop-color: var(--kind); }
 .zoo .shade .deeper stop { stop-color: color-mix(in oklab, var(--kind) 62%, var(--fg)); }
-.zoo .shade circle { transition: opacity 0.4s; }
+.zoo .shade circle { opacity: var(--sure, 1); transition: opacity 0.4s; }  /* paler where the reruns agree less */
 .zoo .shade .dim { opacity: 0.06; }
 .zoo .regions text { font-size: 13px; font-weight: 700; paint-order: stroke; stroke: var(--card); stroke-width: 3.5; stroke-linejoin: round; }
 .zoo svg:not(.atlas) { overflow: visible; }  /* a soft cloud is not cut off at the edge of the map */

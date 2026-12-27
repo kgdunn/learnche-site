@@ -245,6 +245,26 @@ def test_the_table_on_similarity_opens_the_article_and_names_the_ten_ways_as_the
     assert page.index("<strong>trait</strong> is") < page.index("<table") < page.index('<h2 id="1-shape"')
 
 
+def test_the_groups_of_the_animals_come_with_what_500_reruns_say_of_them():
+    """The owner asked for hundreds of runs behind the borders, and their uncertainty drawn (27 December 2026)."""
+    data = json.loads((build.ROOT / "content/posts/how-to-visualize-similarity/animals.json").read_text())
+    assert data["reruns"] == 500 == sum(count for _, count in data["found"])
+    assert len({groups for groups, _ in data["found"]}) > 3  # the reruns do not agree on how many groups there are
+    percents = [int(percent) for percent in data["doubt"]]
+    assert percents == sorted(percents) and set(percents) <= set(range(5, 101, 5)) and len(percents) > 10
+    one_run = data["borders"].count("M")
+    assert (
+        one_run < sum(path.count("M") for path in data["doubt"].values()) < 300
+    )  # also edges that one run did not draw
+    sure = [animal[6] for animal in data["animals"]]
+    assert len(sure) == 100 and min(sure) < 50 < 90 < max(sure) <= 100  # some animals are firm, some are not
+    assert all(
+        0 <= group < 7 and group != animal[5] and 0 <= percent <= 100 for *animal, group, percent in data["animals"]
+    )
+    assert all(animal[6] + animal[8] <= 100 for animal in data["animals"])  # it stays, or it lands elsewhere instead
+    assert [pair[2] for pair in data["merged"]] == sorted((pair[2] for pair in data["merged"]), reverse=True)
+
+
 def test_a_section_on_similarity_ends_with_its_references_and_each_links_to_its_doi(site):
     """The owner asked for a section's references as smaller text at its end, linked by DOI (27 December 2026)."""
     page = (build.OUT / "articles/how-to-visualize-similarity/index.html").read_text()

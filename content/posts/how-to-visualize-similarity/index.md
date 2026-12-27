@@ -138,6 +138,9 @@ In a similar vein, you could sketch a border or boundary around markers that clu
 <div class="demo" data-demo="animals.js" data-cue="boundaries">
 <p>Interactive figure: a map of the animals with borders that appear as you zoom out. It needs JavaScript.</p>
 </div>
+<p class="demo-caption">One run of an algorithm draws its groups as facts. So the groups were found 500 times more, each
+time on traits drawn anew from the 16, with other settings and in another random order. The more of those runs drew a
+border, the thicker and darker it is.</p>
 
 ## 9. Background shading
 

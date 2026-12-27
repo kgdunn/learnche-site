@@ -602,13 +602,71 @@ def test_a_figure_keeps_its_height_as_its_note_changes(browser):
     page.close()
 
 
+def test_a_border_is_thicker_and_darker_the_more_of_500_runs_drew_it(browser):
+    """One run draws its groups as facts. The owner asked for hundreds of runs, with their uncertainty in the
+    picture, and for lines that are both thicker and darker the more reliable the border is (27 December 2026).
+    The reader sees both pictures, and the uncertain one first."""
+    page, figure = similar_animals(browser, "boundaries")
+    many, one = figure.get_by_role("button", name="500 runs"), figure.get_by_role("button", name="One run")
+    expect(many).to_have_attribute("aria-pressed", "true")
+    expect(one).to_have_attribute("aria-pressed", "false")
+    expect(figure.locator(".doubt")).to_be_visible()
+    expect(figure.locator(".border")).to_be_hidden()
+    drawn = figure.locator(".doubt path").evaluate_all(
+        "(paths) => paths.map((p) => [+getComputedStyle(p).strokeOpacity, parseFloat(getComputedStyle(p).strokeWidth)])"
+    )
+    dark, thick = [d for d, _ in drawn], [t for _, t in drawn]
+    assert len(drawn) > 10 and dark == sorted(dark) and thick == sorted(thick)  # the paths come weakest first
+    assert min(dark) < 0.1 and max(dark) == 1 and min(thick) < 1 and max(thick) > 3
+    assert len(set(dark)) == len(set(thick)) == len(drawn)  # each step of 5% is both darker and thicker
+    expect(figure.locator(".note")).to_contain_text("the more of the runs drew a border, the thicker and darker it is")
+    expect(figure.locator(".note")).to_contain_text("are one country in 50% of them")
+    figure.locator("input").fill("100")
+    expect(figure.locator(".note")).to_contain_text(
+        "the seal lands with the swimmers in 28%, and with the hunting mammals instead in 56%"
+    )
+    one.click()  # the one published run: every border as a fact, and the zoom stays where it was
+    expect(one).to_have_attribute("aria-pressed", "true")
+    expect(figure.locator("input")).to_have_value("100")
+    expect(figure.locator(".note")).to_contain_text("in two countries")
+    figure.locator("input").fill("0")
+    expect(figure.locator(".border")).to_be_visible()
+    expect(figure.locator(".doubt")).to_be_hidden()
+    expect(figure.locator(".note")).to_contain_text("Seven countries")
+    page.close()
+
+
+def test_the_shading_is_paler_where_500_runs_agree_less_and_a_tap_gives_the_numbers(browser):
+    """A cloud is as strong as the fraction of the reruns that kept the animal in its group. An animal that often
+    lands in another group has a second cloud, in that group's color."""
+    page, figure = similar_animals(browser, "shading")
+    expect(figure.locator(".note")).to_contain_text("The paler a cloud")
+    strength = "(clouds) => clouds.map((cloud) => +getComputedStyle(cloud).opacity)"
+    own = figure.locator(".shade circle:not(.also)").evaluate_all(strength)
+    assert len(own) == 100 and min(own) < 0.4 and max(own) > 0.9
+    seal = page.evaluate(SCALES.replace("data.scales", "data.animals.findIndex((animal) => animal[0] === 'seal')"))
+    assert own[seal] == 0.28
+    second = figure.locator(".shade circle.also")
+    assert 0 < second.count() < 15  # only the animals that change sides, or the seven tints run into each other
+    assert sorted(second.evaluate_all(strength))[-1] == 0.56  # the seal, with the hunting mammals
+    figure.locator(".markers > g").nth(seal).click(force=True)
+    expect(figure.locator(".note")).to_contain_text("Swimmers")
+    expect(figure.locator(".note")).to_contain_text(
+        "Over 500 runs the seal lands with them in 28%, and with the hunting mammals instead in 56%"
+    )
+    lit = figure.locator(".shade circle:not(.dim)").evaluate_all("(clouds) => clouds.map((c) => c.dataset.group)")
+    assert set(lit) == {"3"}  # the swimmers, and the second cloud of an animal that often lands with them
+    assert len(lit) > figure.locator(".shade circle:not(.also)[data-group='3']").count()
+    page.close()
+
+
 def test_the_background_shading_is_soft_clouds_that_every_browser_draws(browser):
     """Safari leaves out a CSS blur on a part of an SVG, and showed a hundred hard circles. Each cloud is a
     gradient in its group's color that fades to nothing, with no filter."""
     page, figure = similar_animals(browser, "shading")
     shade = figure.locator(".shade")
     assert shade.evaluate("(shade) => getComputedStyle(shade).filter") == "none"
-    expect(shade.locator("circle")).to_have_count(100)
+    expect(shade.locator("circle:not(.also)")).to_have_count(100)
     clouds = shade.evaluate("""(shade) => [...shade.querySelectorAll('circle')].map((circle) => {
         const stops = [...shade.querySelector(circle.getAttribute('fill').slice(4, -1)).querySelectorAll('stop')];
         const strength = (stop) => +stop.getAttribute('stop-opacity');
