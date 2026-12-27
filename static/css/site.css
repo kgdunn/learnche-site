@@ -224,6 +224,9 @@ main { padding-inline: clamp(1rem, 4vw, 2.5rem); }
    text's contrast (4.6:1 light, 7.0:1 dark), so it never outshines the teal titles. It has no
    spaces to break at. */
 .refs .doi { color: var(--ochre-quiet); font-size: 0.9rem; overflow-wrap: anywhere; }
+/* A section's references, in small type at its end: smaller than a caption, with the same quiet DOI link. */
+.prose .sources { font: 0.82rem/1.5 var(--sans); color: var(--muted); }
+.prose .sources .doi { color: var(--ochre-quiet); overflow-wrap: anywhere; }
 
 /* 7. Code (coloured by Pygments at build time) and math (set by KaTeX in the browser). */
 pre { background: var(--code-bg); border-radius: 10px; padding: 1rem 1.2rem; overflow-x: auto; font-size: 0.86rem; line-height: 1.5; }
