@@ -265,6 +265,33 @@ def test_the_groups_of_the_animals_come_with_what_500_reruns_say_of_them():
     assert [pair[2] for pair in data["merged"]] == sorted((pair[2] for pair in data["merged"]), reverse=True)
 
 
+def test_the_borders_of_the_animals_carry_the_owners_caption(site):
+    """The owner gave the first and the last sentence on 27 December 2026, with room for one on the algorithm."""
+    page = (build.OUT / "articles/how-to-visualize-similarity/index.html").read_text()
+    caption = page[page.index("Each run of the boundary discovery algorithm has a random start.") :]
+    caption = " ".join(caption[: caption.index("</p>")].split())
+    assert caption.endswith("Run it 500 times, and you can show consistent borders with darker and thicker lines.")
+    assert caption.count(". ") == 2 and "Louvain</a> algorithm" in caption  # one sentence between the owner's two
+
+
+def test_the_similarity_article_answers_two_points_of_its_review(site):
+    """The color example named a scale that no color map of the figure shows, and the opening asked about
+    outliers without a return to them. The owner asked for both to be fixed (27 December 2026)."""
+    page = (build.OUT / "articles/how-to-visualize-similarity/index.html").read_text()
+    assert "low as blue and high as yellow" in page and "high as red" not in page
+    assert "What about dissimilarity and outliers?" in page
+    data = json.loads((build.ROOT / "content/posts/how-to-visualize-similarity/animals.json").read_text())
+    traits = {name: row for name, row, *_ in data["animals"]}
+    nearest = {
+        name: max(
+            sum(x == y for x, y in zip(row, other, strict=True)) for mate, other in traits.items() if mate != name
+        )
+        for name, row in traits.items()
+    }
+    assert nearest["scorpion"] == 12 == min(nearest.values())  # what the text says of the scorpion
+    assert sorted(nearest.values())[1] > 12  # and of no other animal
+
+
 def test_a_section_on_similarity_ends_with_its_references_and_each_links_to_its_doi(site):
     """The owner asked for a section's references as smaller text at its end, linked by DOI (27 December 2026)."""
     page = (build.OUT / "articles/how-to-visualize-similarity/index.html").read_text()

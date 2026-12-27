@@ -602,6 +602,34 @@ def test_a_figure_keeps_its_height_as_its_note_changes(browser):
     page.close()
 
 
+def test_the_lines_name_the_outlier_that_no_line_reaches(browser):
+    """The article's opening asks about outliers. At 13 matching traits every animal has a line but one."""
+    page, figure = similar_animals(browser, "lines")
+    figure.locator("input").fill("3")
+    expect(figure.locator(".note")).to_contain_text(
+        "at least 13 of the 16 traits. Only the scorpion has no line yet: an outlier."
+    )
+    figure.locator("input").fill("4")
+    expect(figure.locator(".note")).not_to_contain_text("outlier")
+    page.close()
+
+
+def test_the_tree_of_the_animation_is_tall_enough_to_tell_its_merges_apart(browser):
+    """The owner asked for more vertical stretch on 27 December 2026: the tree was a quarter as tall as wide."""
+    page, figure = similar_animals(browser, "animation")
+    tree = figure.locator("svg.tree")
+    if tree.is_hidden():
+        figure.get_by_role("button", name="Show the hidden tree").click()
+    expect(tree).to_be_visible()
+    box = tree.bounding_box()
+    assert box["height"] > 0.4 * box["width"]
+    for depth in ("0", "12"):  # the line of the cut stays in the picture: above the top of the tree, and at its foot
+        figure.locator("input").fill(depth)
+        cut = figure.locator(".tree .cut").bounding_box()
+        assert box["y"] <= cut["y"] <= box["y"] + box["height"], depth
+    page.close()
+
+
 def test_a_border_is_thicker_and_darker_the_more_of_500_runs_drew_it(browser):
     """One run draws its groups as facts. The owner asked for hundreds of runs, with their uncertainty in the
     picture, and for lines that are both thicker and darker the more reliable the border is (27 December 2026).
