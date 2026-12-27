@@ -280,6 +280,20 @@ def test_the_borders_of_the_animals_carry_the_owners_caption(site):
     assert "each run also draws the 16 traits and the settings anew" in caption  # the owner asked to keep this clause
 
 
+def test_the_similarity_article_claims_no_more_than_it_shows(site):
+    """Its review found three statements that nothing in the article measures. The owner asked to soften
+    them (27 December 2026)."""
+    page = (build.OUT / "articles/how-to-visualize-similarity/index.html").read_text()
+    for strong in ("must unambiguously reveal", "The very best sort of visualization", "blindingly obvious"):
+        assert strong not in page
+    for soft in (
+        "should clearly reveal",
+        "That is the sort of visualization to aim for.",
+        "make something easy to see.",
+    ):
+        assert soft in page
+
+
 def test_the_tree_of_the_animals_carries_the_owners_caption(site):
     """The owner's words, given on 27 December 2026."""
     page = " ".join((build.OUT / "articles/how-to-visualize-similarity/index.html").read_text().split())

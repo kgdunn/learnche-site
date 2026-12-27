@@ -12,7 +12,7 @@ sections: [Shape, Color, Textures, Labels, Size, Proximity, Lines, Boundaries, S
 
 Similarity metrics are fairly intangible. Visualizing similarity is about turning them into an intuitive understanding for a subject matter expert, without additional mental overload.
 
-Different users will extract different information from the same visualization. So it must unambiguously reveal things which belong together, objects which are distinctly different, and outliers: items which are extremely different.
+Different users will extract different information from the same visualization. So it should clearly reveal things which belong together, objects which are distinctly different, and outliers: items which are extremely different.
 
 Off the top of your head you might guess that color and closeness are important ways to show similarity. Things that are similarly colored and plotted close together are fairly standard signals, requiring no explanation.
 
@@ -101,7 +101,7 @@ Another variant of color is marker size. This is useful when numerical similarit
 <p class="demo-caption">Two tests of how well the eye judges size. Check your answer to see what you made, and why
 it is hard.</p>
 
-If size and color are used together one gets a cleaner visualization. Take a look at any [Google Maps](https://maps.google.com/) page: the roads for highways are thicker (logically!) and darker, while thinner and lighter lines are used for suburban roads. This combination of size and color provides an intuitive clustering, so intuitive you've probably never realized your brain is picking that out without prior explanation. The very best sort of visualization.
+If size and color are used together one gets a cleaner visualization. Take a look at any [Google Maps](https://maps.google.com/) page: the roads for highways are thicker (logically!) and darker, while thinner and lighter lines are used for suburban roads. This combination of size and color provides an intuitive clustering, so intuitive you've probably never realized your brain is picking that out without prior explanation. That is the sort of visualization to aim for.
 
 <p class="sources">References: J. J. Flannery (1971), "The Relative Effectiveness of Some Common Graduated Point Symbols in
 the Presentation of Quantitative Data", <a class="doi" href="https://doi.org/10.3138/J647-1776-745H-3667">doi:10.3138/J647-1776-745H-3667</a>;
@@ -110,7 +110,7 @@ of Graphical Methods", <a class="doi" href="https://doi.org/10.1080/01621459.198
 
 ## 6. Proximity
 
-Here again the theory of maps helps make something blindingly obvious. Things drawn close together have an intuitive similarity. Algorithms like UMAP and t-SNE help take similarity metrics from higher dimensions down to lower 2D or 3D projections, while keeping close neighbors close. Use these methods to pre-calculate your (x,y,z) plotting coordinates for the markers, then apply judicious use of color, shape and size to add categorical nuance. Also place outliers just a bit further away from everything else, but not necessarily proportionally further.
+Here again the theory of maps helps make something easy to see. Things drawn close together have an intuitive similarity. Algorithms like UMAP and t-SNE help take similarity metrics from higher dimensions down to lower 2D or 3D projections, while keeping close neighbors close. Use these methods to pre-calculate your (x,y,z) plotting coordinates for the markers, then apply judicious use of color, shape and size to add categorical nuance. Also place outliers just a bit further away from everything else, but not necessarily proportionally further.
 
 <div class="demo" data-demo="animals.js" data-cue="proximity">
 <p>Interactive figure: the animals move from random places to a map where like stands beside like, in two or in three dimensions. It needs JavaScript.</p>
