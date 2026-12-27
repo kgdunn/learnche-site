@@ -264,6 +264,12 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
 .demo output { font-variant-numeric: tabular-nums; font-weight: 600; }
 .readout { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; margin-top: 0.5rem; font-size: 0.95rem; }
 .readout b { color: var(--accent); font-variant-numeric: tabular-nums; }
+/* The game of the article on product development: the row that steps through the experiments, and the two players' marks. */
+.demo .replay { flex-wrap: nowrap; gap: 0.5rem; }
+.demo .replay button { padding: 0.1rem 0.75rem; font-size: 1.2rem; line-height: 1.3; }
+.demo .replay input { flex: 1 1 auto; min-width: 0; }
+.readout i { display: inline-block; width: 0.6rem; height: 0.6rem; margin-right: 0.35rem; background: var(--fg); }
+.readout i.round { border-radius: 50%; background: var(--ochre); }
 .demo button[aria-pressed="false"], .demo button.quiet { background: none; color: var(--accent); box-shadow: inset 0 0 0 1.5px currentColor; }
 .demo button.quiet { margin-left: auto; color: var(--muted); }
 /* A note keeps room for whole lines, two of them, so that a figure keeps its height as its note changes: a figure
