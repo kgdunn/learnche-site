@@ -43,7 +43,8 @@ Squares, circles, stars... shapes (or markers) can be assigned to a categorical 
 <p class="demo-caption">The same 100 animals return in every figure. They come from the
 <a href="https://doi.org/10.24432/C5R59V">Zoo data set</a> (R. Forsyth, CC BY 4.0), which gives 16 traits of each:
 the number of legs, and 15 answers of yes or no, such as "feathers" and "lives in water". Two animals are as alike as the
-number of traits on which they match. The data set also puts each animal in one of seven classes: they are the five
+number of traits on which they match. A shared "no" counts as a match: two animals without feathers are alike in that
+trait. The data set also puts each animal in one of seven classes: they are the five
 kinds of animal here, with the reptiles and amphibians as one kind, and the animals without a backbone as one. The kind
 plays no part in how alike two animals are. The Python code that prepares the data for every figure, and the code of the
 figures, are <a href="https://github.com/kgdunn/learnche-site/tree/main/content/posts/how-to-visualize-similarity">on
@@ -108,7 +109,7 @@ of Graphical Methods", <a class="doi" href="https://doi.org/10.1080/01621459.198
 
 ## 6. Proximity
 
-Here again the theory of maps helps make something blindingly obvious. Things drawn close together have an intuitive similarity. Algorithms like UMAP and t-SNE help take similarity metrics from higher dimensions down to lower 2D or 3D projections, while preserving similarity in the original space. Use these methods to pre-calculate your (x,y,z) plotting coordinates for the markers, then apply judicious use of color, shape and size to add categorical nuance. Also place outliers just a bit further away from everything else, but not necessarily proportionally further.
+Here again the theory of maps helps make something blindingly obvious. Things drawn close together have an intuitive similarity. Algorithms like UMAP and t-SNE help take similarity metrics from higher dimensions down to lower 2D or 3D projections, while keeping close neighbors close. Use these methods to pre-calculate your (x,y,z) plotting coordinates for the markers, then apply judicious use of color, shape and size to add categorical nuance. Also place outliers just a bit further away from everything else, but not necessarily proportionally further.
 
 <div class="demo" data-demo="animals.js" data-cue="proximity">
 <p>Interactive figure: the animals move from random places to a map where like stands beside like, in two or in three dimensions. It needs JavaScript.</p>
