@@ -30,7 +30,7 @@ The table lists the ten ways: what each one shows, and where it goes wrong. It u
 | [6. Proximity](#6-proximity) | **Pairs**, all at once | No flat map keeps every distance |
 | [7. Lines](#7-lines) | **Pairs**, the strongest only | Clutter: 100 items have 4950 pairs |
 | [8. Heatmap](#8-heatmap) | **Pairs**, every one of them | Needs a good order of its rows, and room: 100 items take 10 000 cells |
-| [9. Boundaries and shading](#9-boundaries-and-shading) | **Groups**, at one level of detail | A hard divide, even if an item can belong in two groups simultaneously |
+| [9. Boundaries and shading](#9-boundaries-and-shading) | **Groups**, at one level of detail | A hard divide, even if an item can belong in two groups simultaneously. The shading's colors compete with those of the markers. |
 | [10. Temporal animation](#10-temporal-animation) | **Groups**, built up step by step | The reader must remember what came before |
 
 ## 1. Shape
