@@ -249,7 +249,15 @@ def test_a_section_on_similarity_ends_with_its_references_and_each_links_to_its_
     """The owner asked for a section's references as smaller text at its end, linked by DOI (27 December 2026)."""
     page = (build.OUT / "articles/how-to-visualize-similarity/index.html").read_text()
     sections = dict(re.findall(r'<h2 id="([^"]+)">.*?</h2>(.*?)(?=<h2 id=)', page, re.S))
-    for anchor, count in {"1-shape": 2, "2-color": 1, "3-textures-or-icons": 1}.items():
+    expected = {
+        "1-shape": 2,
+        "2-color": 1,
+        "3-textures-or-icons": 1,
+        "5-size": 1,
+        "7-lines": 1,
+        "10-temporal-animation": 2,
+    }
+    for anchor, count in expected.items():
         last = re.search(r'<p class="sources">(.*?)</p>\s*$', sections[anchor], re.S)
         assert last, anchor
         links = re.findall(r'<a class="doi" href="https://doi.org/([^"]+)"[^>]*>doi:([^<]+)</a>', last.group(1))
