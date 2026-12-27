@@ -3,6 +3,8 @@
 // work. From "proximity" on they stand on the map, where animals with like traits are neighbors.
 //
 // animals.json holds the traits, the map, the groups, the borders and the tree: make_data.py makes it.
+// It also holds what 500 reruns of the groups say: how often each border returns, and how often each
+// animal lands with most of its group. The borders and the shading show that doubt.
 
 import { clamp, seeded, sum, turnable } from "/site-assets/js/plot.js";
 
@@ -31,7 +33,8 @@ const SHAPES = [
 
 let zoo;  // one download, for all the figures of the page
 const load = () => (zoo ??= fetch(new URL("animals.json", import.meta.url)).then((r) => r.json()).then((data) => {
-  data.animals = data.animals.map(([name, traits, kind, x, y, group]) => ({ name, traits, kind, x, y, group }));
+  // sure: the percentage of the reruns in which the animal lands with most of its group; next and nextSure: the other group it most lands with instead, and how often
+  data.animals = data.animals.map(([name, traits, kind, x, y, group, sure, next, nextSure]) => ({ name, traits, kind, x, y, group, sure, next, nextSure }));
   return data;
 }));
 // A step of a color scale, from 0 to 11, on a marker or on a cell of the scale's bar. More alike is further from the
@@ -62,14 +65,14 @@ const swatch = (a, cues, id) => `<svg class="swatch${cues.has("color") ? ` k${a.
 const kindKeys = (s, cue) => KINDS.map(([, words], k) => [swatch(s.animals.find((a) => a.kind === k), new Set([cue]), s.id), words]);
 
 // The animals on their sheet, with everything a figure may switch on.
-function sheet(box, { animals, borders, regions }, cues, label) {
+function sheet(box, { animals, borders, regions, doubt }, cues, label) {
   const id = ++figures, random = seeded(11);
   const slots = [...Array(108).keys()].map((k) => [random(), k]).sort((a, b) => a[0] - b[0]).map(([, k]) => k);
   const scattered = animals.map((_, i) => [(slots[i] % 12 + .5) * W / 12 + 8 * (random() - .5), (Math.floor(slots[i] / 12) + .5) * H / 9 + 8 * (random() - .5)]);
   const mapped = animals.map((a) => [a.x, a.y]);
   box.innerHTML = `<div class="zoo">
       <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}">${cutters(id)}
-        <g class="shade"></g><path class="border" d="${borders}"/><g class="rings"></g><g class="lines"></g>
+        <g class="shade"></g><path class="border" d="${borders}"/><g class="doubt"></g><g class="rings"></g><g class="lines"></g>
         <g class="markers">${animals.map(() => "<g><g></g></g>").join("")}</g><g class="names"></g><g class="regions"></g></svg>
       <div class="tag" hidden></div></div>
     <div class="keys"></div><div class="controls"></div><p class="note"></p>`;
@@ -81,15 +84,22 @@ function sheet(box, { animals, borders, regions }, cues, label) {
   const self = {
     id, svg, animals, mapped, scattered, $, cues,
     // The figures' own words, so they may hold a <b>. The tallest note so far keeps its room, until the screen
-    // changes width: a figure that grows and shrinks as it plays moves the whole page under the reader.
+    // changes width: a figure that grows and shrinks as it plays moves the whole page under the reader. A figure
+    // that knows its notes names them (self.notes), and the tallest of them has its room from the start.
     note(words) {
       const note = $(".note"), width = String(note.clientWidth);
       if (words === said && width === note.dataset.width) return;
-      if (width !== note.dataset.width) note.style.minHeight = "";
-      note.innerHTML = said = words;
+      const write = (text) => {
+        note.innerHTML = text;
+        const tall = note.getBoundingClientRect().height;  // to a part of a pixel: a rounded height would cut the room
+        if (tall) note.style.minHeight = `${tall}px`;
+      };
+      if (width !== note.dataset.width) {
+        note.style.minHeight = "";
+        (self.notes ?? []).forEach(write);
+      }
+      write(said = words);
       note.dataset.width = width;
-      const tall = note.getBoundingClientRect().height;  // to a part of a pixel: a rounded height would cut the room
-      if (tall) note.style.minHeight = `${tall}px`;
     },
     draw(now) {
       self.cues = now;
@@ -163,12 +173,20 @@ function sheet(box, { animals, borders, regions }, cues, label) {
     // A soft cloud around each animal, in its group's color: together they shade a region that has no edge.
     // Each is a gradient that fades to nothing, which every browser and the PDF draw alike. (Safari leaves out
     // a CSS blur on a part of an SVG, and showed 100 hard circles.)
+    // A cloud is as strong as the fraction of the reruns that put the animal in that group. An animal that lands in
+    // another group in a fifth of the reruns or more has a second cloud, in that group's color.
     shade(on) {
       const fade = CLOUD.map(([at, strength]) => `<stop offset="${at}" stop-opacity="${strength}"/>`).join("");
       const clouds = [...new Set(animals.map((a) => a.group))].map((g) =>
         `<radialGradient id="cloud${id}-${g}" class="k${TINTS[g]}${DEEPER.has(g) ? " deeper" : ""}">${fade}</radialGradient>`);
-      $(".shade").innerHTML = !on ? "" : `<defs>${clouds.join("")}</defs>`
-        + animals.map((a) => `<circle fill="url(#cloud${id}-${a.group})" cx="${a.x}" cy="${a.y}" r="44"/>`).join("");
+      const cloud = (a, g, percent, also = "") => `<circle${also} data-group="${g}" fill="url(#cloud${id}-${g})" cx="${a.x}" cy="${a.y}" r="44" style="--sure: ${(percent / 100).toFixed(2)}"/>`;
+      $(".shade").innerHTML = !on ? "" : `<defs>${clouds.join("")}</defs>${animals.map((a) => cloud(a, a.group, a.sure)).join("")}`
+        + animals.filter((a) => a.nextSure >= 20).map((a) => cloud(a, a.next, a.nextSure, ' class="also"')).join("");
+    },
+    // Every edge between two neighbors as a border of its own. --often is the fraction of the reruns that drew it:
+    // the larger, the thicker and the darker the stylesheet draws it (the owner asked for both, 27 December 2026).
+    doubt() {
+      $(".doubt").innerHTML = Object.entries(doubt).map(([percent, d]) => `<path d="${d}" style="--often: ${percent / 100}"/>`).join("");
     },
     // Lines between animals that match on at least `least` traits: the more they match, the thicker. Of one animal, or of all.
     join(least, of = null) {
@@ -425,43 +443,76 @@ const FIGURES = {
     return [(k) => { of = null; set([2, 3, 4, 6, 3, 1, 0, 1][k % 8]); }, 1700];
   },
 
-  boundaries(s) {
+  boundaries(s, { regions, merged, reruns }) {
     s.draw(new Set(["color"]));
     s.put(s.mapped);
     s.names(s.animals.map((_, i) => i));
     s.regions(true);
+    s.doubt();
     s.svg.classList.add("bordered", "atlas");
+    const the = (g) => `the ${regions[g][0].replace("\n", " ").toLowerCase()}`, seal = s.animals.find((a) => a.name === "seal");
+    const [first, second] = [the(merged[0][0]), the(merged[0][1])];  // the two groups that the reruns most often make one
+    // What the note says from far, from halfway and from close by: of the one run, and of the reruns.
+    const WORDS = [
+      ["Seven countries. From far away the borders carry the message, and names of animals would only be in the way.",
+        "Closer: the borders fade as the first names appear.",
+        "From close by, the names say enough. The seal and the sea lion are neighbors, in two countries."],
+      [`Run ${reruns} times: the more of the runs drew a border, the thicker and darker it is. ${first[0].toUpperCase()}${first.slice(1)} and ${second} are one country in ${merged[0][2]}% of them.`,
+        "Closer: the borders fade as the first names appear.",
+        `From close by, the names say enough. Over the ${reruns} runs, the seal lands with ${the(seal.group)} in ${seal.sure}%, and with ${the(seal.next)} instead in ${seal.nextSure}%.`],
+    ];
+    s.notes = WORDS.flat();
+    let many = true, zoom = 0;  // one run draws every border as a fact; the reruns say how often each one returns
     const set = slider(s, "Zoom in", 100, (v) => {
+      zoom = v;
       const z = 1 + 4 * (v / 100), w = W / z, h = H / z, close = clamp((z - 1) / 1.6, 0, 1);
       const [cx, cy] = [200 + 98 * close, 160 - 68 * close];  // towards the coast where the sea lion and the seal part
       s.svg.setAttribute("viewBox", `${clamp(cx - w / 2, 0, W - w)} ${clamp(cy - h / 2, 0, H - h)} ${w} ${h}`);
       s.svg.style.setProperty("--zoom", z);
       s.svg.style.setProperty("--far", clamp(1.8 - z * .55, 0, 1));
       s.svg.style.setProperty("--near", clamp(z * .8 - 1.5, 0, 1));
-      s.note(z < 2 ? "Seven countries. From far away the borders carry the message, and names of animals would only be in the way."
-        : z < 3.2 ? "Closer: the borders fade as the first names appear." : "From close by, the names say enough. The seal and the sea lion are neighbors, in two countries.");
+      s.note(WORDS[+many][z < 2 ? 0 : z < 3.2 ? 1 : 2]);
     });
+    s.$(".controls").insertAdjacentHTML("beforeend", `<button type="button">One run</button><button type="button">${reruns} runs</button>`);
+    const modes = [...s.$(".controls").querySelectorAll("button")];
+    const runs = (on) => {
+      many = on;
+      s.svg.classList.toggle("reruns", on);
+      modes.forEach((button, k) => button.setAttribute("aria-pressed", !!k === on));
+      set(zoom);
+    };
+    modes.forEach((button, k) => button.addEventListener("click", () => runs(!!k)));
+    runs(true);
     set(0);
     let t = 0;
     return [() => set(50 - 50 * Math.cos((t += 1) * .012)), 50];
   },
 
-  shading(s, { regions }) {
+  shading(s, { regions, merged, reruns }) {
     s.draw(new Set());
     s.put(s.mapped);
     s.names(s.named);
     s.shade(true);
     s.svg.classList.add("clouds");
-    const about = (g) => {
-      const own = s.animals.filter((a) => a.group === g);
-      s.$(".shade").querySelectorAll("circle").forEach((c, i) => c.classList.toggle("dim", g !== null && s.animals[i].group !== g));
-      s.$(".names").querySelectorAll("text").forEach((t, k) => t.classList.toggle("dim", g !== null && s.animals[s.named[k]].group !== g));
-      s.note(g === null ? "Seven groups, found by the Louvain algorithm from the traits alone. Tap one."
-        : `${regions[g][0].replace("\n", " ")}: ${counts(own)}.`);
+    const the = (g) => `the ${regions[g][0].replace("\n", " ").toLowerCase()}`;
+    // What the reruns say: of a tapped animal, how often it lands here and elsewhere; of a group, with which other it is often one.
+    const doubt = (g, a) => {
+      if (a) return ` Over ${reruns} runs the ${a.name} lands with them in ${a.sure}%${a.nextSure >= 20 ? `, and with ${the(a.next)} instead in ${a.nextSure}%` : ""}.`;
+      const pair = merged.find(([x, y]) => x === g || y === g);
+      return pair ? ` In ${pair[2]}% of ${reruns} runs they are one group with ${the(pair[0] === g ? pair[1] : pair[0])}.` : "";
     };
-    s.svg.addEventListener("click", (event) => { const i = s.nearest(event); about(i === null ? null : s.animals[i].group); });
+    const words = (g, a) => (g === null ? `Seven groups, found by the Louvain algorithm from the traits alone. The paler a cloud, the less often ${reruns} more runs kept the animal in its group; two colors mix where it often lands in another. Tap one.`
+      : `${regions[g][0].replace("\n", " ")}: ${counts(s.animals.filter((x) => x.group === g))}.${doubt(g, a)}`);
+    const tour = [3, 0, 5, null];  // the groups that its own play shows
+    s.notes = tour.map((g) => words(g));
+    const about = (g, a) => {
+      s.$(".shade").querySelectorAll("circle").forEach((c) => c.classList.toggle("dim", g !== null && +c.dataset.group !== g));
+      s.$(".names").querySelectorAll("text").forEach((t, k) => t.classList.toggle("dim", g !== null && s.animals[s.named[k]].group !== g));
+      s.note(words(g, a));
+    };
+    s.svg.addEventListener("click", (event) => { const i = s.nearest(event); i === null ? about(null) : about(s.animals[i].group, s.animals[i]); });
     about(null);
-    return [(k) => about([3, 0, 5, null][k % 4]), 3400];
+    return [(k) => about(tour[k % 4]), 3400];
   },
 
   animation(s, { tree, leaves }) {

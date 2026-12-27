@@ -9,6 +9,10 @@ From that number alone, never from the kind of animal, come the map (t-SNE, then
 apart until none overlap), the groups (Louvain, on each animal's nearest matches), the borders
 between the groups (Voronoi cells) and the tree (average linkage).
 
+One run of Louvain draws its groups as facts. So the groups are found 500 times more, each time on traits
+drawn anew, with other settings and in another random order: how often a border returns says how far to
+trust it.
+
 The map in three dimensions is a principal component analysis: the squared distance between two animals
 is the number of traits on which they differ, so nothing is lost but the later components. (t-SNE in
 three dimensions keeps the neighbours of so few animals worse than in two; PCA keeps them better.)
@@ -50,6 +54,7 @@ KIND = {1: 0, 2: 1, 4: 2, 3: 3, 5: 3, 6: 4, 7: 4}  # mammal, bird, fish, reptile
 # My names for the groups, largest first: the algorithm only says which animals belong together.
 REGIONS = ["Birds", "Peaceful\nmammals", "Hunting\nmammals", "Swimmers", "Insects", "Frogs\nand snakes", "Shellfish"]
 WIDTH, HEIGHT, EDGE, APART = 400, 320, 13, 17.5  # the map, its margin, and the least distance between markers
+RERUNS = 500  # how often the groups are found again, to see which of them hold
 
 
 def read(text: str) -> tuple[list[str], np.ndarray, np.ndarray]:
@@ -117,32 +122,97 @@ def components(traits: np.ndarray, apart: np.ndarray) -> tuple[np.ndarray, list[
     return ease_apart(scores, room=(-reach, reach)), (100 * size**2 / (size**2).sum()).round().astype(int).tolist()[:3]
 
 
-def communities(alike: np.ndarray) -> np.ndarray:
-    """The Louvain group of each animal. A link joins an animal to its nearest matches, on 12 traits or more."""
+def communities(
+    alike: np.ndarray, floor: int = 12, nearest: int = 5, resolution: float = 1, seed: int = 0
+) -> np.ndarray:
+    """The Louvain group of each animal. A link joins an animal to its nearest matches, on `floor` traits or more."""
     graph = nx.Graph()
     graph.add_nodes_from(range(len(alike)))
     for i, row in enumerate(alike):
-        least = max(12, sorted(row)[-6])
+        least = max(floor, sorted(row)[-nearest - 1])
         graph.add_edges_from(
-            (i, int(j), {"weight": float(row[j] - 11)}) for j in np.flatnonzero(row >= least) if j != i
+            (i, int(j), {"weight": float(row[j] - floor + 1)}) for j in np.flatnonzero(row >= least) if j != i
         )
-    found = nx.community.louvain_communities(graph, weight="weight", seed=0)
+    found = nx.community.louvain_communities(graph, weight="weight", resolution=resolution, seed=seed)
     group = np.empty(len(alike), dtype=int)
     for k, members in enumerate(sorted(found, key=len, reverse=True)):
         group[list(members)] = k
     return group
 
 
-def borders(spot: np.ndarray, group: np.ndarray) -> str:
-    """The edges between Voronoi cells of different groups, as an SVG path. Mirror images close the outer cells."""
+def reruns(traits: np.ndarray, group: np.ndarray, count: int = RERUNS) -> tuple[np.ndarray, ...]:
+    """The groups found `count` times more, to see how far the one published run can be trusted.
+
+    Each rerun changes what that run took as given. The 16 traits are drawn anew with replacement, so that some
+    count twice and others not at all: the bootstrap, as biologists use it on the characters behind a family tree.
+    The settings of the algorithm are drawn anew. And it starts in a new random order.
+
+    A rerun numbers its groups as it likes. So a published group is followed by where most of its animals went.
+    Returns, as fractions of the reruns: how often each pair of animals shares a group; how often each animal is
+    with most of its own published group, and how often with most of another one instead (a row for each animal,
+    a column for each published group); how often two published groups are one group; and how many groups each
+    rerun found.
+    """
+    random = np.random.default_rng(0)
+    (n, wide), groups = traits.shape, group.max() + 1
+    together, landed, merged, found = np.zeros((n, n)), np.zeros((n, groups)), np.zeros((groups, groups)), Counter()
+    own = np.arange(groups) == group[:, None]
+    for _ in range(count):
+        drawn = traits[:, random.integers(0, wide, wide)]
+        again = communities(
+            (drawn[:, None] == drawn[None]).sum(2),
+            floor=int(random.integers(11, 14)),
+            nearest=int(random.integers(4, 8)),
+            resolution=float(random.uniform(0.8, 1.25)),
+            seed=int(random.integers(2**31)),
+        )
+        home = np.array([np.bincount(again[group == g]).argmax() for g in range(groups)])
+        together += again[:, None] == again[None]
+        there = again[:, None] == home[None]  # each animal, and where most of each published group went
+        stayed = there[own]  # it is with most of its own group
+        landed += np.where(own, there, there & ~stayed[:, None])  # another group counts only if it left its own
+        merged += home[:, None] == home[None]
+        found[int(again.max()) + 1] += 1
+    return together / count, landed / count, merged / count, found
+
+
+def sure(landed: np.ndarray, group: np.ndarray) -> list[list[int]]:
+    """For each animal, in percentages of the reruns: how often it lands with most of its own published group,
+    the other published group it most often lands with instead, and how often."""
+    rows = []
+    for often, own in zip(landed, group, strict=True):
+        others = np.where(np.arange(len(often)) == own, -1, often)
+        rows.append([round(100 * often[own]), int(others.argmax()), round(100 * others.max())])
+    return rows
+
+
+def ridges(spot: np.ndarray) -> list[tuple[int, int, str]]:
+    """The edge between the Voronoi cells of each two neighbors: the two animals, and the edge as a piece of an
+    SVG path. Mirror images close the outer cells."""
     size = np.array([WIDTH, HEIGHT])
     mirrored = [spot, spot * [-1, 1], spot * [1, -1], [2 * WIDTH, 0] + spot * [-1, 1], [0, 2 * HEIGHT] + spot * [1, -1]]
-    cells, n, path = Voronoi(np.vstack(mirrored)), len(spot), []
+    cells, n, edges = Voronoi(np.vstack(mirrored)), len(spot), []
     for (a, b), ends in zip(cells.ridge_points, cells.ridge_vertices, strict=True):
-        if a < n and b < n and group[a] != group[b]:
+        if a < n and b < n:
             (x1, y1), (x2, y2) = np.clip(cells.vertices[ends], 0, size)
-            path.append(f"M{x1:.1f} {y1:.1f}L{x2:.1f} {y2:.1f}")
-    return "".join(path)
+            edges.append((int(a), int(b), f"M{x1:.1f} {y1:.1f}L{x2:.1f} {y2:.1f}"))
+    return edges
+
+
+def borders(spot: np.ndarray, group: np.ndarray) -> str:
+    """The edges between Voronoi cells of different groups, as an SVG path."""
+    return "".join(edge for a, b, edge in ridges(spot) if group[a] != group[b])
+
+
+def doubtful(spot: np.ndarray, together: np.ndarray, step: int = 5) -> dict[int, str]:
+    """Every edge between two cells as a border of its own strength: the percentage of reruns that put its two
+    animals in different groups, to the nearest 5. An SVG path for each percentage, without the edges at 0."""
+    paths: dict[int, str] = {}
+    for a, b, edge in ridges(spot):
+        percent = step * round(100 * (1 - together[a, b]) / step)
+        if percent:
+            paths[percent] = paths.get(percent, "") + edge
+    return dict(sorted(paths.items()))
 
 
 def names_that_fit(names: list[str], spot: np.ndarray, font: float = 9.5) -> list[int]:
@@ -196,14 +266,18 @@ if __name__ == "__main__":
     group = communities(alike)
     spot = place(apart, group)
     space, percent = components(traits, apart)
+    together, landed, merged, found = reruns(traits, group)
     flat = squareform(apart.astype(float))
     tree = optimal_leaf_ordering(linkage(flat, "average"), flat)
     data = {
         "traits": TRAITS,
-        # name, the 16 traits, kind, place on the map, group
+        # name, the 16 traits, kind, place on the map, group; then, over the reruns, the percentage in which it
+        # lands with most of its own group, the other group it most lands with instead, and that group's percentage
         "animals": [
-            [name, "".join(map(str, row)), int(k), round(float(x), 1), round(float(y), 1), int(g)]
-            for name, row, k, (x, y), g in zip(names, traits, kind, spot, group, strict=True)
+            [name, "".join(map(str, row)), int(k), round(float(x), 1), round(float(y), 1), int(g), *often]
+            for name, row, k, (x, y), g, often in zip(
+                names, traits, kind, spot, group, sure(landed, group), strict=True
+            )
         ],
         "space": np.round(space, 1).tolist(),
         "percent": percent,
@@ -213,6 +287,14 @@ if __name__ == "__main__":
         "regions": signs(spot, group),
         "named": names_that_fit(names, spot),
         "scales": scales(),
+        "reruns": RERUNS,
+        "doubt": doubtful(spot, together),
+        # two published groups, and the percentage of reruns in which they are one group: a fifth of them or more
+        "merged": sorted(
+            ([a, b, round(100 * merged[a, b])] for a in range(len(REGIONS)) for b in range(a) if merged[a, b] >= 0.2),
+            key=lambda pair: -pair[2],
+        ),
+        "found": sorted(found.items()),  # how many groups, and in how many reruns
     }
     assert len(names) == 100
     (HERE / "animals.json").write_text(json.dumps(data, separators=(",", ":")) + "\n")
@@ -221,3 +303,11 @@ if __name__ == "__main__":
     order = np.argsort(-alike[names.index("tortoise")], kind="stable")[1:4]
     print("components, % of the variation:", percent)
     print("tortoise:", [(names[i], int(alike[names.index("tortoise"), i])) for i in order])
+    print("reruns, by the number of groups:", data["found"])
+    print(
+        "groups that are one group in a fifth of the reruns or more:",
+        [(REGIONS[a], REGIONS[b], p) for a, b, p in data["merged"]],
+    )
+    least = sorted(range(len(names)), key=lambda i: data["animals"][i][6])[:12]
+    print("least sure:", [(names[i], *data["animals"][i][6:]) for i in least])
+    print("borders, edges by percentage:", {p: d.count("M") for p, d in data["doubt"].items()})
