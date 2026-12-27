@@ -101,8 +101,10 @@ it is hard.</p>
 
 If size and color are used together one gets a cleaner visualization. Take a look at any [Google Maps](https://maps.google.com/) page: the roads for highways are thicker (logically!) and darker, while thinner and lighter lines are used for suburban roads. This combination of size and color provides an intuitive clustering, so intuitive you've probably never realized your brain is picking that out without prior explanation. The very best sort of visualization.
 
-<p class="sources">Reference: J. J. Flannery (1971), "The Relative Effectiveness of Some Common Graduated Point Symbols in
-the Presentation of Quantitative Data", <a class="doi" href="https://doi.org/10.3138/J647-1776-745H-3667">doi:10.3138/J647-1776-745H-3667</a>.</p>
+<p class="sources">References: J. J. Flannery (1971), "The Relative Effectiveness of Some Common Graduated Point Symbols in
+the Presentation of Quantitative Data", <a class="doi" href="https://doi.org/10.3138/J647-1776-745H-3667">doi:10.3138/J647-1776-745H-3667</a>;
+W. S. Cleveland and R. McGill (1984), "Graphical Perception: Theory, Experimentation, and Application to the Development
+of Graphical Methods", <a class="doi" href="https://doi.org/10.1080/01621459.1984.10478080">doi:10.1080/01621459.1984.10478080</a>.</p>
 
 ## 6. Proximity
 
@@ -172,3 +174,8 @@ Combinations of these 10 techniques can be used to great effect. So do not force
 We're at the cusp of an age where AI prompts conjure up working code. So it is helpful to have a deeper understanding of **why** these similarity visualizations work, and exactly what to request when prompting.
 
 *Thank you to Oh-hyeon and Wiktor for reviewing this article.*
+
+<p class="sources">General references: for shape, color, texture and size, J. Bertin (1983), "Semiology of Graphics:
+Diagrams, Networks, Maps" (in French, 1967), with an extract at <a class="doi" href="https://doi.org/10.1002/9780470979587.ch2">doi:10.1002/9780470979587.ch2</a>;
+for proximity, lines, boundaries and shading, J. Wagemans and others (2012), "A Century of Gestalt Psychology in Visual
+Perception: I. Perceptual Grouping and Figure-Ground Organization", <a class="doi" href="https://doi.org/10.1037/a0029333">doi:10.1037/a0029333</a>.</p>

@@ -509,6 +509,42 @@ def test_each_way_to_show_similarity_draws_the_same_hundred_animals(browser):
     page.close()
 
 
+def test_the_reader_can_give_away_the_control_of_the_animation_and_take_it_back(browser):
+    """The owner asked for the human control to be named below the slider, with an option to turn it off
+    (27 December 2026). The moving figures are switched off here: the reader asks for this play, so it runs."""
+    page, figure = similar_animals(browser, "animation")
+    slider, pace = figure.locator("input[type=range]"), figure.locator(".pace")
+    hand = figure.get_by_role("button", name="Human control")
+    expect(pace).to_contain_text("Human-controlled: you set the pace with the slider")
+    expect(hand).to_have_attribute("aria-pressed", "true")
+    expect(slider).to_be_enabled()
+    start = slider.input_value()
+    page.clock.install()  # the page's clock, so that no time is spent waiting
+    hand.click()
+    expect(hand).to_have_attribute("aria-pressed", "false")
+    expect(slider).to_be_disabled()
+    expect(pace).to_contain_text("Uncontrolled: it plays at its own pace")
+    expect(figure.locator(".note")).to_have_attribute("aria-live", "off")
+    seen = [start]
+    for _ in range(3):
+        page.clock.run_for(1900)
+        seen.append(slider.input_value())
+    assert len(set(seen)) == 4, seen  # a new step each time: it plays by itself
+    figure.get_by_role("button", name="Show the hidden tree").click()  # another button does not stop it
+    page.clock.run_for(1900)
+    assert slider.input_value() != seen[-1]
+    hand.click()
+    expect(hand).to_have_attribute("aria-pressed", "true")
+    expect(slider).to_be_enabled()
+    expect(pace).to_contain_text("Human-controlled")
+    held = slider.input_value()
+    page.clock.run_for(8000)
+    assert slider.input_value() == held  # the slider is the reader's again, and stays where it stood
+    slider.fill("0")
+    expect(figure.locator(".note")).to_contain_text("One group: all 100 animals")
+    page.close()
+
+
 def test_a_popup_explains_one_marker_and_a_legend_button_picks_its_animals(browser):
     page, figure = similar_animals(browser, "labels")
     expect(figure.locator(".tag")).to_contain_text("duck")

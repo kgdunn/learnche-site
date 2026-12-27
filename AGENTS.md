@@ -83,7 +83,9 @@ installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
   leaves the screen. A script that makes a figure's data, with its command, sits beside the data.
   A figure on a canvas draws with `/site-assets/js/plot.js`. Every figure plays by itself until the
   reader touches it, and shows its finished state when `still` is true (reduced motion, and the
-  PDF). Each article gets its own kind of interaction: do not repeat one trick on every page.
+  PDF). A figure may let the reader give the control away again, as the "Human control" button of
+  the article on similarity does: that play is the reader's own request, so it also runs when
+  `still` is true. Each article gets its own kind of interaction: do not repeat one trick on every page.
 - `<div class="scrolly">` around images: one sticky frame at a time, chosen by scroll position;
   each image's alt text is its caption. In print the frames are laid out as a grid.
 - In print, and so in each PDF, figures float as in a typeset book (`site.css` section 10, with
@@ -156,7 +158,8 @@ installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
 - Articles keep the author's wording. Changes to an imported article are limited to notation,
   formatting, and additions that are plainly additive (an interactive figure, a runnable block).
 - A section's references go at its end, in `<p class="sources">`: smaller text, each reference with
-  its DOI as the link (`<a class="doi">`). Look a DOI up; never write one from memory.
+  its DOI as the link (`<a class="doi">`). Look a DOI up; never write one from memory. Cite
+  sparingly: what covers several sections goes once, as "General references", at the article's end.
 - `tools/import_posts.py` never overwrites a post folder without `--force`: imported posts carry
   hand edits.
 - A printed number in a runnable block is echoed in a comment (`# 0.691`), and it must be what
