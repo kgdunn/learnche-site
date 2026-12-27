@@ -140,10 +140,9 @@ In a similar vein, you could sketch a border or boundary around markers that clu
 <p>Interactive figure: a map of the animals with borders that appear as you zoom out. It needs JavaScript.</p>
 </div>
 <p class="demo-caption">Each run of the boundary discovery algorithm has a random start. It is the
-<a href="https://en.wikipedia.org/wiki/Louvain_method">Louvain</a> algorithm: every animal starts as a group of its own,
-and animals and whole groups keep joining for as long as that leaves more links between close matches inside a group
-than chance would; here each run also draws the 16 traits and the settings anew. Run it 500 times, and you can show
-consistent borders with darker and thicker lines.</p>
+<a href="https://en.wikipedia.org/wiki/Louvain_method">Louvain</a> algorithm: every animal starts as its own group, and
+clusters are formed by joining close matches in a random order; here each run also draws the 16 traits and the settings
+anew. Run it 500 times, and you can show consistent borders with darker and thicker lines.</p>
 
 ## 9. Background shading
 

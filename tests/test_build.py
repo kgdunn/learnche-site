@@ -272,6 +272,12 @@ def test_the_borders_of_the_animals_carry_the_owners_caption(site):
     caption = " ".join(caption[: caption.index("</p>")].split())
     assert caption.endswith("Run it 500 times, and you can show consistent borders with darker and thicker lines.")
     assert caption.count(". ") == 2 and "Louvain</a> algorithm" in caption  # one sentence between the owner's two
+    # The owner's words for it. The order is what is random: the clusters themselves are not drawn by chance.
+    assert (
+        "every animal starts as its own group, and clusters are formed by joining close matches in a random order"
+        in caption
+    )
+    assert "each run also draws the 16 traits and the settings anew" in caption  # the owner asked to keep this clause
 
 
 def test_the_similarity_article_answers_two_points_of_its_review(site):
