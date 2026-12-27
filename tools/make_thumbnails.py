@@ -90,7 +90,7 @@ RECIPES = {
     "ideal-tooling-required-for-product-improvement-creation": Recipe(margin=0),
     "data-scientists-uniquely-positioned-to-extract-value-from-ai-tools": Recipe(margin=0),
     "why-product-development-is-difficult": Recipe(
-        ".demo", **PLOT, press="button[data-reveal]", colours=tinted("cat-4")
+        ".demo", **PLOT, press="button[data-surface]", colours=tinted("cat-4")
     ),
     "why-is-corporate-training-often-so-bad-and-how-it-could-be-improved": Recipe(".demo", ".plan", width=440),
     "what-you-can-learn-from-one-extra-experiment": Recipe(".demo", **PLOT, colours=tinted("tok-key")),

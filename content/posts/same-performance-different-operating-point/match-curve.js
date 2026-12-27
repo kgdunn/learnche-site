@@ -14,10 +14,10 @@ const RISE = TIMES.map((t) => (1 - Math.exp(-t / 2)) / (1 - Math.exp(-4.5)));  /
 const TAIL = TIMES.map((t) => Math.max(t - 4, 0) / 5);  // the late drift: 0 until time 4, then up to 1
 const NOISE = 0.03;  // standard deviation of one colour measurement
 const DIALS = [  // easy to change, then hard to change
-  { name: "Concentration", low: 2, high: 8, unit: " µmol/L", decimals: 1 },
-  { name: "pH", low: 4, high: 7, unit: "", decimals: 2 },
-  { name: "Co-solvent", low: 5, high: 25, unit: "%", decimals: 1 },
-  { name: "Temperature", low: 15, high: 35, unit: " °C", decimals: 1 },
+  { name: "Concentration", low: 2, high: 8, unit: " µmol/L", decimals: 1, hint: "Raises the whole curve, by the same amount for every candidate." },
+  { name: "pH", low: 4, high: 7, unit: "", decimals: 2, hint: "A higher pH lowers the curve. By how much depends on the candidate." },
+  { name: "Co-solvent", low: 5, high: 25, unit: "%", decimals: 1, hint: "More co-solvent lowers the curve. By how much depends on the candidate." },
+  { name: "Temperature", low: 15, high: 35, unit: " °C", decimals: 1, hint: "Moves the curve a little: up for four of the candidates, down for one." },
 ];
 // For each candidate: its late drift, and how far a dial, moved from its middle to its end, raises the curve.
 const CANDIDATES = {
@@ -47,7 +47,7 @@ export default function (box, { still }) {
     </div>
     <canvas role="img" aria-label="Color depth over time: the target curve, and the curve of the candidate at the settings of the four dials"></canvas>
     <div class="gauges" aria-live="off">
-      ${DIALS.map(({ name }, k) => `<label for="dial-${k}">${name}</label><input id="dial-${k}" type="range" min="-1" max="1" step="0.01"><b></b>`).join("")}
+      ${DIALS.map(({ name, hint }, k) => `<label for="dial-${k}">${name}</label><input id="dial-${k}" type="range" min="-1" max="1" step="0.01" data-hint="${hint}"><b></b>`).join("")}
       <span>Gap to target</span><div class="track"><b></b><i></i></div><b class="taste"></b>
     </div>
     <p class="note"></p>`;

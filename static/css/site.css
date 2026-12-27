@@ -264,6 +264,17 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
 .demo output { font-variant-numeric: tabular-nums; font-weight: 600; }
 .readout { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; margin-top: 0.5rem; font-size: 0.95rem; }
 .readout b { color: var(--accent); font-variant-numeric: tabular-nums; }
+/* What a slider does, said above its thumb for as long as the reader holds it (motion.js). It lies over the page. */
+.slider-hint { position: fixed; z-index: 40; width: max-content; max-width: min(20rem, calc(100vw - 1rem)); padding: 0.35rem 0.6rem; border-radius: 0.4rem;
+  background: var(--fg); color: var(--bg); font: 0.8rem/1.35 var(--sans); text-align: center; pointer-events: none; translate: -50% calc(-100% - 0.55rem);
+  animation: hint-leaves 0.5s 4s forwards; }  /* read in 4 s: then it makes way for the figure under it, though the slider is still held */
+@keyframes hint-leaves { to { opacity: 0; } }
+/* The game of the article on product development: the row that steps through the experiments, and the two players' marks. */
+.demo .replay { flex-wrap: nowrap; gap: 0.5rem; }
+.demo .replay button { padding: 0.1rem 0.75rem; font-size: 1.2rem; line-height: 1.3; }
+.demo .replay input { flex: 1 1 auto; min-width: 0; }
+.readout i { display: inline-block; width: 0.6rem; height: 0.6rem; margin-right: 0.35rem; background: var(--fg); }
+.readout i.round { border-radius: 50%; background: var(--ochre); }
 .demo button[aria-pressed="false"], .demo button.quiet { background: none; color: var(--accent); box-shadow: inset 0 0 0 1.5px currentColor; }
 .demo button.quiet { margin-left: auto; color: var(--muted); }
 /* A note keeps room for whole lines, two of them, so that a figure keeps its height as its note changes: a figure
@@ -438,14 +449,23 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
 }
 .zoo .tag span { display: flex; align-items: center; gap: 0.35rem; color: var(--muted); }
 /* Every pair of animals as a cell of a square, on a canvas. */
-.zoo canvas { aspect-ratio: 1; cursor: crosshair; }
+.zoo canvas { aspect-ratio: 1; cursor: crosshair; touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.zoo canvas.taken { touch-action: pinch-zoom; }  /* a pair is shown: a finger's drag reads the next pair, also straight up or down (animals.js) */
 /* No wider than the screen is high, less the room of its legend, buttons and note: the reader presses a button and
    watches the whole square reorder, so both must fit one screen. */
 [data-cue="heatmap"] .zoo { max-width: min(38rem, max(16rem, 100svh - 17rem)); }
 .demo .keys span { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.85rem; line-height: 1.3; }
 /* The map as other runs of t-SNE draw it: each animal in each run as a faint dot in its kind's color, behind the markers.
    Dots that lie on each other darken. With one animal chosen, only its own dots show. */
+/* The traits that count in the heatmap: tick boxes, behind a line that opens them. */
+.demo .traits { margin-top: 0.6rem; font-size: 0.88rem; }
+.demo .traits summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+.demo .traits summary b { color: var(--fg); }
+.demo .traits > div { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.9rem; margin-top: 0.3rem; }
+.demo .traits label { display: inline-flex; align-items: center; gap: 0.3rem; padding-block: 0.3rem; white-space: nowrap; cursor: pointer; }
+.demo .traits input { margin: 0; accent-color: var(--accent); }
 .zoo .others circle { fill: var(--kind); opacity: 0.13; }
+.zoo .others .later { display: none; }  /* a run that has not arrived yet */
 .zoo .others.picked g:not(.one) { display: none; }
 .zoo .others.picked circle { opacity: 0.45; }
 .demo .swatch { flex: none; width: 1.15rem; height: 1.15rem; }

@@ -24,7 +24,7 @@ export default function (box, { still }) {
     <canvas role="img" aria-label="Scatter plot of the data with the fitted line and a band of two standard errors"></canvas>
     <div class="controls">
       <label for="r2-spread">Range of x in the data</label>
-      <input id="r2-spread" type="range" min="0.5" max="20" step="0.1" value="10">
+      <input id="r2-spread" type="range" min="0.5" max="20" step="0.1" value="10" data-hint="Moves the same 24 points further apart in x. The line and the noise stay as they are.">
       <output for="r2-spread"></output>
     </div>
     <div class="readout" aria-live="off"><span>R² = <b class="r2"></b></span><span>Standard error = <b class="se"></b></span></div>`;

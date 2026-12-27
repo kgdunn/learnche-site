@@ -651,6 +651,129 @@ def test_the_heatmap_tells_another_story_in_each_order_and_names_a_tapped_pair(b
     page.close()
 
 
+def test_the_reader_chooses_the_traits_that_count_and_the_heatmap_follows(browser):
+    """What is alike depends on what is compared: with fewer traits, animals of different kinds become the same."""
+    page, figure = similar_animals(browser, "heatmap")
+    canvas, note, traits = figure.locator("canvas"), figure.locator(".note"), figure.locator(".traits")
+    page.wait_for_function("() => document.querySelector('[data-cue=heatmap] canvas').width > 300")
+    ticks, summary = traits.locator("input[type=checkbox]"), traits.locator("summary")
+    expect(summary).to_have_text("Traits that count: all 16")
+    assert traits.get_attribute("open") is None  # closed until the reader asks: the figure is tall enough on a phone
+    whole = figure.evaluate(KIND_CHANGES)  # clustered on all 16: the tree of the data script
+    summary.click()
+    expect(ticks).to_have_count(16)
+    kept = ["flying", "living in water", "hunting", "venomous", "domestic", "size"]
+    for box in ticks.all():
+        if box.locator("xpath=..").inner_text() not in kept:
+            box.uncheck()
+    expect(summary).to_have_text("Traits that count: 6 of the 16")
+    # The same count from the data: the different combinations of these six traits, and how many of them mix kinds.
+    data = json.loads((build.ROOT / "content/posts/how-to-visualize-similarity/animals.json").read_text())
+    columns = [data["traits"].index(t) for t in ("airborne", "aquatic", "predator", "venomous", "domestic", "catsize")]
+    kinds = {}
+    for _name, values, kind, *_rest in data["animals"]:
+        kinds.setdefault("".join(values[k] for k in columns), set()).add(kind)
+    mixed = sum(len(found) > 1 for found in kinds.values())
+    assert len(kinds) < 58 and mixed > 0  # all 16 traits tell 58 animals apart, and mix no kinds
+    expect(note).to_contain_text("Clustered on the 6 chosen traits alone")
+    expect(note).to_contain_text(f"only {len(kinds)} different combinations, and {mixed} of those hold")
+    assert figure.locator(".bar").inner_text().split() == ["2", "or", "fewer", "all", "6", "match"]
+    assert figure.evaluate(KIND_CHANGES) > whole  # the kinds no longer lie in blocks
+    box = canvas.bounding_box()
+    canvas.click(position={"x": box["width"] * 0.62, "y": box["height"] * 0.3})
+    expect(figure.locator(".tag")).to_contain_text("of the 6 chosen traits match")
+    figure.get_by_role("button", name="Kind").click()
+    expect(note).to_contain_text("compared on the 6 chosen traits")
+    figure.get_by_role("button", name="Clustered").click()
+
+    for box in ticks.all()[:-1]:
+        box.uncheck()
+    last = ticks.last
+    last.click()  # one trait has to count: the last one stays
+    expect(last).to_be_checked()
+    expect(summary).to_have_text("Traits that count: 1 of the 16")
+    assert figure.locator(".bar").inner_text().split() == ["differs", "matches"]
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    traits.get_by_role("button", name="All 16").click()
+    expect(summary).to_have_text("Traits that count: all 16")
+    expect(note).to_contain_text("a tree built from the 16 traits alone")
+    assert figure.evaluate(KIND_CHANGES) == whole
+    page.close()
+
+
+def test_a_drag_on_the_heatmap_reads_pair_after_pair_with_a_finger_or_a_mouse(browser):
+    """The owner asked for it on 27 December 2026: "Tap and drag or click and drag on the heatmap should dynamically
+    update the intersection." A finger that only passes still scrolls the page; once a pair is shown, every drag of
+    a finger is the square's, and the note says where to scroll."""
+    chromium, base = browser
+    page = chromium.new_page(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    page.add_init_script(STILL)
+    page.goto(base + "/articles/how-to-visualize-similarity/", wait_until="networkidle")
+    figure = page.locator("[data-cue='heatmap']")
+    figure.scroll_into_view_if_needed()
+    expect(figure).to_have_attribute("data-ready", "")
+    canvas, tag, note = figure.locator("canvas"), figure.locator(".tag"), figure.locator(".note")
+    last = figure.locator(".controls button").last
+    page.wait_for_function("() => document.querySelector('[data-cue=heatmap] canvas').width > 300")
+    figure.get_by_role("button", name="Kind").tap()  # by kind and then by name: the aardvark is row 0
+    data = json.loads((build.ROOT / "content/posts/how-to-visualize-similarity/animals.json").read_text())
+    names = [animal[0] for animal in sorted(data["animals"], key=lambda animal: (animal[2], animal[0]))]
+    assert names[0] == "aardvark" and names[40] == "chicken"
+    tall = figure.bounding_box()["height"]
+
+    def at(row, col):  # the middle of a cell, on the screen as it is now
+        page.evaluate("(c) => c.scrollIntoView({ block: 'center' })", canvas.element_handle())
+        box = canvas.bounding_box()
+        cell = box["width"] / 105
+        return box["x"] + (5 + col + 0.5) * cell, box["y"] + (5 + row + 0.5) * cell, cell
+
+    def scrolled():
+        return page.evaluate("scrollY")
+
+    *start, cell = at(50, 40)
+    before = scrolled()
+    finger_drag(page, start, (0, -150))  # no pair is shown: a thumb that swipes up over the square scrolls the page
+    assert scrolled() > before + 100
+    expect(tag).to_be_hidden()
+
+    *start, cell = at(0, 40)
+    before = scrolled()
+    finger_drag(page, start, (30 * cell, 0))  # sideways: it reads along the aardvark's row, to column 70
+    expect(tag).to_contain_text(f"aardvark and {names[70]}")
+    assert scrolled() == before
+    expect(last).to_have_text("From the aardvark")
+    expect(note).to_contain_text("To scroll the page, swipe outside the square.")
+
+    *start, cell = at(0, 70)
+    before = scrolled()
+    finger_drag(page, start, (0, 30 * cell))  # a pair is shown: now a drag straight down reads down the column
+    expect(tag).to_contain_text(f"{names[30]} and {names[70]}")
+    assert scrolled() == before
+    expect(last).to_have_text(f"From the {names[30]}")  # as after a tap, once the drag has ended
+    finger_drag(page, start, (0, -20 * cell))  # past the square's edge it keeps the nearest cell: the first row
+    expect(tag).to_contain_text(f"aardvark and {names[70]}")
+
+    *start, cell = at(10, 10)  # a mouse: press, drag and let go
+    page.mouse.move(*start)
+    page.mouse.down()
+    page.mouse.move(start[0] + 50 * cell, start[1] + 20 * cell, steps=8)
+    expect(tag).to_contain_text(f"{names[30]} and {names[60]}")
+    expect(last).to_have_text("From the aardvark")  # the rows wait until the drag ends
+    page.mouse.up()
+    expect(last).to_have_text(f"From the {names[30]}")
+
+    box = canvas.bounding_box()
+    page.touchscreen.tap(box["x"] + 2 * cell, box["y"] + 50 * cell)  # beside the cells: the square lets go
+    expect(tag).to_be_hidden()
+    expect(note).not_to_contain_text("swipe outside the square")
+    assert figure.bounding_box()["height"] == pytest.approx(tall, abs=0.5)  # the longer note had its room
+    *start, cell = at(50, 40)
+    before = scrolled()
+    finger_drag(page, start, (0, -150))
+    assert scrolled() > before + 100  # and a swipe on it scrolls the page again
+    page.close()
+
+
 def test_the_rows_of_the_heatmap_slide_to_a_new_order_and_it_plays_until_the_reader_joins(browser):
     """As in the matrix of Les Misérables that the owner named: a change of order is a move that the eye can follow,
     not a jump. The owner asked for it a fifth slower than the first trial: 2.16 s from the first row to the last."""
@@ -715,6 +838,50 @@ def test_the_map_shows_60_other_runs_when_the_reader_asks_and_says_why_they_diff
     expect(dots).to_have_count(6000)
     assert fetched.count("runs.json") == 1  # kept from the first press
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.close()
+
+
+def test_the_other_runs_arrive_one_at_a_time_and_a_tap_ends_their_play(browser):
+    """The first five runs are each shown as a whole map, and leave a faint dot for every animal. The other 55 only
+    add their dots. So the reader sees that a run is another map, before the dots pile up (27 December 2026)."""
+    chromium, base = browser
+    page = chromium.new_page(viewport={"width": 375, "height": 800})
+    page.clock.install()  # the page's clock, so that the test says how much time has passed
+    page.goto(base + "/articles/how-to-visualize-similarity/", wait_until="networkidle")
+    figure = page.locator("[data-cue='proximity']")
+    figure.scroll_into_view_if_needed()
+    expect(figure).to_have_attribute("data-ready", "")
+    note, arrived = figure.locator(".note"), figure.locator(".others circle:not(.later)")
+    figure.get_by_role("button", name="2D").click()
+    home = figure.evaluate(PLACES)
+    figure.get_by_role("button", name="Other runs").click()
+    expect(figure.locator(".others circle")).to_have_count(6000)
+    expect(note).to_contain_text("Run 1 of 60")
+    tall = figure.bounding_box()["height"]  # from the press on: its longest note has its room before the runs come
+    expect(arrived).to_have_count(0)
+    assert figure.evaluate(PLACES) != home  # the markers stand where the first run put them
+    page.clock.run_for(1600)
+    expect(arrived).to_have_count(100)  # the first run left its dots
+    expect(note).to_contain_text("Run 2 of 60")
+    page.clock.run_for(4 * 1600)
+    expect(arrived).to_have_count(500)
+    expect(note).to_contain_text("Back to the map of this article. Runs 6 to 60 add their dots.")
+    assert figure.evaluate(PLACES) == home
+    page.clock.run_for(1000 + 30 * 70)
+    assert 2500 < arrived.count() < 6000  # the later runs come quickly, and still one after another
+    page.clock.run_for(40 * 70)
+    expect(arrived).to_have_count(6000)
+    expect(note).to_contain_text("Why more than one map?")
+    assert figure.bounding_box()["height"] == tall  # the figure keeps its height while the runs arrive
+
+    figure.get_by_role("button", name="2D").click()
+    figure.get_by_role("button", name="Other runs").click()
+    page.clock.run_for(1600)
+    expect(arrived).to_have_count(100)
+    box = figure.locator(".zoo > svg").bounding_box()
+    page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] * 0.47)  # between the clusters
+    expect(arrived).to_have_count(6000)  # a tap ends the play: every run at once, under the map of the article
+    assert figure.evaluate(PLACES) == home
     page.close()
 
 
@@ -1226,6 +1393,112 @@ def test_the_product_game_counts_experiments_and_reveals_the_surface(browser):
     assert demo.locator(".count").inner_text() == "0"
     page.close()
     assert not errors
+
+
+def test_two_players_play_the_product_game_and_the_reader_steps_through_their_experiments(browser):
+    """Trial and error beside a player that fits a model after each experiment, on the same product; the slider
+    replays them one experiment at a time, and the figure counts what each needed. Asked for on 27 December 2026."""
+    errors = []
+    page, demo = open_demo(browser, "why-product-development-is-difficult", "find-spec", errors)
+    lines, slider, note = demo.locator(".readout span"), demo.locator("input[type=range]"), demo.locator(".note")
+    expect(demo.get_by_role("button", name="Watch two players")).to_have_attribute("aria-pressed", "true")
+    trial, model = (re.search(r": (.*)", lines.nth(k).inner_text()).group(1) for k in (0, 1))
+    done = re.compile(r"in specification after (\d+)|none in specification in (30)")
+    counts = [int(next(filter(None, done.fullmatch(words).groups()))) for words in (trial, model)]
+    assert slider.get_attribute("max") == slider.input_value() == str(max(counts))  # standing still: both games, whole
+    assert counts[1] >= 5  # the player with a model starts with the four corners, and none of them is in specification
+    # The numbers in the note are those that 400 games of each player give: the page does not count them again.
+    script = page.evaluate("(demo) => new URL(demo.dataset.demo, location.href).href", demo.element_handle())
+    typical = page.evaluate("async (script) => (await import(script)).typical()", script)
+    (half, most), (half_model, most_model) = typical["trial"], typical["model"]
+    assert most > 1.5 * most_model  # trial and error has the longer games, though half of its games are as short
+    expect(note).to_contain_text(f"Half of 400 games end within {half} experiments by trial and error")
+    expect(note).to_contain_text(
+        f"and within {half_model} with a model. Nine in ten end within {most}, and within {most_model}."
+    )
+
+    tall = demo.bounding_box()["height"]
+    demo.get_by_role("button", name="One experiment back").click()
+    assert slider.input_value() == str(max(counts) - 1)
+    slider.fill("1")
+    assert re.fullmatch(r"Trial and error: 1, closest \d+\.\d g", lines.nth(0).inner_text())
+    assert re.fullmatch(r"With a model: 1, closest \d+\.\d g", lines.nth(1).inner_text())
+    slider.fill("0")
+    assert lines.nth(1).inner_text() == "With a model: none yet"
+    demo.get_by_role("button", name="Reveal the surface").click()
+    expect(note).to_contain_text("many answers, not one")
+    expect(note).to_contain_text("where the second player's model expects that band")
+    demo.get_by_role("button", name="Reveal the surface").click()
+
+    box = demo.locator("canvas").bounding_box()  # the reader's own game, on the same product
+    page.mouse.click(box["x"] + box["width"] * 0.5, box["y"] + box["height"] * 0.5)
+    assert demo.locator(".count").inner_text() == "1"
+    expect(demo.get_by_role("button", name="Watch two players")).to_have_attribute("aria-pressed", "false")
+    demo.get_by_role("button", name="Watch two players").click()
+    assert lines.nth(2).inner_text().startswith("You: ")  # the reader's count beside the two players'
+    assert slider.input_value() == str(max(counts))  # the same two games as before
+    assert demo.bounding_box()["height"] == tall  # the figure keeps its height from one view to the other
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.close()
+    assert not errors
+
+
+def test_the_product_game_plays_by_itself_with_every_button_in_sight(browser):
+    """While the figures move, a button of the game was not drawn: its attribute was the one that the page uses to
+    fade a part in as it scrolls into view, and a part made later never arrives. Found on 27 December 2026."""
+    chromium, base = browser
+    page = chromium.new_page(viewport={"width": 375, "height": 800})
+    page.clock.install()
+    page.goto(base + "/articles/why-product-development-is-difficult/", wait_until="networkidle")
+    demo = page.locator("[data-demo^='find-spec.js']")
+    demo.scroll_into_view_if_needed()
+    expect(demo).to_have_attribute("data-ready", "")
+    slider, tall = demo.locator("input[type=range]"), demo.bounding_box()["height"]
+    assert slider.input_value() == "0"
+    page.clock.run_for(3 * 1100)
+    assert slider.input_value() == str(min(3, int(slider.get_attribute("max"))))  # one more of each every 1.1 s
+    assert demo.bounding_box()["height"] == pytest.approx(tall, abs=0.5)  # it keeps its height while it plays
+    for button in demo.locator("button").all():
+        assert button.evaluate("(b) => getComputedStyle(b).opacity") == "1", button.inner_text()
+    demo.get_by_role("button", name="One experiment back").click()  # the reader joins: it stops
+    shown = slider.input_value()
+    page.clock.run_for(5 * 1100)
+    assert slider.input_value() == shown
+    page.close()
+
+
+def test_a_slider_says_what_it_does_for_as_long_as_the_reader_holds_it(browser):
+    """Above its thumb, and over the page: nothing moves to make room for it. With a finger, a mouse or the keys."""
+    chromium, base = browser
+    page = chromium.new_page(viewport={"width": 375, "height": 800})
+    page.add_init_script(STILL)
+    page.goto(base + "/articles/running-a-model-backwards-for-design/", wait_until="networkidle")
+    demo = page.locator("[data-demo^='null-walk.js']")
+    demo.scroll_into_view_if_needed()
+    expect(demo).to_have_attribute("data-ready", "")
+    hint, (along, across) = page.locator(".slider-hint"), demo.locator("input[type=range]").all()
+    expect(hint).to_have_count(0)  # nothing before the first hold
+    long, tall = page.evaluate("document.documentElement.scrollHeight"), demo.bounding_box()["height"]
+    said = ["Along the line the three inputs change together", "Across the line the predicted taste changes."]
+    for slider, words in zip((along, across), said, strict=True):
+        slider.hover(position={"x": 30, "y": slider.bounding_box()["height"] / 2})
+        page.mouse.down()
+        expect(hint).to_be_visible()
+        expect(hint).to_contain_text(words)
+        box, thumb = hint.bounding_box(), slider.bounding_box()
+        assert box["x"] >= 0 and box["x"] + box["width"] <= 375  # whole on a phone's screen
+        assert box["y"] + box["height"] <= thumb["y"]  # above the slider, where a finger does not cover it
+        assert page.evaluate("document.documentElement.scrollHeight") == long and demo.bounding_box()["height"] == tall
+        page.mouse.up()
+        expect(hint).to_be_hidden()
+    along.focus()
+    expect(hint).to_be_hidden()  # the keyboard's focus alone says nothing
+    page.keyboard.press("ArrowRight")
+    expect(hint).to_be_visible()
+    assert along.get_attribute("aria-description").startswith("Along the line")
+    page.keyboard.press("Tab")
+    expect(hint).to_be_hidden()
+    page.close()
 
 
 def test_a_walk_along_the_null_space_gives_the_books_recipes(browser):

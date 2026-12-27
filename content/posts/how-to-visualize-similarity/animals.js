@@ -48,6 +48,22 @@ const alike = (a, b) => sum([...a.traits].map((v, i) => v === b.traits[i]));
 const fill = (a) => (a.traits[FLIES] === "1" ? (a.traits[SWIMS] === "1" ? "both" : "stripes") : a.traits[SWIMS] === "1" ? "dots" : "");
 const list = (words) => (words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`);
 
+// The order of the leaves of a tree that joins, again and again, the two clusters that differ least on average
+// (average linkage, as the tree of way 10). Two clusters are joined at their most alike ends.
+function clustered(far) {
+  const n = far.length, d = far.map((row) => [...row]), groups = far.map((_, i) => [i]), alive = far.map(() => true);
+  for (let left = n; left > 1; left -= 1) {
+    let best = Infinity, a = 0, b = 0;
+    for (let i = 0; i < n; i += 1) if (alive[i]) for (let j = i + 1; j < n; j += 1) if (alive[j] && d[i][j] < best) [best, a, b] = [d[i][j], i, j];
+    const [na, nb] = [groups[a].length, groups[b].length];
+    for (let k = 0; k < n; k += 1) if (alive[k] && k !== a && k !== b) d[a][k] = d[k][a] = (na * d[a][k] + nb * d[b][k]) / (na + nb);
+    const ways = [groups[a], [...groups[a]].reverse()].flatMap((first) => [groups[b], [...groups[b]].reverse()].map((second) => [first, second]));
+    groups[a] = ways.reduce((kept, way) => (far[way[0].at(-1)][way[1][0]] < far[kept[0].at(-1)][kept[1][0]] ? way : kept)).flat();
+    alive[b] = false;
+  }
+  return groups[alive.indexOf(true)];
+}
+
 // The two textures, drawn over a whole marker and cut to its shape. Not an SVG pattern: a PDF keeps each of those as a picture.
 const steps = [-2, -1, 0, 1, 2];
 const TEXTURES = {
@@ -232,8 +248,9 @@ function buttons(s, words, press) {
   all.forEach((b, k) => b.addEventListener("click", () => press(k)));
   return (k) => all.forEach((b, j) => b.setAttribute("aria-pressed", j === k));
 }
-function slider(s, words, steps, move) {
-  s.$(".controls").innerHTML = `<label>${words}</label><input type="range" min="0" max="${steps}" value="0" aria-label="${words}">`;
+// hint: what the slider does, said above its thumb for as long as the reader holds it (motion.js).
+function slider(s, words, steps, hint, move) {
+  s.$(".controls").innerHTML = `<label>${words}</label><input type="range" min="0" max="${steps}" value="0" aria-label="${words}" data-hint="${hint}">`;
   const input = s.$("input");
   input.addEventListener("input", () => move(+input.value));
   return (v) => { input.value = v; move(v); };
@@ -403,21 +420,52 @@ const FIGURES = {
     }
     // The map as other runs of t-SNE draw it: each animal in each run, as a faint dot in its kind's color. One map
     // looks like a fact; the dots show how far an animal's place can be trusted. Fetched when the reader asks.
+    // The runs arrive one at a time, as the samples do that fade into the background in "A Visual Exploration of
+    // Gaussian Processes" (Görtler and others, distill.pub, 2019). For the first few, the markers move to the run's
+    // places, so the reader sees each as a whole map, and leave a dot each. The other runs only add their dots.
     const layer = s.$(".others"), median = (values) => { const v = [...values].sort((a, b) => a - b); return (v[(v.length - 1) >> 1] + v[v.length >> 1]) / 2; };
-    let asked = null, runs = null, whole = 0, one = null;
+    const WHOLE_MAPS = 5, DWELL = 1600, HOME = 1000, QUICK = 70;  // [ms] a whole map, the way back, and each later run
+    let asked = null, runs = null, whole = 0, one = null, arrived = 0, waiting = 0;
+    const playing = () => view === 3 && !!runs && arrived < runs.length;
     function showOthers() {
+      clearTimeout(waiting);
       layer.innerHTML = "";
       layer.classList.remove("picked");
-      one = null;
+      [one, arrived, s.busy] = [null, 0, false];
       s.only(null);
       if (view !== 3) return;
       asked ??= fetch(new URL("runs.json", import.meta.url)).then((r) => r.json());
       asked.then((data) => {
         ({ runs, whole } = data);
         if (view !== 3) return;
-        layer.innerHTML = s.animals.map((a, i) => `<g class="k${a.kind}">${runs.map((run) => `<circle cx="${run[2 * i]}" cy="${run[2 * i + 1]}" r="2.6"/>`).join("")}</g>`).join("");
-        s.note(words());
+        clearTimeout(waiting);
+        arrived = 0;
+        layer.innerHTML = s.animals.map((a, i) => `<g class="k${a.kind}">${runs.map((run) => `<circle class="later" cx="${run[2 * i]}" cy="${run[2 * i + 1]}" r="2.6"/>`).join("")}</g>`).join("");
+        s.note(words());  // the longest note first: it keeps its room, and nothing moves when it comes back
+        s.still ? allRuns() : nextRun();
       }, () => { asked = null; s.note("The other runs did not arrive. Press the button again."); });
+    }
+    function nextRun() {
+      const n = runs.length, k = arrived, arrive = () => { [...layer.children].forEach((g) => g.children[k].classList.remove("later")); arrived = k + 1; nextRun(); };
+      if (k === n) return allRuns();
+      s.busy = true;  // no popup meanwhile: it would stay behind when its marker moves on
+      if (k < WHOLE_MAPS) {
+        s.tell(null);
+        s.put(s.animals.map((_, i) => [runs[k][2 * i], runs[k][2 * i + 1]]));
+        s.note(`<b>Run ${k + 1} of ${n}</b>: another random start, another map. Each run leaves a faint dot for every animal.`);
+      } else if (k === WHOLE_MAPS) {
+        s.put(s.mapped);
+        s.note(`Back to the map of this article. <b>Runs ${k + 1} to ${n}</b> add their dots.`);
+      }
+      waiting = setTimeout(arrive, k < WHOLE_MAPS ? DWELL : k === WHOLE_MAPS ? HOME : QUICK);
+    }
+    function allRuns() {  // the dots of every run, under the map of this article
+      clearTimeout(waiting);
+      layer.querySelectorAll(".later").forEach((dot) => dot.classList.remove("later"));
+      [arrived, s.busy] = [runs.length, false];
+      s.put(s.mapped);
+      s.follow();
+      s.note(words());
     }
     function pick(i) {  // one animal's dots alone, or all of them again
       if (view !== 3 || !runs || i === one) return;
@@ -427,8 +475,9 @@ const FIGURES = {
       s.only(i === null ? null : (_, j) => j === i);
       s.note(words());
     }
-    svg.addEventListener("click", (event) => pick(s.nearest(event)));
-    svg.addEventListener("pointermove", (event) => event.pointerType === "mouse" && pick(s.nearest(event)));
+    // A tap ends the play of the runs at once. A mouse that only crosses the map on its way does not.
+    svg.addEventListener("click", (event) => { if (playing()) allRuns(); pick(s.nearest(event)); });
+    svg.addEventListener("pointermove", (event) => event.pointerType === "mouse" && !playing() && pick(s.nearest(event)));
     function aboutOthers() {
       if (!runs) return "Fetching the other runs.";
       const n = runs.length, a = s.animals[one];
@@ -469,6 +518,9 @@ const FIGURES = {
   // traits on which its two animals match. What the square says depends on the order of its rows, so the reader
   // chooses one, and the rows and columns slide to their new places (after M. Bostock's matrix of Les Misérables,
   // https://bost.ocks.org/mike/miserables/). On a canvas: 10 000 cells that all move are too many for an SVG.
+  // How alike two animals are also depends on which traits are compared. So the reader ticks the traits that count,
+  // and the colors and the orders follow (after the tick boxes that combine kernels in "A Visual Exploration of
+  // Gaussian Processes", distill.pub, 2019).
   heatmap(s, { leaves, scales }) {
     const N = s.animals.length, STRIP = 5;  // along the top and the left, each animal's kind: 4 cells wide, and a gap of 1
     const MOVE = 1080, SPREAD = 1080;  // a row slides for 1.08 s, and the last row starts 1.08 s after the first
@@ -476,33 +528,73 @@ const FIGURES = {
     canvas.setAttribute("role", "img");
     canvas.setAttribute("aria-label", ALT.heatmap);
     s.svg.replaceWith(canvas);
-    const match = s.animals.map((a) => s.animals.map((b) => alike(a, b)));
-    const typical = match.map((row) => (sum(row) - 16) / (N - 1));  // the traits it shares with another animal, on average
-    const inTree = [];  // each animal's place among the leaves of the tree
-    leaves.forEach((i, at) => { inTree[i] = at; });
-    // The cells by their color: a canvas draws all cells of one color at once far faster than 10 000 cells in turn.
-    const byStep = scales.batlow.map(() => []);
-    match.forEach((row, i) => row.forEach((n, j) => byStep[clamp(n - 5, 0, 11)].push([i, j])));
+    const T = s.traits.length, counts = s.traits.map(() => true);  // the traits that count: all 16, until the reader unticks one
+    // match: the traits on which two animals match. typical: those an animal shares with another, on average.
+    // tree: the clustered order. inTree: each animal's place in it. byStep: the cells by their color (a canvas
+    // draws all cells of one color at once far faster than 10 000 cells in turn).
+    let used, match, typical, tree, inTree, byStep;
+    function compare() {
+      used = counts.filter(Boolean).length;
+      match = s.animals.map((a) => s.animals.map((b) => sum([...a.traits].map((v, k) => counts[k] && v === b.traits[k]))));
+      typical = match.map((row) => (sum(row) - used) / (N - 1));
+      tree = used === T ? leaves : clustered(match.map((row) => row.map((n) => used - n)));  // all 16: the tree of way 10
+      inTree = [];
+      tree.forEach((i, at) => { inTree[i] = at; });
+      byStep = scales.batlow.map(() => []);
+      match.forEach((row, i) => row.forEach((n, j) => byStep[clamp(Math.round(16 * n / used) - 5, 0, 11)].push([i, j])));
+    }
+    compare();
     const sorted = (key) => [...s.animals.keys()].sort((i, j) => key(i) - key(j) || s.animals[i].name.localeCompare(s.animals[j].name));
     const name = (i) => s.animals[i].name;
+    const these = () => (used === T ? "the 16 traits" : used === 1 ? "the 1 chosen trait" : `the ${used} chosen traits`);
+    function closest() {  // the two kinds whose animals match most, on average
+      const pairs = KINDS.flatMap((_, p) => KINDS.slice(0, p).map((__, q) => [q, p]));
+      const mean = ([p, q]) => { const cells = match.flatMap((row, i) => (s.animals[i].kind === p ? row.filter((_, j) => s.animals[j].kind === q) : [])); return sum(cells) / cells.length; };
+      return pairs.reduce((kept, pair) => (mean(pair) > mean(kept) ? pair : kept)).map((k) => KINDS[k][1]);
+    }
+    function patterns() {  // how many different animals the chosen traits can tell apart, and how many of those mix kinds
+      const kinds = {};
+      s.animals.forEach((a) => (kinds[[...a.traits].filter((_, k) => counts[k]).join("")] ??= new Set()).add(a.kind));
+      return [Object.keys(kinds).length, Object.values(kinds).filter((found) => found.size > 1).length];
+    }
     let chosen = s.animals.findIndex((a) => a.name === "dolphin"), order = 0, rows = [], pair = null, cell = 1, frame = 0;
+    // On a touch screen, a square that shows a pair has the reader's finger: its note says where to scroll the page.
+    const finger = matchMedia("(pointer: coarse)").matches, HOLD = " Drag to read other pairs. To scroll the page, swipe outside the square.";
+    const words = (held = pair) => ORDERS[order][2]() + (finger && held ? HOLD : "");
+    let reading = false;  // a drag is on its way from pair to pair
     let from = new Float32Array(N), started = -Infinity;
     const to = new Float32Array(N);
     const ORDERS = [
       ["Name", () => sorted(() => 0), () => "In order of <b>name</b>, the square says little: animals that are alike lie scattered over it."],
-      ["Kind", () => sorted((i) => s.animals[i].kind), () => "By <b>kind</b> of animal, each kind is a block on the diagonal. Away from the diagonal, the fish come closest to the reptiles and amphibians."],
-      ["Clustered", () => leaves, () => "<b>Clustered</b>: a tree built from the 16 traits alone (way 10) puts like beside like. The same blocks appear, though the kinds were never used. The tortoise lies between the mammals and the birds."],
+      ["Kind", () => sorted((i) => s.animals[i].kind), () => {
+        const [one, other] = closest();
+        return `By <b>kind</b> of animal${used === T ? ", each kind is a block on the diagonal" : `, compared on ${these()}`}. Away from the diagonal, the ${one} come closest to the ${other}.`;
+      }],
+      ["Clustered", () => tree, () => (used === T
+        ? "<b>Clustered</b>: a tree built from the 16 traits alone (way 10) puts like beside like. The same blocks appear, though the kinds were never used. The tortoise lies between the mammals and the birds."
+        : ((([found, mixed]) => `<b>Clustered</b> on ${these()} alone. On these, the 100 animals come in only ${found} different combinations, and ${mixed} of those hold${mixed === 1 ? "s" : ""} more than one kind of animal. What is alike depends on what is compared.`)(patterns())))],
       ["Typical", () => sorted((i) => -typical[i]), () => {
         const [first, last] = [0, N - 1].map((at) => sorted((i) => -typical[i])[at]);
-        return `From the most <b>typical</b> animal to the least. The ${name(first)} shares ${typical[first].toFixed(1)} of the 16 traits with another animal on average, the ${name(last)} only ${typical[last].toFixed(1)}.`;
+        return `From the most <b>typical</b> animal to the least. The ${name(first)} shares ${typical[first].toFixed(1)} of ${these()} with another animal on average, the ${name(last)} only ${typical[last].toFixed(1)}.`;
       }],
       ["", () => sorted((i) => inTree[i] - 1000 * match[chosen][i]), () => `As the <b>${name(chosen)}</b> sees it: the animals most like it come first. Tap a cell for the view from the animal of its row.`],
     ];
     const mark = buttons(s, ORDERS.map(([word]) => word), (k) => show(k)), last = s.$(".controls").lastChild;
     const keys = s.$(".keys");
     keys.innerHTML = kindKeys(s, "color").map(([swatch, words]) => `<span>${swatch}${words}</span>`).join("");
-    keys.insertAdjacentHTML("afterend", `<div class="ramp"><div class="bar"><span>5 or fewer</span><span class="steps">${"<i></i>".repeat(12)}</span><span>all 16 match</span></div></div>`);
+    keys.insertAdjacentHTML("afterend", `<div class="ramp"><div class="bar"><span></span><span class="steps">${"<i></i>".repeat(12)}</span><span></span></div></div>`);
     s.$(".ramp").querySelectorAll("i").forEach((node, step) => tint(node, scales.batlow, step));
+    // The tick boxes, closed until the reader opens them: the figure is tall enough on a phone as it is.
+    s.$(".controls").insertAdjacentHTML("afterend", `<details class="traits on-screen"><summary>Traits that count: <b></b></summary>
+      <div>${s.traits.map((t) => `<label><input type="checkbox" checked>${TRAIT_WORDS[t] ?? t}</label>`).join("")}<button type="button" class="quiet">All 16</button></div></details>`);
+    const ticks = [...s.$(".traits").querySelectorAll("input")];
+    function legendWords() {  // the two ends of the scale, and how many traits count
+      const least = Math.ceil(5.5 * used / 16) - 1, [low, high] = s.$(".bar").querySelectorAll(":scope > span:not(.steps)");
+      low.textContent = used === 1 ? "differs" : least ? `${least} or fewer` : "none";
+      high.textContent = used === 1 ? "matches" : `all ${used} match`;
+      s.$(".traits b").textContent = used === T ? "all 16" : `${used} of the 16`;
+    }
+    legendWords();
 
     // Where each row is now. A row starts later the lower its new place, so the new order rolls down the square.
     const ease = (t) => { const u = clamp(t, 0, 1); return u * u * (3 - 2 * u); };
@@ -525,6 +617,7 @@ const FIGURES = {
         ctx.fillRect(low[i], 0, size[i], strip);
       });
       const moving = now - started < MOVE + SPREAD;
+      canvas.classList.toggle("taken", !!pair);  // site.css: with a pair shown, every drag of a finger is the square's
       tag.hidden = moving || !pair;
       if (!tag.hidden) {  // one pair: its row and its column stay as they are, and the rest steps back
         const [i, j] = pair, start = edge(0), end = edge(N), scale = canvas.offsetWidth / canvas.width;
@@ -534,7 +627,7 @@ const FIGURES = {
           for (const [y, tall] of [[start, low[i] - start], [low[i] + size[i], end - low[i] - size[i]]]) ctx.fillRect(x, y, wide, tall);
         }
         ctx.globalAlpha = 1;
-        tag.innerHTML = i === j ? `<b>${name(i)}</b>` : `<div><b>${name(i)}</b> and <b>${name(j)}</b></div><span>${match[i][j]} of the 16 traits match</span>`;
+        tag.innerHTML = i === j ? `<b>${name(i)}</b>` : `<div><b>${name(i)}</b> and <b>${name(j)}</b></div><span>${match[i][j]} of ${these()} match${used === 1 ? "es" : ""}</span>`;
         s.pin(canvas.offsetLeft + (low[j] + size[j] / 2) * scale, canvas.offsetTop + low[i] * scale);
       }
       if (moving && !frame) frame = requestAnimationFrame((time) => { frame = 0; draw(time); });
@@ -548,7 +641,7 @@ const FIGURES = {
       started = slide ? now : -Infinity;
       mark(k);
       last.textContent = `From the ${name(chosen)}`;
-      s.note(ORDERS[k][2]());
+      s.note(words());
       draw(now);
     }
     // As many pixels as the screen has under the canvas. A cell is seldom a whole number of them wide, so draw() rounds
@@ -559,28 +652,51 @@ const FIGURES = {
       cell = canvas.width / (N + STRIP);
       draw();
     }
-    function pairAt(event) {  // the two animals of the cell under the pointer, or null
+    function pairAt(event, nearest = false) {  // the two animals of the cell under the pointer, or null; or of the nearest cell
       const box = canvas.getBoundingClientRect(), at = (v) => Math.floor(v / box.width * (N + STRIP)) - STRIP;
-      const col = at(event.clientX - box.left), row = at(event.clientY - box.top);
+      const [col, row] = [event.clientX - box.left, event.clientY - box.top].map((v) => (nearest ? clamp(at(v), 0, N - 1) : at(v)));
       return Math.min(col, row) >= 0 && Math.max(col, row) < N ? [rows[row], rows[col]] : null;
     }
     // A tap names a cell's pair, and makes the animal of its row the one that the last button orders by. A mouse names
     // the pair it is over. (A mouse that lies still while the page scrolls under it has not moved, and joins nothing.)
-    canvas.addEventListener("click", (event) => {
-      pair = pairAt(event);
+    function settle() {
       if (pair) [chosen] = pair;
       last.textContent = `From the ${name(chosen)}`;
-      if (pair && order === 4) show(4);
-      else draw();
+      if (pair && order === 4) return show(4);
+      s.note(words());
+      draw();
+    }
+    canvas.addEventListener("click", (event) => { pair = pairAt(event); settle(); });
+    // A drag reads one pair after another, with a mouse or a finger: the owner asked for it on 27 December 2026. The
+    // rows wait until the drag ends, so that nothing slides away under the pointer. Which drags of a finger are the
+    // square's is plot.js's to say: a sideways one, and every one once a pair is shown (a tap beside the cells lets go).
+    const read = (at) => { pair = pairAt(at, true); draw(); };
+    turnable(canvas, {
+      every: () => !!pair,
+      begin(at) { reading = true; s.stopPlay(); read(at); },
+      by: (dx, dy, at) => read(at),
+      end() { reading = false; settle(); },
     });
     canvas.addEventListener("pointermove", (event) => {
-      if (event.pointerType !== "mouse" || !(event.movementX || event.movementY)) return;
+      if (reading || event.pointerType !== "mouse" || !(event.movementX || event.movementY)) return;
       s.stopPlay();
       pair = pairAt(event);
       draw();
     });
     canvas.addEventListener("pointerleave", (event) => { if (event.pointerType === "mouse") { pair = null; draw(); } });
-    s.notes = ORDERS.map(([, , words]) => words());
+    // A trait is ticked or unticked: every pair is compared anew, and the rows slide to where the order now puts them.
+    function recount(event) {
+      if (event.target.tagName === "BUTTON") ticks.forEach((tick) => { tick.checked = true; });
+      else if (!ticks.some((tick) => tick.checked)) event.target.checked = true;  // one trait has to count
+      ticks.forEach((tick, k) => { counts[k] = tick.checked; });
+      compare();
+      legendWords();
+      pair = null;
+      show(order);
+    }
+    s.$(".traits").addEventListener("change", recount);
+    s.$(".traits button").addEventListener("click", recount);
+    s.notes = ORDERS.map((_, k) => { order = k; return words(true); });  // each with the room it takes at its longest
     show(s.still ? 2 : 0, false);  // standing still, and so on paper: the order that the traits alone give
     redrawOn(canvas, fit);
     // Its own play: one order after another, each time by a slide.
@@ -591,7 +707,7 @@ const FIGURES = {
     s.draw(new Set(["color"]));
     s.put(s.mapped);
     let v = 1, of = null;
-    const set = slider(s, "Join more animals", 6, (value) => { v = value; show(); });
+    const set = slider(s, "Join more animals", 6, "Each step asks one trait fewer of two animals before a line joins them.", (value) => { v = value; show(); });
     function show() {
       const least = 16 - v, count = s.join(least, of), who = of === null ? "animals" : `the ${s.animals[of].name} and those`;
       const alone = s.animals.filter((a, i) => !s.animals.some((b, j) => j !== i && alike(a, b) >= least));  // no line reaches them
@@ -629,7 +745,7 @@ const FIGURES = {
     ];
     s.notes = WORDS.flat();
     let many = true, zoom = 0;  // one run draws every border as a fact; the reruns say how often each one returns
-    const set = slider(s, "Zoom in", 100, (v) => {
+    const set = slider(s, "Zoom in", 100, "Zooms in on the map: the names of the regions make way for those of the animals.", (v) => {
       zoom = v;
       const z = 1 + 4 * (v / 100), w = W / z, h = H / z, close = clamp((z - 1) / 1.6, 0, 1);
       const [cx, cy] = [200 + 98 * close, 160 - 68 * close];  // towards the coast where the sea lion and the seal part
@@ -715,7 +831,7 @@ const FIGURES = {
       const d = tree.map(([a, b, h], k) => { const [xa, ya] = at[a], [xb, yb] = at[b], y = level(h); at[n + k] = [(xa + xb) / 2, y]; return `M${xa.toFixed(1)} ${ya.toFixed(1)}V${y.toFixed(1)}H${xb.toFixed(1)}V${yb.toFixed(1)}`; });
       return `<path d="${d.join("")}"/>${leaves.map((leaf) => `<circle class="k${s.animals[leaf].kind}" cx="${at[leaf][0].toFixed(1)}" cy="${FOOT + 2}" r="1.8"/>`).join("")}`;
     }
-    const set = slider(s, "Go deeper into the tree", cuts.length - 1, (v) => {
+    const set = slider(s, "Go deeper into the tree", cuts.length - 1, "Cuts the tree lower down: more clusters, and smaller ones.", (v) => {
       const discs = plan[v], places = [], k = cuts[v];
       s.tell(null);
       discs.forEach(({ own, x, y, r }) => own.forEach((i, m) => {

@@ -28,9 +28,9 @@ export default function (box, { still }) {
     <canvas role="img" aria-label="Score plot of the cheeses, with lines of equal predicted taste and a handle on the line for a taste of 20.9"></canvas>
     <div class="controls">
       <label for="null-along">Along the line</label>
-      <input id="null-along" type="range" min="-2" max="2" step="0.05" value="0">
+      <input id="null-along" type="range" min="-2" max="2" step="0.05" value="0" data-hint="Along the line the three inputs change together, and the predicted taste stays the same.">
       <label for="null-across">Across it</label>
-      <input id="null-across" type="range" min="-1.5" max="1.5" step="0.05" value="0">
+      <input id="null-across" type="range" min="-1.5" max="1.5" step="0.05" value="0" data-hint="Across the line the predicted taste changes.">
     </div>
     <div class="gauges" aria-live="off">
       ${INPUTS.map(({ name }) => `<span>${name}</span><div class="track"><i></i></div><b></b>`).join("")}

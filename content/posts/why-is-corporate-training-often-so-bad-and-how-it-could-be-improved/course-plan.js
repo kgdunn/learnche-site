@@ -5,8 +5,10 @@
 // Until the reader takes it, the figure steps through a few plans by itself.
 
 const COURSE = 21, SESSION = 3;  // hours of class in the 3-day course, and in one spaced session
-const SLIDERS = [  // name, lowest, highest, where it starts
-  ["Sessions of 3 hours", 3, 6, 5], ["Weeks apart", 1, 4, 1], ["Weeks to the assessment", 2, 16, 6],
+const SLIDERS = [  // name, lowest, highest, where it starts, and what it says while the reader holds it
+  ["Sessions of 3 hours", 3, 6, 5, "The hours in class. The rest of the 21 hours becomes tasks between the sessions."],
+  ["Weeks apart", 1, 4, 1, "The gap between two sessions: the time for a task on your own cases."],
+  ["Weeks to the assessment", 2, 16, 6, "How long after the last session each person hands in the deliverable."],
 ];
 const PLANS = [[5, 1, 6], [5, 2, 6], [6, 1, 8], [4, 2, 4]];  // what the figure shows by itself: sessions, weeks apart, weeks to the assessment
 const weeks = (count) => (count === 1 ? "week" : `${count} weeks`);
@@ -30,7 +32,7 @@ export default function (box, { still }) {
       <div class="weeks">${ticks.map((week) => `<span>${week || "week 0"}</span>`).join("")}</div>
     </div>
     <div class="gauges">
-      ${SLIDERS.map(([name, low, high, value], k) => `<label for="plan-${k}">${name}</label><input id="plan-${k}" type="range" min="${low}" max="${high}" value="${value}"><b></b>`).join("")}
+      ${SLIDERS.map(([name, low, high, value, hint], k) => `<label for="plan-${k}">${name}</label><input id="plan-${k}" type="range" min="${low}" max="${high}" value="${value}" data-hint="${hint}"><b></b>`).join("")}
     </div>
     <p class="ask" aria-live="off"></p>
     <div class="controls"><button type="button">Copy the request</button></div>`;
