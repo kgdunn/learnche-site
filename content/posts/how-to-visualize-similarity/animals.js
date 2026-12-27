@@ -558,6 +558,10 @@ const FIGURES = {
       return [Object.keys(kinds).length, Object.values(kinds).filter((found) => found.size > 1).length];
     }
     let chosen = s.animals.findIndex((a) => a.name === "dolphin"), order = 0, rows = [], pair = null, cell = 1, frame = 0;
+    // On a touch screen, a square that shows a pair has the reader's finger: its note says where to scroll the page.
+    const finger = matchMedia("(pointer: coarse)").matches, HOLD = " Drag to read other pairs. To scroll the page, swipe outside the square.";
+    const words = (held = pair) => ORDERS[order][2]() + (finger && held ? HOLD : "");
+    let reading = false;  // a drag is on its way from pair to pair
     let from = new Float32Array(N), started = -Infinity;
     const to = new Float32Array(N);
     const ORDERS = [
@@ -613,6 +617,7 @@ const FIGURES = {
         ctx.fillRect(low[i], 0, size[i], strip);
       });
       const moving = now - started < MOVE + SPREAD;
+      canvas.classList.toggle("taken", !!pair);  // site.css: with a pair shown, every drag of a finger is the square's
       tag.hidden = moving || !pair;
       if (!tag.hidden) {  // one pair: its row and its column stay as they are, and the rest steps back
         const [i, j] = pair, start = edge(0), end = edge(N), scale = canvas.offsetWidth / canvas.width;
@@ -636,7 +641,7 @@ const FIGURES = {
       started = slide ? now : -Infinity;
       mark(k);
       last.textContent = `From the ${name(chosen)}`;
-      s.note(ORDERS[k][2]());
+      s.note(words());
       draw(now);
     }
     // As many pixels as the screen has under the canvas. A cell is seldom a whole number of them wide, so draw() rounds
@@ -647,22 +652,33 @@ const FIGURES = {
       cell = canvas.width / (N + STRIP);
       draw();
     }
-    function pairAt(event) {  // the two animals of the cell under the pointer, or null
+    function pairAt(event, nearest = false) {  // the two animals of the cell under the pointer, or null; or of the nearest cell
       const box = canvas.getBoundingClientRect(), at = (v) => Math.floor(v / box.width * (N + STRIP)) - STRIP;
-      const col = at(event.clientX - box.left), row = at(event.clientY - box.top);
+      const [col, row] = [event.clientX - box.left, event.clientY - box.top].map((v) => (nearest ? clamp(at(v), 0, N - 1) : at(v)));
       return Math.min(col, row) >= 0 && Math.max(col, row) < N ? [rows[row], rows[col]] : null;
     }
     // A tap names a cell's pair, and makes the animal of its row the one that the last button orders by. A mouse names
     // the pair it is over. (A mouse that lies still while the page scrolls under it has not moved, and joins nothing.)
-    canvas.addEventListener("click", (event) => {
-      pair = pairAt(event);
+    function settle() {
       if (pair) [chosen] = pair;
       last.textContent = `From the ${name(chosen)}`;
-      if (pair && order === 4) show(4);
-      else draw();
+      if (pair && order === 4) return show(4);
+      s.note(words());
+      draw();
+    }
+    canvas.addEventListener("click", (event) => { pair = pairAt(event); settle(); });
+    // A drag reads one pair after another, with a mouse or a finger: the owner asked for it on 27 December 2026. The
+    // rows wait until the drag ends, so that nothing slides away under the pointer. Which drags of a finger are the
+    // square's is plot.js's to say: a sideways one, and every one once a pair is shown (a tap beside the cells lets go).
+    const read = (at) => { pair = pairAt(at, true); draw(); };
+    turnable(canvas, {
+      every: () => !!pair,
+      begin(at) { reading = true; s.stopPlay(); read(at); },
+      by: (dx, dy, at) => read(at),
+      end() { reading = false; settle(); },
     });
     canvas.addEventListener("pointermove", (event) => {
-      if (event.pointerType !== "mouse" || !(event.movementX || event.movementY)) return;
+      if (reading || event.pointerType !== "mouse" || !(event.movementX || event.movementY)) return;
       s.stopPlay();
       pair = pairAt(event);
       draw();
@@ -680,7 +696,7 @@ const FIGURES = {
     }
     s.$(".traits").addEventListener("change", recount);
     s.$(".traits button").addEventListener("click", recount);
-    s.notes = ORDERS.map(([, , words]) => words());
+    s.notes = ORDERS.map((_, k) => { order = k; return words(true); });  // each with the room it takes at its longest
     show(s.still ? 2 : 0, false);  // standing still, and so on paper: the order that the traits alone give
     redrawOn(canvas, fit);
     // Its own play: one order after another, each time by a slide.

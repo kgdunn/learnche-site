@@ -141,8 +141,8 @@ A heatmap gives every item a row and a column, and the color of a cell shows how
 <div class="demo" data-demo="animals.js" data-cue="heatmap">
 <p>Interactive figure: a square with a row and a column for each animal, colored by how many traits two animals share, and buttons that change the order of the rows. It needs JavaScript.</p>
 </div>
-<p class="demo-caption">Each order tells its own story. Tap a cell to see its two animals; the last button then orders all
-animals by how much they are like the animal of that row.</p>
+<p class="demo-caption">Each order tells its own story. Tap a cell to see its two animals, and drag to read one pair after
+another; the last button then orders all animals by how much they are like the animal of that row.</p>
 
 <p class="sources">References: L. Wilkinson and M. Friendly (2009), "The History of the Cluster Heat Map",
 <a class="doi" href="https://doi.org/10.1198/tas.2009.0033">doi:10.1198/tas.2009.0033</a>; M. Behrisch and others (2016), "Matrix Reordering Methods for Table and Network Visualization",

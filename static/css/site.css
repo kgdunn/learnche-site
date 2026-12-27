@@ -449,7 +449,8 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
 }
 .zoo .tag span { display: flex; align-items: center; gap: 0.35rem; color: var(--muted); }
 /* Every pair of animals as a cell of a square, on a canvas. */
-.zoo canvas { aspect-ratio: 1; cursor: crosshair; }
+.zoo canvas { aspect-ratio: 1; cursor: crosshair; touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.zoo canvas.taken { touch-action: pinch-zoom; }  /* a pair is shown: a finger's drag reads the next pair, also straight up or down (animals.js) */
 /* No wider than the screen is high, less the room of its legend, buttons and note: the reader presses a button and
    watches the whole square reorder, so both must fit one screen. */
 [data-cue="heatmap"] .zoo { max-width: min(38rem, max(16rem, 100svh - 17rem)); }

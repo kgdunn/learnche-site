@@ -701,6 +701,79 @@ def test_the_reader_chooses_the_traits_that_count_and_the_heatmap_follows(browse
     page.close()
 
 
+def test_a_drag_on_the_heatmap_reads_pair_after_pair_with_a_finger_or_a_mouse(browser):
+    """The owner asked for it on 27 December 2026: "Tap and drag or click and drag on the heatmap should dynamically
+    update the intersection." A finger that only passes still scrolls the page; once a pair is shown, every drag of
+    a finger is the square's, and the note says where to scroll."""
+    chromium, base = browser
+    page = chromium.new_page(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    page.add_init_script(STILL)
+    page.goto(base + "/articles/how-to-visualize-similarity/", wait_until="networkidle")
+    figure = page.locator("[data-cue='heatmap']")
+    figure.scroll_into_view_if_needed()
+    expect(figure).to_have_attribute("data-ready", "")
+    canvas, tag, note = figure.locator("canvas"), figure.locator(".tag"), figure.locator(".note")
+    last = figure.locator(".controls button").last
+    page.wait_for_function("() => document.querySelector('[data-cue=heatmap] canvas').width > 300")
+    figure.get_by_role("button", name="Kind").tap()  # by kind and then by name: the aardvark is row 0
+    data = json.loads((build.ROOT / "content/posts/how-to-visualize-similarity/animals.json").read_text())
+    names = [animal[0] for animal in sorted(data["animals"], key=lambda animal: (animal[2], animal[0]))]
+    assert names[0] == "aardvark" and names[40] == "chicken"
+    tall = figure.bounding_box()["height"]
+
+    def at(row, col):  # the middle of a cell, on the screen as it is now
+        page.evaluate("(c) => c.scrollIntoView({ block: 'center' })", canvas.element_handle())
+        box = canvas.bounding_box()
+        cell = box["width"] / 105
+        return box["x"] + (5 + col + 0.5) * cell, box["y"] + (5 + row + 0.5) * cell, cell
+
+    def scrolled():
+        return page.evaluate("scrollY")
+
+    *start, cell = at(50, 40)
+    before = scrolled()
+    finger_drag(page, start, (0, -150))  # no pair is shown: a thumb that swipes up over the square scrolls the page
+    assert scrolled() > before + 100
+    expect(tag).to_be_hidden()
+
+    *start, cell = at(0, 40)
+    before = scrolled()
+    finger_drag(page, start, (30 * cell, 0))  # sideways: it reads along the aardvark's row, to column 70
+    expect(tag).to_contain_text(f"aardvark and {names[70]}")
+    assert scrolled() == before
+    expect(last).to_have_text("From the aardvark")
+    expect(note).to_contain_text("To scroll the page, swipe outside the square.")
+
+    *start, cell = at(0, 70)
+    before = scrolled()
+    finger_drag(page, start, (0, 30 * cell))  # a pair is shown: now a drag straight down reads down the column
+    expect(tag).to_contain_text(f"{names[30]} and {names[70]}")
+    assert scrolled() == before
+    expect(last).to_have_text(f"From the {names[30]}")  # as after a tap, once the drag has ended
+    finger_drag(page, start, (0, -20 * cell))  # past the square's edge it keeps the nearest cell: the first row
+    expect(tag).to_contain_text(f"aardvark and {names[70]}")
+
+    *start, cell = at(10, 10)  # a mouse: press, drag and let go
+    page.mouse.move(*start)
+    page.mouse.down()
+    page.mouse.move(start[0] + 50 * cell, start[1] + 20 * cell, steps=8)
+    expect(tag).to_contain_text(f"{names[30]} and {names[60]}")
+    expect(last).to_have_text("From the aardvark")  # the rows wait until the drag ends
+    page.mouse.up()
+    expect(last).to_have_text(f"From the {names[30]}")
+
+    box = canvas.bounding_box()
+    page.touchscreen.tap(box["x"] + 2 * cell, box["y"] + 50 * cell)  # beside the cells: the square lets go
+    expect(tag).to_be_hidden()
+    expect(note).not_to_contain_text("swipe outside the square")
+    assert figure.bounding_box()["height"] == pytest.approx(tall, abs=0.5)  # the longer note had its room
+    *start, cell = at(50, 40)
+    before = scrolled()
+    finger_drag(page, start, (0, -150))
+    assert scrolled() > before + 100  # and a swipe on it scrolls the page again
+    page.close()
+
+
 def test_the_rows_of_the_heatmap_slide_to_a_new_order_and_it_plays_until_the_reader_joins(browser):
     """As in the matrix of Les Misérables that the owner named: a change of order is a move that the eye can follow,
     not a jump. The owner asked for it a fifth slower than the first trial: 2.16 s from the first row to the last."""

@@ -162,6 +162,9 @@ installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
   the mouse; a mouse that lies still while the page scrolls under it joins nothing. The reader also ticks which of
   the 16 traits count: the colors and every order follow, and the clustered order is then computed in the page
   (`clustered`, average linkage). With all 16 it is the order of the data script, as the tree of way 10 has it.
+  A drag reads pair after pair, with a mouse or a finger: the owner asked for it on 27 December 2026. It uses
+  `turnable`, which hands on where the pointer is. A finger's sideways drag always reads; once a pair is shown,
+  every drag does, the note says where to scroll, and a tap beside the cells lets go. The rows wait for the drag's end.
 - A slider of a figure says what it does for as long as the reader holds it: its `data-hint`, which `motion.js`
   shows above the thumb and over the page, so nothing moves for it. After 4 s it makes way for the figure under
   it. The owner asked for this on every article on 27 December 2026; a test fails for a slider without the line.

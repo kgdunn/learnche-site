@@ -147,6 +147,8 @@ export function drag(canvas, { grab, move, tap = () => {}, drop = () => {} }) {
 // goes on, and one that was told no does not start. So nothing turns before it, and a drag that sets off steeply
 // and then bends sideways stays the page's. One pointer turns the thing: a second finger zooms the page.
 // on() says whether it may turn now; begin() and end() frame a turn; tap(event) is a press that never moved.
+// A thing that follows the pointer itself, and not the steps of the drag, reads where the pointer is: begin(at) and
+// by(dx, dy, at) get it, with clientX and clientY. The heatmap of the article on similarity reads its cells so.
 // every() says whether every drag of a finger is ours, a steep one too. Then a swipe that starts on the thing no
 // longer scrolls the page, so it is only for a thing that the reader has taken up (pressed its button, or touched
 // it) and can leave again; its style then says `touch-action: pinch-zoom`, and its words say where to swipe to scroll.
@@ -159,7 +161,7 @@ export function turnable(element, { by, on = () => true, every = () => false, be
     if (!held.ours) return;
     Object.assign(held, { x, y });  // the turn counts from here, so the thing does not jump
     turned = true;
-    begin();
+    begin({ clientX: x, clientY: y });
   };
   const drop = (event) => {
     if (event.pointerId !== held?.id) return;
@@ -191,7 +193,7 @@ export function turnable(element, { by, on = () => true, every = () => false, be
     }
     if (!held.ours) return;
     Object.assign(held, { x: event.clientX, y: event.clientY });
-    if (dx || dy) by(dx, dy);
+    if (dx || dy) by(dx, dy, event);
   });
   element.addEventListener("touchmove", (event) => {
     if (!held?.finger || event.touches.length > 1) return;
