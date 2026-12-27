@@ -5,8 +5,12 @@
 // animals.json holds the traits, the map, the groups, the borders and the tree: make_data.py makes it.
 // It also holds what 500 reruns of the groups say: how often each border returns, and how often each
 // animal lands with most of its group. The borders and the shading show that doubt.
+//
+// Two figures go further. The heatmap leaves the map: it shows every pair of animals as a cell of a square, on a
+// canvas. And the map of "proximity" can show 60 other runs of t-SNE under its own: runs.json holds them, and it is
+// fetched only when the reader asks, because of readers on slow connections.
 
-import { clamp, seeded, sum, turnable } from "/site-assets/js/plot.js";
+import { clamp, redrawOn, seeded, sum, turnable } from "/site-assets/js/plot.js";
 
 const W = 400, H = 320, R = 7.5, TAU = 2 * Math.PI;
 const FLIES = 4, SWIMS = 5, BIG = 15;  // where these traits stand in the list of 16
@@ -72,7 +76,7 @@ function sheet(box, { animals, borders, regions, doubt }, cues, label) {
   const mapped = animals.map((a) => [a.x, a.y]);
   box.innerHTML = `<div class="zoo">
       <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}">${cutters(id)}
-        <g class="shade"></g><path class="border" d="${borders}"/><g class="doubt"></g><g class="rings"></g><g class="lines"></g>
+        <g class="others"></g><g class="shade"></g><path class="border" d="${borders}"/><g class="doubt"></g><g class="rings"></g><g class="lines"></g>
         <g class="markers">${animals.map(() => "<g><g></g></g>").join("")}</g><g class="names"></g><g class="regions"></g></svg>
       <div class="tag" hidden></div></div>
     <div class="keys"></div><div class="controls"></div><p class="note"></p>`;
@@ -149,7 +153,10 @@ function sheet(box, { animals, borders, regions, doubt }, cues, label) {
     follow() {  // keeps the popup with its marker
       if (told === null) return;
       const { a: sx, d: sy, e, f } = svg.getScreenCTM(), frame = tag.parentNode.getBoundingClientRect();
-      const x = spots[told][0] * sx + e - frame.left, y = spots[told][1] * sy + f - frame.top;
+      self.pin(spots[told][0] * sx + e - frame.left, spots[told][1] * sy + f - frame.top);
+    },
+    pin(x, y) {  // the popup beside a point of the frame: above it where there is room, and never over the frame's side
+      const frame = tag.parentNode.getBoundingClientRect();
       const left = clamp(x - tag.offsetWidth / 2, 0, frame.width - tag.offsetWidth);
       // In fractions of the map and of the popup itself, so that it stays with its marker in print, on a smaller map.
       tag.style.left = `${100 * x / frame.width}%`;
@@ -332,7 +339,7 @@ const FIGURES = {
 
   proximity(s, { space, percent }) {
     s.draw(new Set(["shape", "color"]));
-    const views = ["Random places", "2D", "3D"], reach = [140, 134, 122], { svg } = s;
+    const views = ["Random places", "2D", "3D", "Other runs"], reach = [140, 134, 122], { svg } = s;
     const finger = matchMedia("(pointer: coarse)").matches;  // a touch screen: there a drag could also have been a scroll
     s.$(".rings").innerHTML = '<path class="axes"/>';  // behind the markers, and the names of the axes before them
     s.$(".names").innerHTML = percent.map((p, k) => `<text>PC${k + 1} [${p}%]</text>`).join("");
@@ -391,15 +398,51 @@ const FIGURES = {
         svg.setAttribute("aria-label", ALT.proximity);
         s.put(k ? s.mapped : s.scattered);
       }
+      showOthers();
       s.note(words());
+    }
+    // The map as other runs of t-SNE draw it: each animal in each run, as a faint dot in its kind's color. One map
+    // looks like a fact; the dots show how far an animal's place can be trusted. Fetched when the reader asks.
+    const layer = s.$(".others"), median = (values) => { const v = [...values].sort((a, b) => a - b); return (v[(v.length - 1) >> 1] + v[v.length >> 1]) / 2; };
+    let asked = null, runs = null, whole = 0, one = null;
+    function showOthers() {
+      layer.innerHTML = "";
+      layer.classList.remove("picked");
+      one = null;
+      s.only(null);
+      if (view !== 3) return;
+      asked ??= fetch(new URL("runs.json", import.meta.url)).then((r) => r.json());
+      asked.then((data) => {
+        ({ runs, whole } = data);
+        if (view !== 3) return;
+        layer.innerHTML = s.animals.map((a, i) => `<g class="k${a.kind}">${runs.map((run) => `<circle cx="${run[2 * i]}" cy="${run[2 * i + 1]}" r="2.6"/>`).join("")}</g>`).join("");
+        s.note(words());
+      }, () => { asked = null; s.note("The other runs did not arrive. Press the button again."); });
+    }
+    function pick(i) {  // one animal's dots alone, or all of them again
+      if (view !== 3 || !runs || i === one) return;
+      one = i;
+      [...layer.children].forEach((g, j) => g.classList.toggle("one", j === i));
+      layer.classList.toggle("picked", i !== null);
+      s.only(i === null ? null : (_, j) => j === i);
+      s.note(words());
+    }
+    svg.addEventListener("click", (event) => pick(s.nearest(event)));
+    svg.addEventListener("pointermove", (event) => event.pointerType === "mouse" && pick(s.nearest(event)));
+    function aboutOthers() {
+      if (!runs) return "Fetching the other runs.";
+      const n = runs.length, a = s.animals[one];
+      if (!a) return `Why more than one map? t-SNE starts with the animals in random places, and many flat maps keep neighbors together about equally well, so each run draws another one. A faint dot is an animal in one of ${n} other runs. Like stays beside like, but a whole cluster can land elsewhere. Like this map, ${whole} of the ${n} split no group. Tap an animal.`;
+      const far = median(runs.map((run) => Math.hypot(run[2 * one] - a.x, run[2 * one + 1] - a.y)));
+      return `The <b>${a.name}</b> in ${n} other runs. In half of them it lies further than ${Math.round(100 * far / W)}% of the map's width from its place here.${finger ? " Tap beside the animals for all of them." : ""}`;
     }
     // While the figure plays by itself, a swipe up or down on the map still scrolls the page: the words say otherwise
     // only once the reader has taken the map up.
-    const words = () => [
+    const words = () => (view === 3 ? aboutOthers() : [
       "In random places, color and shape have to do all the work.",
       "The algorithm knew only the 16 traits. Look who moved house: the tortoise beside the birds, the sea snake beside the fish.",
       `From the front, the birds and the insects look like one cluster. From the side they are far apart. <b>Drag the 3D map to turn it.</b>${s.joined && finger ? " To scroll the page, swipe beside the map." : ""}`,
-    ][view];
+    ][view]);
     s.onJoin = () => s.note(words());
     // The reader turns it by dragging (plot.js says which drags are the figure's), or with the arrow keys.
     const turnBy = (sideways, over) => { turning = false; from = null; pose = after(level(over), after(upright(sideways), pose)); draw(); };
@@ -420,6 +463,128 @@ const FIGURES = {
     show(1);
     // Its own play: 2D, then 3D for two steps (about 8 s, half a turn), then random places, and round again.
     return [(k) => { const next = [2, 2, 0, 1][k % 4]; if (next !== view) show(next); }, 4200];
+  },
+
+  // Every pair at once: a square with a row and a column for each animal, where the color of a cell is the number of
+  // traits on which its two animals match. What the square says depends on the order of its rows, so the reader
+  // chooses one, and the rows and columns slide to their new places (after M. Bostock's matrix of Les Misérables,
+  // https://bost.ocks.org/mike/miserables/). On a canvas: 10 000 cells that all move are too many for an SVG.
+  heatmap(s, { leaves, scales }) {
+    const N = s.animals.length, STRIP = 5;  // along the top and the left, each animal's kind: 4 cells wide, and a gap of 1
+    const MOVE = 1080, SPREAD = 1080;  // a row slides for 1.08 s, and the last row starts 1.08 s after the first
+    const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d"), tag = s.$(".tag");
+    canvas.setAttribute("role", "img");
+    canvas.setAttribute("aria-label", ALT.heatmap);
+    s.svg.replaceWith(canvas);
+    const match = s.animals.map((a) => s.animals.map((b) => alike(a, b)));
+    const typical = match.map((row) => (sum(row) - 16) / (N - 1));  // the traits it shares with another animal, on average
+    const inTree = [];  // each animal's place among the leaves of the tree
+    leaves.forEach((i, at) => { inTree[i] = at; });
+    // The cells by their color: a canvas draws all cells of one color at once far faster than 10 000 cells in turn.
+    const byStep = scales.batlow.map(() => []);
+    match.forEach((row, i) => row.forEach((n, j) => byStep[clamp(n - 5, 0, 11)].push([i, j])));
+    const sorted = (key) => [...s.animals.keys()].sort((i, j) => key(i) - key(j) || s.animals[i].name.localeCompare(s.animals[j].name));
+    const name = (i) => s.animals[i].name;
+    let chosen = s.animals.findIndex((a) => a.name === "dolphin"), order = 0, rows = [], pair = null, cell = 1, frame = 0;
+    let from = new Float32Array(N), started = -Infinity;
+    const to = new Float32Array(N);
+    const ORDERS = [
+      ["Name", () => sorted(() => 0), () => "In order of <b>name</b>, the square says little: animals that are alike lie scattered over it."],
+      ["Kind", () => sorted((i) => s.animals[i].kind), () => "By <b>kind</b> of animal, each kind is a block on the diagonal. Away from the diagonal, the fish come closest to the reptiles and amphibians."],
+      ["Clustered", () => leaves, () => "<b>Clustered</b>: a tree built from the 16 traits alone (way 10) puts like beside like. The same blocks appear, though the kinds were never used. The tortoise lies between the mammals and the birds."],
+      ["Typical", () => sorted((i) => -typical[i]), () => {
+        const [first, last] = [0, N - 1].map((at) => sorted((i) => -typical[i])[at]);
+        return `From the most <b>typical</b> animal to the least. The ${name(first)} shares ${typical[first].toFixed(1)} of the 16 traits with another animal on average, the ${name(last)} only ${typical[last].toFixed(1)}.`;
+      }],
+      ["", () => sorted((i) => inTree[i] - 1000 * match[chosen][i]), () => `As the <b>${name(chosen)}</b> sees it: the animals most like it come first. Tap a cell for the view from the animal of its row.`],
+    ];
+    const mark = buttons(s, ORDERS.map(([word]) => word), (k) => show(k)), last = s.$(".controls").lastChild;
+    const keys = s.$(".keys");
+    keys.innerHTML = kindKeys(s, "color").map(([swatch, words]) => `<span>${swatch}${words}</span>`).join("");
+    keys.insertAdjacentHTML("afterend", `<div class="ramp"><div class="bar"><span>5 or fewer</span><span class="steps">${"<i></i>".repeat(12)}</span><span>all 16 match</span></div></div>`);
+    s.$(".ramp").querySelectorAll("i").forEach((node, step) => tint(node, scales.batlow, step));
+
+    // Where each row is now. A row starts later the lower its new place, so the new order rolls down the square.
+    const ease = (t) => { const u = clamp(t, 0, 1); return u * u * (3 - 2 * u); };
+    const places = (now) => from.map((start, i) => start + (to[i] - start) * ease((now - started - to[i] / N * SPREAD) / MOVE));
+    function draw(now = performance.now()) {
+      const css = getComputedStyle(canvas), dark = css.getPropertyValue("--night").trim() !== "0%";
+      const p = places(now), edge = (v) => Math.round((STRIP + v) * cell);
+      const low = [...p].map(edge), size = [...p].map((v, i) => edge(v + 1) - low[i]);  // each row's top, and its height
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      byStep.forEach((cells, step) => {
+        ctx.beginPath();
+        for (const [i, j] of cells) ctx.rect(low[j], low[i], size[j], size[i]);
+        ctx.fillStyle = scales.batlow[dark ? step : 11 - step];  // more alike stands out from the page, as in the figure on color
+        ctx.fill();
+      });
+      const strip = Math.round(4 * cell);
+      s.animals.forEach((a, i) => {
+        ctx.fillStyle = css.getPropertyValue(`--cat-${a.kind}`);
+        ctx.fillRect(0, low[i], strip, size[i]);
+        ctx.fillRect(low[i], 0, size[i], strip);
+      });
+      const moving = now - started < MOVE + SPREAD;
+      tag.hidden = moving || !pair;
+      if (!tag.hidden) {  // one pair: its row and its column stay as they are, and the rest steps back
+        const [i, j] = pair, start = edge(0), end = edge(N), scale = canvas.offsetWidth / canvas.width;
+        ctx.fillStyle = css.getPropertyValue("--card");
+        ctx.globalAlpha = .55;
+        for (const [x, wide] of [[start, low[j] - start], [low[j] + size[j], end - low[j] - size[j]]]) {
+          for (const [y, tall] of [[start, low[i] - start], [low[i] + size[i], end - low[i] - size[i]]]) ctx.fillRect(x, y, wide, tall);
+        }
+        ctx.globalAlpha = 1;
+        tag.innerHTML = i === j ? `<b>${name(i)}</b>` : `<div><b>${name(i)}</b> and <b>${name(j)}</b></div><span>${match[i][j]} of the 16 traits match</span>`;
+        s.pin(canvas.offsetLeft + (low[j] + size[j] / 2) * scale, canvas.offsetTop + low[i] * scale);
+      }
+      if (moving && !frame) frame = requestAnimationFrame((time) => { frame = 0; draw(time); });
+    }
+    function show(k, slide = !s.still) {
+      const now = performance.now();
+      from = places(now);
+      order = k;
+      rows = ORDERS[k][1]();
+      rows.forEach((i, at) => { to[i] = at; });
+      started = slide ? now : -Infinity;
+      mark(k);
+      last.textContent = `From the ${name(chosen)}`;
+      s.note(ORDERS[k][2]());
+      draw(now);
+    }
+    // As many pixels as the screen has under the canvas. A cell is seldom a whole number of them wide, so draw() rounds
+    // every edge to a pixel: no edge is blurred, and a row is now and then one pixel taller than the next.
+    function fit() {
+      const wide = Math.round(canvas.clientWidth * (devicePixelRatio || 1));
+      if (wide && canvas.width !== wide) canvas.width = canvas.height = wide;
+      cell = canvas.width / (N + STRIP);
+      draw();
+    }
+    function pairAt(event) {  // the two animals of the cell under the pointer, or null
+      const box = canvas.getBoundingClientRect(), at = (v) => Math.floor(v / box.width * (N + STRIP)) - STRIP;
+      const col = at(event.clientX - box.left), row = at(event.clientY - box.top);
+      return Math.min(col, row) >= 0 && Math.max(col, row) < N ? [rows[row], rows[col]] : null;
+    }
+    // A tap names a cell's pair, and makes the animal of its row the one that the last button orders by. A mouse names
+    // the pair it is over. (A mouse that lies still while the page scrolls under it has not moved, and joins nothing.)
+    canvas.addEventListener("click", (event) => {
+      pair = pairAt(event);
+      if (pair) [chosen] = pair;
+      last.textContent = `From the ${name(chosen)}`;
+      if (pair && order === 4) show(4);
+      else draw();
+    });
+    canvas.addEventListener("pointermove", (event) => {
+      if (event.pointerType !== "mouse" || !(event.movementX || event.movementY)) return;
+      s.stopPlay();
+      pair = pairAt(event);
+      draw();
+    });
+    canvas.addEventListener("pointerleave", (event) => { if (event.pointerType === "mouse") { pair = null; draw(); } });
+    s.notes = ORDERS.map(([, , words]) => words());
+    show(s.still ? 2 : 0, false);  // standing still, and so on paper: the order that the traits alone give
+    redrawOn(canvas, fit);
+    // Its own play: one order after another, each time by a slide.
+    return [(k) => show((k + 1) % ORDERS.length), 5000];
   },
 
   lines(s) {
@@ -612,7 +777,7 @@ const FIGURES = {
       const waiting = ["lines", "boundaries", "shading"].filter((w) => on.has(w));
       s.note(words ?? (on.size === 0 ? "A hundred equal markers. Switch on a way to show what belongs together."
         : !map && waiting.length ? `Switch on proximity too: ${list(waiting)} need${waiting.length === 1 ? "s" : ""} the map.`
-        : `${on.size} of the 10 ways in use. ${on.size > 5 ? "What was the message again?" : on.size > 3 ? "Each one asks for attention." : ""}`));
+        : `${on.size} of the 10 switches are on. ${on.size > 5 ? "What was the message again?" : on.size > 3 ? "Each one asks for attention." : ""}`));
     }
     function message() {
       show(new Set(["proximity", "labels", "lines"]), `Three ways, one message: a tortoise and an ostrich match on ${alike(a, b)} of 16 traits. Only ${list(differ)} set them apart.`);
@@ -650,6 +815,7 @@ const ALT = {
   labels: "100 animals as markers with shape, color and texture, and a popup that explains one of them.",
   proximity: "100 animals on a map where like stands beside like. Each kind of animal forms its own cluster.",
   lines: "The map of the animals, with lines between those that match on most traits.",
+  heatmap: "A square with a row and a column for each of the 100 animals. The color of a cell gives the number of traits on which its two animals match. The buttons change the order of the rows and columns.",
   boundaries: "The map of the animals, divided by borders into seven regions.",
   shading: "The names of the animals on the map, over soft clouds of color, one for each group.",
   animation: "100 animals gathered into groups, which split as the slider goes deeper into a tree.",

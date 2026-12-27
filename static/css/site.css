@@ -437,6 +437,17 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
   background: var(--card); box-shadow: 0 4px 14px rgb(0 0 0 / 0.18); font-size: 0.82rem; line-height: 1.35; white-space: nowrap; pointer-events: none;
 }
 .zoo .tag span { display: flex; align-items: center; gap: 0.35rem; color: var(--muted); }
+/* Every pair of animals as a cell of a square, on a canvas. */
+.zoo canvas { aspect-ratio: 1; cursor: crosshair; }
+/* No wider than the screen is high, less the room of its legend, buttons and note: the reader presses a button and
+   watches the whole square reorder, so both must fit one screen. */
+[data-cue="heatmap"] .zoo { max-width: min(38rem, max(16rem, 100svh - 17rem)); }
+.demo .keys span { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.85rem; line-height: 1.3; }
+/* The map as other runs of t-SNE draw it: each animal in each run as a faint dot in its kind's color, behind the markers.
+   Dots that lie on each other darken. With one animal chosen, only its own dots show. */
+.zoo .others circle { fill: var(--kind); opacity: 0.13; }
+.zoo .others.picked g:not(.one) { display: none; }
+.zoo .others.picked circle { opacity: 0.45; }
 .demo .swatch { flex: none; width: 1.15rem; height: 1.15rem; }
 .demo .keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; margin-top: 0.75rem; }
 .demo .keys:empty { display: none; }
@@ -620,7 +631,7 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
   .demo[data-cue] > .zoo { grid-column: 1; grid-row: 1 / span 6; }
   .demo[data-cue]::after { grid-column: 2; }
   .demo[data-cue] .keys { justify-content: start; margin-top: 0; }
-  .demo[data-cue] :is(.keys button, .note) { font-size: 0.8rem; }
+  .demo[data-cue] :is(.keys button, .keys span, .note) { font-size: 0.8rem; }
   .demo[data-cue] .note { min-height: 0; }
   .demo .legends > .away { display: none; }  /* on paper nothing changes over, so the legend out of use needs no room */
   .zoo .tag { box-shadow: none; }

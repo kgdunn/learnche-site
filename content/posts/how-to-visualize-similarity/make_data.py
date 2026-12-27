@@ -1,4 +1,4 @@
-"""The data behind this article's figures: animals.json, written beside this file.
+"""The data behind this article's figures: animals.json and runs.json, written beside this file.
 
 The animals are the Zoo data set: R. Forsyth (1990), UCI Machine Learning Repository,
 https://doi.org/10.24432/C5R59V, under CC BY 4.0. It lists 101 animals with 15 yes/no traits and the
@@ -8,6 +8,10 @@ venomous one, is named so. Two animals are as alike as the number of the 16 trai
 From that number alone, never from the kind of animal, come the map (t-SNE, then the markers pushed
 apart until none overlap), the groups (Louvain, on each animal's nearest matches), the borders
 between the groups (Voronoi cells) and the tree (average linkage).
+
+One run of t-SNE draws its map as a fact too. So runs.json holds the map as 60 other runs draw it, each with
+another random start and setting, turned to lie as the published map does. The figure fetches it when the reader
+asks: how far an animal moves between the runs says how far to trust its place.
 
 One run of Louvain draws its groups as facts. So the groups are found 500 times more, each time on traits
 drawn anew, with other settings and in another random order: how often a border returns says how far to
@@ -55,6 +59,7 @@ KIND = {1: 0, 2: 1, 4: 2, 3: 3, 5: 3, 6: 4, 7: 4}  # mammal, bird, fish, reptile
 REGIONS = ["Birds", "Peaceful\nmammals", "Hunting\nmammals", "Swimmers", "Insects", "Frogs\nand snakes", "Shellfish"]
 WIDTH, HEIGHT, EDGE, APART = 400, 320, 13, 17.5  # the map, its margin, and the least distance between markers
 RERUNS = 500  # how often the groups are found again, to see which of them hold
+OTHER_MAPS = 60  # how often the map is drawn again, to see which of its places hold
 
 
 def read(text: str) -> tuple[list[str], np.ndarray, np.ndarray]:
@@ -90,22 +95,42 @@ def pieces(spot: np.ndarray, group: np.ndarray) -> int:
     return nx.number_connected_components(near)
 
 
+def framed(points: np.ndarray, angle: float, mirror: int = 1) -> np.ndarray:
+    """A run of t-SNE turned by an angle (and mirrored, with -1), then stretched to fill the map."""
+    turned = (points * [mirror, 1]) @ np.array([[np.cos(angle), -np.sin(angle)], [np.sin(angle), np.cos(angle)]])
+    return EDGE + (turned - turned.min(0)) / np.ptp(turned, axis=0) * [WIDTH - 2 * EDGE, HEIGHT - 2 * EDGE]
+
+
 def place(apart: np.ndarray, group: np.ndarray) -> np.ndarray:
     """Coordinates on the map. t-SNE starts at random and its map has no right way up, so of many runs, each
     turned several ways, this keeps one that splits no group and moves the markers least to ease them apart."""
-    low, size = np.array([EDGE, EDGE]), np.array([WIDTH - 2 * EDGE, HEIGHT - 2 * EDGE])
     best = (np.inf, np.inf, None)
     for perplexity, seed in itertools.product((14, 20, 26), range(8)):
         model = TSNE(metric="precomputed", init="random", perplexity=perplexity, random_state=seed)
         points = model.fit_transform(apart.astype(float))
         for angle in np.radians(range(0, 180, 20)):
-            turned = points @ np.array([[np.cos(angle), -np.sin(angle)], [np.sin(angle), np.cos(angle)]])
-            home = low + (turned - turned.min(0)) / np.ptp(turned, axis=0) * size
+            home = framed(points, angle)
             spot = ease_apart(home, 150)
             score = (pieces(spot, group), float(np.hypot(*(spot - home).T).mean()), home)
             best = min(best, score, key=lambda run: run[:2])
     print(f"regions {best[0]}, mean move {best[1]:.1f}")
     return ease_apart(best[2])
+
+
+def other_maps(apart: np.ndarray, spot: np.ndarray, group: np.ndarray, count: int = OTHER_MAPS) -> dict:
+    """The map as other runs of t-SNE draw it, and how many of them split no group. Each run has its own random
+    start, and a setting between the lowest and the highest that `place` tries. It is then drawn as the published
+    map is: turned, or mirrored and turned, to lie as close to that map as it can, stretched to the frame, and
+    its markers eased apart. A run is a list of 200 numbers: x and y of each animal in turn."""
+    random, maps = np.random.default_rng(0), []
+    for seed in range(count):
+        model = TSNE(metric="precomputed", init="random", perplexity=random.uniform(14, 26), random_state=100 + seed)
+        points = model.fit_transform(apart.astype(float))
+        ways = itertools.product(np.radians(range(0, 360, 10)), (1, -1))
+        home = min((framed(points, *way) for way in ways), key=lambda home: ((home - spot) ** 2).sum())
+        maps.append(ease_apart(home, 300))
+    whole = sum(1 for drawn in maps if pieces(drawn, group) == group.max() + 1)
+    return {"runs": [np.round(drawn).astype(int).ravel().tolist() for drawn in maps], "whole": whole}
 
 
 def components(traits: np.ndarray, apart: np.ndarray) -> tuple[np.ndarray, list[int]]:
@@ -298,6 +323,8 @@ if __name__ == "__main__":
     }
     assert len(names) == 100
     (HERE / "animals.json").write_text(json.dumps(data, separators=(",", ":")) + "\n")
+    others = other_maps(apart, spot, group)
+    (HERE / "runs.json").write_text(json.dumps(others, separators=(",", ":")) + "\n")
     for k in range(group.max() + 1):
         print(k, (group == k).sum(), Counter(kind[group == k].tolist()), [names[i] for i in np.flatnonzero(group == k)])
     order = np.argsort(-alike[names.index("tortoise")], kind="stable")[1:4]
@@ -311,3 +338,6 @@ if __name__ == "__main__":
     least = sorted(range(len(names)), key=lambda i: data["animals"][i][6])[:12]
     print("least sure:", [(names[i], *data["animals"][i][6:]) for i in least])
     print("borders, edges by percentage:", {p: d.count("M") for p, d in data["doubt"].items()})
+    moved = np.hypot(*(np.array(others["runs"]).reshape(OTHER_MAPS, -1, 2) - spot).transpose(2, 0, 1))
+    print(f"other maps: {others['whole']} of {OTHER_MAPS} split no group")
+    print(f"other maps: an animal lies a median of {np.median(moved):.0f} from its place")
