@@ -101,6 +101,9 @@ it is hard.</p>
 
 If size and color are used together one gets a cleaner visualization. Take a look at any [Google Maps](https://maps.google.com/) page: the roads for highways are thicker (logically!) and darker, while thinner and lighter lines are used for suburban roads. This combination of size and color provides an intuitive clustering, so intuitive you've probably never realized your brain is picking that out without prior explanation. The very best sort of visualization.
 
+<p class="sources">Reference: J. J. Flannery (1971), "The Relative Effectiveness of Some Common Graduated Point Symbols in
+the Presentation of Quantitative Data", <a class="doi" href="https://doi.org/10.3138/J647-1776-745H-3667">doi:10.3138/J647-1776-745H-3667</a>.</p>
+
 ## 6. Proximity
 
 Here again the theory of maps helps make something blindingly obvious. Things drawn close together have an intuitive similarity. Algorithms like UMAP and t-SNE help take similarity metrics from higher dimensions down to lower 2D or 3D projections, while preserving similarity in the original space. Use these methods to pre-calculate your (x,y,z) plotting coordinates for the markers, then apply judicious use of color, shape and size to add categorical nuance. Also place outliers just a bit further away from everything else, but not necessarily proportionally further.
@@ -121,6 +124,9 @@ Connecting markers which are similar helps tie points together which might be fu
 </div>
 <p class="demo-caption">The more traits two animals have in common, the thicker their line. Tap an animal for its own lines only:
 the dolphin's run to the seals and to the fish.</p>
+
+<p class="sources">Reference: M. Ghoniem and others (2005), "On the Readability of Graphs Using Node-Link and Matrix-Based
+Representations: A Controlled Experiment and Statistical Analysis", <a class="doi" href="https://doi.org/10.1057/palgrave.ivs.9500092">doi:10.1057/palgrave.ivs.9500092</a>.</p>
 
 ## 8. Boundaries
 
@@ -150,6 +156,10 @@ You can also imagine an interface with a slider that adjusts thresholds in an un
 <p class="demo-caption">That interface, no longer imagined. The tree is built from the 16 traits alone. It files the tortoise
 with the mammals, where the groups of the two figures above file it with the birds: an animal between two clusters goes
 either way, and a good picture lets you see that.</p>
+
+<p class="sources">References: B. Tversky and others (2002), "Animation: can it facilitate?",
+<a class="doi" href="https://doi.org/10.1006/ijhc.2002.1017">doi:10.1006/ijhc.2002.1017</a>; G. Robertson and others (2008), "Effectiveness of Animation in Trend Visualization",
+<a class="doi" href="https://doi.org/10.1109/TVCG.2008.125">doi:10.1109/TVCG.2008.125</a>.</p>
 
 ## Combinations
 
