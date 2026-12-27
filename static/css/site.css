@@ -445,7 +445,15 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
 .demo .keys span { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.85rem; line-height: 1.3; }
 /* The map as other runs of t-SNE draw it: each animal in each run as a faint dot in its kind's color, behind the markers.
    Dots that lie on each other darken. With one animal chosen, only its own dots show. */
+/* The traits that count in the heatmap: tick boxes, behind a line that opens them. */
+.demo .traits { margin-top: 0.6rem; font-size: 0.88rem; }
+.demo .traits summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+.demo .traits summary b { color: var(--fg); }
+.demo .traits > div { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.9rem; margin-top: 0.3rem; }
+.demo .traits label { display: inline-flex; align-items: center; gap: 0.3rem; padding-block: 0.3rem; white-space: nowrap; cursor: pointer; }
+.demo .traits input { margin: 0; accent-color: var(--accent); }
 .zoo .others circle { fill: var(--kind); opacity: 0.13; }
+.zoo .others .later { display: none; }  /* a run that has not arrived yet */
 .zoo .others.picked g:not(.one) { display: none; }
 .zoo .others.picked circle { opacity: 0.45; }
 .demo .swatch { flex: none; width: 1.15rem; height: 1.15rem; }
