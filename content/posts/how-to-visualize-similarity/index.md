@@ -82,7 +82,7 @@ which others resemble it.</p>
 
 ## 3. Textures or icons
 
-While not often used, the same shape, but with a different texture or an icon embedded in the shape could add another layer of nuance. Different cross-hatched fills can provide insight into another categorical level. For example the species is indicated by marker shape, while the subspecies with a textured fill or pictogram.
+While not often used, the same shape, but with a different texture or an icon embedded in the shape could add another layer, or channel, of nuance and information. Different cross-hatched fills can provide insight into another categorical level. For example the species is indicated by marker shape, while the subspecies with a textured fill or pictogram.
 
 <div class="demo" data-demo="animals.js" data-cue="texture">
 <p>Interactive figure: the same animals, with stripes for those that fly and dots for those that live in water. It needs JavaScript.</p>
