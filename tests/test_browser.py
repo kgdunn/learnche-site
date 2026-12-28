@@ -1557,31 +1557,43 @@ def model_sliders(browser, **options):
     return page, demo.locator("input[type=range]").first
 
 
+def thumb_of(page, slider, accent):
+    """The thumb in a slider's picture: its pixels in each row, the row through its middle, and that row's colors."""
+    rows = slider_rows(page, slider, list(range(round(slider.bounding_box()["height"]))))
+    runs = [[x for x, color in enumerate(row) if color == accent] for row in rows]
+    full = [
+        y for y, run in enumerate(runs) if len(run) == max(map(len, runs))
+    ]  # several rows are as wide as the widest
+    middle = full[len(full) // 2]
+    return runs, runs[middle], rows[middle], rows[0]
+
+
 @pytest.mark.parametrize("mode", ["light", "dark"])
-def test_a_slider_is_a_thin_track_with_a_round_thumb_in_the_sites_color(browser, mode):
+@pytest.mark.parametrize("nudge", [0, 0.5])
+def test_a_slider_is_a_thin_track_with_a_round_thumb_in_the_sites_color(browser, mode, nudge):
     """The owner asked for one slider on the whole site, alike on every device and in every browser (28 December
     2026): the system's own slider differs from one browser to the next. The style sheet draws it. The track has
-    one color on both sides of the thumb: a figure that plays moves its slider, and a filled part would lag."""
+    one color on both sides of the thumb: a figure that plays moves its slider, and a filled part would lag.
+    Another font lays a slider out on half a pixel, as on CI's machine: the nudge is that case."""
     page, slider = model_sliders(browser, color_scheme=mode)
+    slider.evaluate("(s, px) => { s.style.position = 'relative'; s.style.top = s.style.left = `${px}px`; }", nudge)
     accent, card, wide = token(page, "--accent"), token(page, "--card"), 1.25 * page.evaluate(ROOT_PX)
-    box = slider.bounding_box()
-    half = box["height"] / 2
-    top, upper, middle = slider_rows(page, slider, [0, half - 0.4 * wide, half])
-    thumb = [x for x, color in enumerate(middle) if color == accent]
-    assert len(thumb) == pytest.approx(wide, abs=2) and thumb[-1] - thumb[0] == len(thumb) - 1  # one thumb, 1.25rem
-    chord = sum(color == accent for color in upper)
-    assert 0.45 * wide < chord < 0.75 * wide  # round: narrower away from its middle, where a square is as wide
-    rail = {middle[thumb[0] - 12], middle[thumb[-1] + 12]}
+    runs, widest, middle, top = thumb_of(page, slider, accent)
+    assert len(widest) == pytest.approx(wide, abs=2) and widest[-1] - widest[0] == len(widest) - 1  # one thumb, 1.25rem
+    # Round: a disc fills pi / 4 = 0.79 of the square around it, less its soft edge. A square thumb fills it all.
+    assert 0.6 * wide**2 < sum(map(len, runs)) < 0.82 * wide**2
+    rail = {middle[widest[0] - 12], middle[widest[-1] + 12]}
     assert len(rail) == 1 and rail.isdisjoint({accent, card})  # the track: one color, left and right of the thumb
     assert set(top) == {card}  # and thin: nothing of it at the slider's upper edge
     # The hint stands above the middle of the thumb: motion.js knows the thumb's width.
-    page.mouse.move(box["x"] + 0.6 * box["width"], box["y"] + half)
+    box = slider.bounding_box()
+    page.mouse.move(box["x"] + 0.6 * box["width"], box["y"] + box["height"] / 2)
     page.mouse.down()
     hint = page.locator(".slider-hint")
     expect(hint).to_be_visible()
-    (held,) = slider_rows(page, slider, [half])
-    thumb, said = [x for x, color in enumerate(held) if color == accent], hint.bounding_box()
-    assert said["x"] + said["width"] / 2 == pytest.approx(box["x"] + (thumb[0] + thumb[-1] + 1) / 2, abs=1.5)
+    _, widest, _, _ = thumb_of(page, slider, accent)
+    said = hint.bounding_box()
+    assert said["x"] + said["width"] / 2 == pytest.approx(box["x"] + (widest[0] + widest[-1] + 1) / 2, abs=2)
     page.mouse.up()
     page.close()
 
