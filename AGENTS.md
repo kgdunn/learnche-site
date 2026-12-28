@@ -178,6 +178,13 @@ installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
   are as close as the third and not named: in these data most thirds are tied. The sentence wraps inside a set
   width (`.zoo .tag .kin`), and a popup that fits neither above nor below its marker takes the side on which it
   leaves the map least. A button that changes the method as well as the view says so: "2D (t-SNE)", "3D (PCA)".
+- A name on a map lies beside its marker, never on it, and a cluster gets one label. The owner sent a picture of 45
+  names lying on the markers of the last figure (28 December 2026). There `label()` sets each name in the place
+  around its marker that covers the fewest markers and names, and leaves out a name that still covers something.
+  With proximity on, the seven groups carry their names, and only the animals that fewer than half of the reruns
+  keep in their group carry a name of their own.
+- Nothing drawn past the edge of a map may take a press meant for the controls under it: the clouds of the shading
+  do not take presses (`.zoo .shade { pointer-events: none }`). They lay over three switches of the last figure.
 - A slider is drawn by `site.css`, not by the system: a thin track and a round thumb in the accent color, alike in
   every browser and on every device. The owner asked for that on 28 December 2026, after a browser had shown its own
   gray bar with a square thumb. Each engine has its own names for the track and the thumb, and a rule that lists both

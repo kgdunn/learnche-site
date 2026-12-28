@@ -1255,6 +1255,59 @@ def test_a_few_ways_carry_the_message_that_all_ten_hide(browser):
     page.close()
 
 
+# How many of the animals' names in a figure lie on a marker or on another name, once the markers have come to rest.
+ON_SOMETHING = """(figure) => {
+  const hit = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+  const names = [...figure.querySelectorAll('.names text')].map((t) => t.getBoundingClientRect());
+  const marks = [...figure.querySelectorAll('.markers .body')].map((m) => m.getBoundingClientRect());
+  const covers = (box, k) => marks.some((m) => hit(box, m)) || names.some((other, j) => j !== k && hit(box, other));
+  return names.filter(covers).length; }"""
+
+
+def test_labels_with_proximity_name_the_clusters_and_lie_on_no_marker(browser):
+    """The owner sent a picture of 45 names lying on the markers of the map (28 December 2026). With proximity, one
+    label names a whole cluster, and only the animals between two clusters keep a name of their own, beside their
+    marker. Without the map, a name shows only where it fits beside its marker."""
+    page, figure = similar_animals(browser, "all")
+    figure.get_by_role("button", name="Lines").click()  # leaves labels and proximity on
+    expect(figure.locator(".regions text")).to_have_count(7)
+    expect(figure.locator(".names text")).to_have_text(["seal", "scorpion", "tortoise", "dolphin", "porpoise"])
+    expect(figure.locator(".note")).to_contain_text(
+        "2 of the 10 switches are on. A label names each cluster. Only the 5 animals between two clusters keep a name"
+    )
+    clear = f"(least) => {{ const f = document.querySelector('[data-cue=all]'); return f.querySelectorAll('.names text').length >= least && ({ON_SOMETHING})(f) === 0; }}"  # noqa: E501
+    page.wait_for_function(clear, arg=5)
+    figure.get_by_role("button", name="Proximity").click()  # no map, so no clusters to name
+    expect(figure.locator(".regions text")).to_have_count(0)
+    expect(figure.locator(".note")).to_have_text("1 of the 10 switches is on.")
+    page.wait_for_function(clear, arg=20)
+    figure.get_by_role("button", name="One message").click()  # the two names of the message, and no cluster's
+    expect(figure.locator(".regions text")).to_have_count(0)
+    expect(figure.locator(".names text")).to_have_text(["tortoise", "ostrich"])
+    page.close()
+
+
+def test_a_cloud_of_the_shading_leaves_the_switches_below_it_to_the_reader(browser):
+    """A cloud reaches past the edge of the map. On a wide screen it lay over the switches under the birds, and took
+    the presses meant for them: with all ten on, Proximity, Lines and Boundaries could not be switched off."""
+    chromium, base = browser
+    page = chromium.new_page(viewport={"width": 820, "height": 1000})
+    page.add_init_script(STILL)
+    page.goto(base + "/articles/how-to-visualize-similarity/", wait_until="networkidle")
+    figure = page.locator("[data-cue='all']")
+    figure.scroll_into_view_if_needed()
+    expect(figure).to_have_attribute("data-ready", "")
+    figure.get_by_role("button", name="All ten").click()
+    expect(figure.locator(".shade circle").first).to_be_attached()
+    covered = """(f) => [...f.querySelectorAll('.keys button')].filter((b) => {
+      const r = b.getBoundingClientRect(), top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      return !b.contains(top); }).map((b) => b.textContent)"""
+    assert figure.evaluate(covered) == []
+    figure.get_by_role("button", name="Proximity").click(timeout=5000)  # a real press, at the middle of the switch
+    expect(figure.locator(".note")).to_contain_text("Switch on proximity too")
+    page.close()
+
+
 def test_the_eye_is_measured_only_when_the_reader_asks(browser):
     """The explanation, with its reference, would give the answer away: it comes with the measurement."""
     chromium, base = browser
