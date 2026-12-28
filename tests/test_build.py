@@ -8,6 +8,7 @@ import statistics
 import subprocess
 import urllib.error
 import xml.etree.ElementTree as ET
+from collections import Counter
 from dataclasses import replace
 from html.parser import HTMLParser
 from pathlib import Path
@@ -265,6 +266,29 @@ def test_the_groups_of_the_animals_come_with_what_500_reruns_say_of_them():
     )
     assert all(animal[6] + animal[8] <= 100 for animal in data["animals"])  # it stays, or it lands elsewhere instead
     assert [pair[2] for pair in data["merged"]] == sorted((pair[2] for pair in data["merged"]), reverse=True)
+
+
+def test_each_of_the_500_reruns_comes_with_its_own_borders_and_they_add_up_to_the_published_picture(site):
+    """The slider that steps through the reruns (the owner asked for it on 28 December 2026) reads borders.json: the
+    edges that some rerun drew, and for each rerun one bit for each edge. Counted over the runs, they give the
+    percentages of the picture of all 500."""
+    folder = build.ROOT / "content/posts/how-to-visualize-similarity"
+    data, each = json.loads((folder / "animals.json").read_text()), json.loads((folder / "borders.json").read_text())
+    edges, runs = each["edges"], each["runs"]
+    assert len(runs) == data["reruns"] == 500 and len(set(runs)) > 400  # nearly every rerun draws its own borders
+    assert all(re.fullmatch(r"M[\d.]+ [\d.]+L[\d.]+ [\d.]+", edge) for edge in edges) and len(set(edges)) == len(edges)
+    assert {len(run) for run in runs} == {-(-len(edges) // 4)}  # four edges to a hexadecimal digit
+    drew = [sum(int(run[at >> 2], 16) >> (at & 3) & 1 for run in runs) for at in range(len(edges))]
+    assert min(drew) >= 1  # no edge that no rerun drew
+    times = dict(zip(edges, drew, strict=True))
+    for percent, path in data["doubt"].items():
+        for edge in re.findall(r"M[^M]+", path):
+            assert abs(times[edge] / 5 - int(percent)) <= 2.5, (percent, edge, times[edge])
+    assert sorted(Counter(each["groups"]).items()) == sorted((groups, count) for groups, count in data["found"])
+    assert (folder / "borders.json").stat().st_size < 50_000  # readers on slow connections fetch it, when they ask
+    assert (build.OUT / "articles/how-to-visualize-similarity/borders.json").exists()
+    script = (folder / "animals.js").read_text()
+    assert script.count("borders.json") == 2 and 'fetch(new URL("borders.json", import.meta.url))' in script
 
 
 def test_the_borders_of_the_animals_carry_the_owners_caption(site):

@@ -94,7 +94,7 @@ function sheet(box, { animals, borders, regions, doubt }, cues, label) {
   const mapped = animals.map((a) => [a.x, a.y]);
   box.innerHTML = `<div class="zoo">
       <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}">${cutters(id)}
-        <g class="others"></g><g class="shade"></g><path class="border" d="${borders}"/><g class="doubt"></g><g class="rings"></g><g class="lines"></g>
+        <g class="others"></g><g class="shade"></g><g class="trail"></g><path class="border" d="${borders}"/><g class="doubt"></g><g class="rings"></g><g class="lines"></g>
         <g class="markers">${animals.map(() => "<g><g></g></g>").join("")}</g><g class="names"></g><g class="regions"></g></svg>
       <div class="tag" hidden></div></div>
     <div class="keys"></div><div class="controls"></div><p class="note"></p>`;
@@ -766,7 +766,7 @@ const FIGURES = {
     return [(k) => { of = null; set([2, 3, 4, 6, 3, 1, 0, 1][k % 8]); }, 1700];
   },
 
-  boundaries(s, { regions, merged, reruns }) {
+  boundaries(s, { regions, merged, reruns, borders }) {
     s.draw(new Set(["color"]));
     s.put(s.mapped);
     s.names(s.animals.map((_, i) => i));
@@ -784,7 +784,14 @@ const FIGURES = {
         "Closer: the borders fade as the first names appear.",
         `From close by, the names say enough. Over the ${reruns} runs, the seal lands with ${the(seal.group)} in ${seal.sure}%, and with ${the(seal.next)} instead in ${seal.nextSure}%.`],
     ];
-    s.notes = WORDS.flat();
+    // The reruns one at a time: the owner asked for a slider that shows them one after another, with the borders of the
+    // runs before fading out, so that a fast drag leaves several of them (28 December 2026). borders.json holds every
+    // edge that some rerun drew, and for each rerun the edges it drew, as a hexadecimal number with one bit for each
+    // edge. It is fetched when the reader first reaches for that slider. Run 0 is the run of this article.
+    let asked, all = null, run = 0, wanted = 0;
+    const edges = (k) => (k ? all.edges.filter((_, e) => parseInt(all.runs[k - 1][e >> 2], 16) >> (e & 3) & 1).join("") : borders);
+    const told = (k, groups) => `<b>Run ${k} of ${reruns}</b> found ${groups} groups. A border that most runs share stays dark as you drag.`;
+    s.notes = [...WORDS.flat(), told(reruns, 13)];  // room for the longest note: no rerun found more than 13 groups
     let many = true, zoom = 0;  // one run draws every border as a fact; the reruns say how often each one returns
     const set = slider(s, "Zoom in", 100, "Zooms in on the map: the names of the regions make way for those of the animals.", (v) => {
       zoom = v;
@@ -794,16 +801,41 @@ const FIGURES = {
       s.svg.style.setProperty("--zoom", z);
       s.svg.style.setProperty("--far", clamp(1.8 - z * .55, 0, 1));
       s.svg.style.setProperty("--near", clamp(z * .8 - 1.5, 0, 1));
-      s.note(WORDS[+many][z < 2 ? 0 : z < 3.2 ? 1 : 2]);
+      const rerun = !many && run;  // what the notes say of the seal holds for the run of this article, not for a rerun
+      s.note(rerun && z < 2 ? told(run, all.groups[run - 1]) : rerun && z >= 3.2 ? `From close by, the names say enough. Zoom out for the borders of run ${run}.`
+        : WORDS[+many][z < 2 ? 0 : z < 3.2 ? 1 : 2]);
     });
-    s.$(".controls").insertAdjacentHTML("beforeend", `<button type="button">One run</button><button type="button">${reruns} runs</button>`);
-    const modes = [...s.$(".controls").querySelectorAll("button")];
+    s.$(".controls").insertAdjacentHTML("beforeend", `<button type="button">One run</button><button type="button">${reruns} runs</button>
+      <div class="row"><label>Run</label><input type="range" min="0" max="${reruns}" value="0" aria-label="Run" data-hint="Steps through the ${reruns} runs, one at a time."></div>
+      <p class="pace">Drag the Run slider slowly, then fast, to see the uncertainty: each run draws its own borders, and those of the runs before fade out.</p>`);
+    const modes = [...s.$(".controls").querySelectorAll("button")], pick = s.$(".row input"), border = s.$(".border"), trail = s.$(".trail");
     const runs = (on) => {
       many = on;
+      if (on) trail.innerHTML = "";
       s.svg.classList.toggle("reruns", on);
       modes.forEach((button, k) => button.setAttribute("aria-pressed", !!k === on));
       set(zoom);
     };
+    // The borders of the run before stay for a moment and fade, each in its own time, under those of the run shown.
+    const step = () => {
+      if (wanted !== run) {
+        if (!many) {
+          trail.insertAdjacentHTML("beforeend", `<path d="${border.getAttribute("d")}"/>`);
+          trail.lastChild.addEventListener("animationend", (event) => event.target.remove());
+          if (trail.children.length > 60) trail.firstChild.remove();
+        }
+        border.setAttribute("d", edges(run = wanted));
+      }
+      many = false;
+      zoom = 0;  // borders are for a view from far
+      runs(false);
+    };
+    const fetched = () => (asked ??= fetch(new URL("borders.json", import.meta.url)).then((r) => r.json()).then((d) => { all = d; }));
+    pick.addEventListener("pointerdown", () => fetched().catch(() => {}));  // on its way before the first move
+    pick.addEventListener("input", () => {
+      wanted = +pick.value;
+      fetched().then(step, () => { asked = null; s.note("The runs could not be fetched. Move the slider to try again."); });
+    });
     modes.forEach((button, k) => button.addEventListener("click", () => runs(!!k)));
     runs(true);
     set(0);
