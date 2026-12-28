@@ -106,6 +106,70 @@ def test_zenodo_doi_goes_at_the_end_of_the_front_matter(tmp_path):
     assert meta["doi"] == "10.5281/zenodo.123" and body == "\nText with --- inside.\n"
 
 
+@pytest.fixture
+def draft(monkeypatch, tmp_path):
+    """A small article, and a Zenodo that only notes what it is sent: nothing leaves the machine."""
+    source = tmp_path / "content/posts/a-post/index.md"
+    source.parent.mkdir(parents=True)
+    source.write_text("---\ntitle: A post\ndate: 2026-12-20\n---\n\nText.\n")
+    sent, held = [], []  # held: the files in the draft on Zenodo
+
+    def call(method, url, token, body=None):
+        sent.append((method, url, body))
+        links = {"self": "draft", "bucket": "bucket", "publish": "draft/publish", "html": "zenodo.org/deposit/7"}
+        reserved = {"prereserve_doi": {"doi": "10.5281/zenodo.7"}}
+        return {"submitted": False, "links": links, "files": held, "metadata": reserved}
+
+    monkeypatch.setattr(zenodo, "ROOT", tmp_path)
+    monkeypatch.setattr(zenodo, "call", call)
+    monkeypatch.setattr(zenodo, "make_pdfs", lambda slugs: pytest.fail("a PDF was printed here"))
+    monkeypatch.setattr(build, "build", lambda **options: [post()])
+    monkeypatch.setenv("ZENODO_TOKEN", "a-token")
+    return source, sent, held
+
+
+def test_zenodo_reserve_writes_the_doi_into_the_article_and_uploads_nothing(draft):
+    source, sent, _ = draft
+    zenodo.archive("a-post", reserve=True)
+    assert build.split_front_matter(source.read_text())[0]["doi"] == "10.5281/zenodo.7"
+    assert [(method, url) for method, url, _ in sent] == [("POST", "https://zenodo.org/api/deposit/depositions")]
+    assert sent[0][2]["metadata"]["prereserve_doi"] is True
+
+
+def test_zenodo_puts_the_pdf_that_ci_printed_in_the_draft_in_place_of_an_older_file(draft, tmp_path):
+    source, sent, held = draft
+    printed = tmp_path / "from-ci.pdf"
+    printed.write_bytes(b"%PDF with the DOI")
+    with pytest.raises(SystemExit, match="no DOI yet"):  # a PDF from before the DOI does not carry it
+        zenodo.archive("a-post", pdf=printed)
+    zenodo.write_doi(source, "10.5281/zenodo.7")
+    held.append({"links": {"self": "draft/files/old"}})
+    zenodo.archive("a-post", pdf=printed)
+    assert [(method, url) for method, url, _ in sent] == [
+        ("GET", "https://zenodo.org/api/deposit/depositions/7"),
+        ("PUT", "draft"),
+        ("DELETE", "draft/files/old"),
+        ("PUT", "bucket/a-post.pdf"),
+    ]
+    assert sent[1][2]["metadata"]["title"] == "A post" and sent[3][2] == b"%PDF with the DOI"
+
+
+def test_zenodo_publishes_the_draft_as_it_was_checked_and_sends_nothing_new(draft):
+    source, sent, held = draft
+    with pytest.raises(SystemExit, match="no DOI yet"):
+        zenodo.archive("a-post", publish=True)
+    zenodo.write_doi(source, "10.5281/zenodo.7")
+    with pytest.raises(SystemExit, match="one file"):  # a draft without its PDF is not published
+        zenodo.archive("a-post", publish=True)
+    held.append({"links": {"self": "draft/files/pdf"}})
+    del sent[:]
+    zenodo.archive("a-post", publish=True)
+    assert [(method, url) for method, url, _ in sent] == [
+        ("GET", "https://zenodo.org/api/deposit/depositions/7"),
+        ("POST", "draft/publish"),
+    ]
+
+
 @pytest.mark.browser
 def test_article_prints_to_pdf():
     build.build()

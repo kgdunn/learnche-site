@@ -67,9 +67,10 @@ The R-squared article uses each of these. `AGENTS.md` has the rules an interacti
 - Menu, footer links and redirects from the old site's addresses: `data/site.yaml`.
 - Articles from Medium: `uv run tools/import_posts.py medium https://kgdunn.medium.com/feed`. It
   skips articles already here, so edits made here are kept.
-- A DOI for an article: `tools/zenodo.py` reserves one on Zenodo, uploads the PDF and writes a
-  `doi:` line into the article. It needs a Zenodo token in `ZENODO_TOKEN`; `--dry-run` shows what
-  it would send, and `--sandbox` rehearses on sandbox.zenodo.org.
+- A DOI for an article: `tools/zenodo.py` reserves one on Zenodo and writes a `doi:` line into the
+  article (`--reserve`), uploads the PDF that CI printed (`--pdf`), and publishes the draft once it is
+  checked (`--publish`). It needs a Zenodo token in `ZENODO_TOKEN`; `--dry-run` shows what it would
+  send, and `--sandbox` rehearses on sandbox.zenodo.org.
 
 ## Publishing
 
