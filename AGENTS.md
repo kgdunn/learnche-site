@@ -166,6 +166,18 @@ installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
   A drag reads pair after pair, with a mouse or a finger: the owner asked for it on 27 December 2026. It uses
   `turnable`, which hands on where the pointer is. A finger's sideways drag always reads; once a pair is shown,
   every drag does, the note says where to scroll, and a tap beside the cells lets go. The rows wait for the drag's end.
+- A way that is ranked takes its rank from a source, never from taste. The owner asked on 28 December 2026 for a
+  rank in the table that opens the similarity article. Its letters follow the ranking for categories of J. Mackinlay
+  (1986, figure 15: position, color hue, texture, connection, containment, density, color saturation, shape, and area
+  near the end); labels and animation are not in it and take "-". The note under the table says so, and that the
+  order was reasoned and not tested as a whole. A table of four columns is set smaller and closer on a phone
+  (`.prose > table:has(th:nth-child(4))`), so that it still fits 375 px in a wide font.
+- A label shows similarity only when it says how alike. The owner saw on 28 December 2026 that a popup which names
+  one item shows none. In the similarity article the popup of the way "labels" (and of the last figure while its
+  labels are on) also names the three animals most like its own, with the traits they share, and counts those that
+  are as close as the third and not named: in these data most thirds are tied. The sentence wraps inside a set
+  width (`.zoo .tag .kin`), and a popup that fits neither above nor below its marker takes the side on which it
+  leaves the map least. A button that changes the method as well as the view says so: "2D (t-SNE)", "3D (PCA)".
 - A slider is drawn by `site.css`, not by the system: a thin track and a round thumb in the accent color, alike in
   every browser and on every device. The owner asked for that on 28 December 2026, after a browser had shown its own
   gray bar with a square thumb. Each engine has its own names for the track and the thumb, and a rule that lists both

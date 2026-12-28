@@ -176,6 +176,10 @@ main { padding-inline: clamp(1rem, 4vw, 2.5rem); }
   .prose th, .prose td { padding-inline: 0.4rem; }
   .prose :is(th, td):first-child { padding-left: 0; }
   .prose :is(th, td):last-child { padding-right: 0; }
+  /* A fourth column fits too, in smaller letters set closer. A browser that does not know :has() scrolls the table. */
+  .prose > table:has(th:nth-child(4)) { font-size: 0.84rem; }
+  .prose > table:has(th:nth-child(4)) :is(th, td):not(:first-child) { padding-left: 0.3rem; }
+  .prose > table:has(th:nth-child(4)) :is(th, td):not(:last-child) { padding-right: 0.3rem; }
 }
 @media (min-width: 52rem) { .prose :is(th, td):first-child { white-space: nowrap; } }  /* a row's name on one line, where there is room */
 .prose hr { border: 0; border-top: 1px solid var(--line); margin: 3rem 0; }
@@ -479,6 +483,13 @@ input[type="range"]:disabled { --knob: var(--muted); --halo: 0rem; cursor: defau
   background: var(--card); box-shadow: 0 4px 14px rgb(0 0 0 / 0.18); font-size: 0.82rem; line-height: 1.35; white-space: nowrap; pointer-events: none;
 }
 .zoo .tag span { display: flex; align-items: center; gap: 0.35rem; color: var(--muted); }
+/* The animals most like this one. Their sentence wraps, and adds no width to the popup beyond 14.3rem: on a small phone the
+   map is hardly wider. */
+.zoo .tag .kin {
+  width: 0; min-width: max(100%, 14.3rem); margin-top: 0.2rem; padding-top: 0.2rem; border-top: 1px solid var(--line);
+  white-space: normal; font-variant-numeric: tabular-nums;
+}
+.zoo .tag .kin i { color: var(--muted); font-style: normal; }
 /* Every pair of animals as a cell of a square, on a canvas. */
 .zoo canvas { aspect-ratio: 1; cursor: crosshair; touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .zoo canvas.taken { touch-action: pinch-zoom; }  /* a pair is shown: a finger's drag reads the next pair, also straight up or down (animals.js) */

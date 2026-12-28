@@ -45,6 +45,8 @@ const load = () => (zoo ??= fetch(new URL("animals.json", import.meta.url)).then
 // background: lighter on a dark page, darker on a light one. The stylesheet picks which of the two colors shows.
 const tint = (node, colors, step) => { node.style.setProperty("--on-dark", colors[step]); node.style.setProperty("--on-light", colors[11 - step]); };
 const alike = (a, b) => sum([...a.traits].map((v, i) => v === b.traits[i]));
+// The other animals, the most alike to animal i first, each as [traits shared, its index].
+const closest = (animals, i) => animals.map((a, j) => [alike(a, animals[i]), j]).filter(([, j]) => j !== i).sort((a, b) => b[0] - a[0]);
 const fill = (a) => (a.traits[FLIES] === "1" ? (a.traits[SWIMS] === "1" ? "both" : "stripes") : a.traits[SWIMS] === "1" ? "dots" : "");
 const list = (words) => (words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`);
 
@@ -100,6 +102,17 @@ function sheet(box, { animals, borders, regions, doubt }, cues, label) {
   let said;  // the note's words now
   const nodes = [...$(".markers").children];
   let spots = scattered, told = null;
+  // The three animals most like animal i, as one sentence that wraps: "Most like it: porpoise (16 of 16 traits); seal and
+  // sealion (14)." In these data most thirds are tied (the duck shares 15 traits with each of 8 birds), so it also counts
+  // the others that are as close as the third. A line breaks between words, not inside a name or a count.
+  const kin = (i) => {
+    const best = closest(animals, i), top = best.slice(0, 3), third = top[2][0], groups = [];  // [traits shared, names], the closest first
+    for (const [n, j] of top) (groups.at(-1)?.[0] === n ? groups.at(-1) : groups[groups.push([n, []]) - 1])[1].push(animals[j].name);
+    const more = best.filter(([n]) => n === third).length - groups.at(-1)[1].length;
+    if (more) groups.at(-1)[1].push(`${more} more`);
+    const said = groups.map(([n, names], k) => `${list(names.map((name) => name.replaceAll(" ", "&nbsp;")))} (${n}${k ? "" : `&nbsp;of&nbsp;${animals[i].traits.length}&nbsp;traits`})`);
+    return `<div class="kin"><i>Most like it:</i> ${said.join("; ")}.</div>`;
+  };
 
   const self = {
     id, svg, animals, mapped, scattered, $, cues,
@@ -152,7 +165,9 @@ function sheet(box, { animals, borders, regions, doubt }, cues, label) {
       if (order.some((i, k) => $(".markers").children[k] !== nodes[i])) $(".markers").append(...order.map((i) => nodes[i]));
       self.follow();
     },
-    // The name of one animal, and what its marker says. This is the legend, for one marker at a time.
+    // The name of one animal, and what its marker says. This is the legend, for one marker at a time. As the way
+    // "labels" it also says how alike, in numbers (the owner asked on 28 December 2026: a label that only names an
+    // item shows no similarity): the three animals most like this one.
     tell(i) {
       told = i;
       nodes.forEach((node, j) => node.classList.toggle("told", j === i));
@@ -163,7 +178,7 @@ function sheet(box, { animals, borders, regions, doubt }, cues, label) {
       if (kind.length) rows.push([swatch(a, new Set(kind), id), KINDS[a.kind][0]]);
       if (now.has("texture")) rows.push([swatch(a, new Set(["texture"]), id), { "": "on land", both: "flies, and lives in water" }[fill(a)] ?? FILLS[fill(a)]]);
       if (now.has("size")) rows.push(["", a.traits[BIG] === "1" ? "a cat's size or larger" : "smaller than a cat"]);
-      tag.innerHTML = `<b>${a.name}</b>${rows.map(([mark, words]) => `<span>${mark}${words}</span>`).join("")}`;
+      tag.innerHTML = `<b>${a.name}</b>${rows.map(([mark, words]) => `<span>${mark}${words}</span>`).join("")}${now.has("labels") ? kin(i) : ""}`;
       self.follow();
     },
     follow() {  // keeps the popup with its marker
@@ -171,13 +186,15 @@ function sheet(box, { animals, borders, regions, doubt }, cues, label) {
       const { a: sx, d: sy, e, f } = svg.getScreenCTM(), frame = tag.parentNode.getBoundingClientRect();
       self.pin(spots[told][0] * sx + e - frame.left, spots[told][1] * sy + f - frame.top);
     },
-    pin(x, y) {  // the popup beside a point of the frame: above it where there is room, and never over the frame's side
+    pin(x, y) {  // the popup beside a point of the frame: above it where there is room, else below, and never over the frame's side
       const frame = tag.parentNode.getBoundingClientRect();
       const left = clamp(x - tag.offsetWidth / 2, 0, frame.width - tag.offsetWidth);
       // In fractions of the map and of the popup itself, so that it stays with its marker in print, on a smaller map.
       tag.style.left = `${100 * x / frame.width}%`;
       tag.style.top = `${100 * y / frame.height}%`;
-      tag.style.translate = `${100 * (left - x) / tag.offsetWidth}% ${y > tag.offsetHeight + 14 ? "calc(-100% - 0.8rem)" : "0.9rem"}`;
+      // Where neither side has room (a tall popup on a phone's small map), the side on which it leaves the map least.
+      const up = tag.offsetHeight + 14 - y, down = y + 14 + tag.offsetHeight - frame.height;
+      tag.style.translate = `${100 * (left - x) / tag.offsetWidth}% ${up < 0 || (down > 0 && up < down) ? "calc(-100% - 0.8rem)" : "0.9rem"}`;
     },
     nearest(event) {  // the animal under the pointer, or null
       const at = new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse());
@@ -309,7 +326,7 @@ const FIGURES = {
     const like = (i) => {
       chosen = i;
       paint();
-      const best = s.animals.map((a, j) => [alike(a, s.animals[i]), j]).filter(([, j]) => j !== i).sort((a, b) => b[0] - a[0]);
+      const best = closest(s.animals, i);
       s.note(`Each color is a number of traits shared with the ${s.animals[i].name}. Closest: ${list(best.slice(0, 3).map(([n, j]) => `${s.animals[j].name} (${n} of 16 traits)`))}. Tap another animal.`);
     };
     const pick = (m) => { map = m; paint(); s.note(why[m]); };
@@ -347,8 +364,8 @@ const FIGURES = {
   },
 
   labels(s) {
-    s.draw(new Set(["shape", "color", "texture"]));
-    const tour = ["duck", "octopus", "honeybee", "dolphin", "starfish", "tortoise", "ladybird", "penguin"].map((name) => s.animals.findIndex((a) => a.name === name));
+    s.draw(new Set(["shape", "color", "texture", "labels"]));
+    const tour = ["duck", "scorpion", "octopus", "honeybee", "dolphin", "starfish", "tortoise", "ladybird", "penguin"].map((name) => s.animals.findIndex((a) => a.name === name));
     s.note("Shape, color and texture together, and no legend. Point at a marker, or tap it.");
     requestAnimationFrame(() => s.tell(tour[0]));
     return [(k) => s.tell(tour[(k + 1) % tour.length]), 2200];
@@ -356,7 +373,7 @@ const FIGURES = {
 
   proximity(s, { space, percent }) {
     s.draw(new Set(["shape", "color"]));
-    const views = ["Random places", "2D", "3D", "Other runs"], reach = [140, 134, 122], { svg } = s;
+    const views = ["Random places", "2D (t-SNE)", "3D (PCA)", "Other runs"], reach = [140, 134, 122], { svg } = s;
     const finger = matchMedia("(pointer: coarse)").matches;  // a touch screen: there a drag could also have been a scroll
     s.$(".rings").innerHTML = '<path class="axes"/>';  // behind the markers, and the names of the axes before them
     s.$(".names").innerHTML = percent.map((p, k) => `<text>PC${k + 1} [${p}%]</text>`).join("");
