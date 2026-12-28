@@ -29,7 +29,7 @@ from playwright.sync_api import Page, sync_playwright
 
 ROOT = Path(__file__).parents[1]
 sys.path.insert(0, str(ROOT))
-from tools.make_pdfs import SITE, STILL, serve  # noqa: E402
+from tools.make_pdfs import SITE, STILL, serve, steady  # noqa: E402
 
 WIDE, HIGH = 1280, 720
 MODES = ("dark", "light")
@@ -166,6 +166,7 @@ def make_thumbnails(slugs: list[str]) -> None:
         easel = browser.new_page(viewport={"width": WIDE, "height": HIGH})  # brings the picture to its size
         for slug, mode in itertools.product(slugs, MODES):
             page = browser.new_page(color_scheme=mode, device_scale_factor=3, viewport=SCREEN)
+            steady(page, base)
             sharp = base64.b64encode(picture(page, base, slug, RECIPES[slug])).decode()
             page.close()
             easel.set_content(

@@ -5,10 +5,10 @@ import os
 import re
 
 import pytest
-from playwright.sync_api import expect, sync_playwright
+from playwright.sync_api import Error, Route, expect, sync_playwright
 
 import build
-from tools.make_pdfs import PRINT_LAYOUT, READY, SCROLL_THROUGH, STILL, serve
+from tools.make_pdfs import OUTSIDE, PRINT_LAYOUT, READY, SCROLL_THROUGH, STILL, serve, steady
 from tools.make_thumbnails import HIGH, RECIPES, WIDE
 
 pytestmark = pytest.mark.browser
@@ -20,12 +20,29 @@ POSTS = [f"/articles/{source.parent.name}/" for source in SOURCES]
 RUNNABLE = [f"/articles/{source.parent.name}/" for source in SOURCES if "```python run" in source.read_text()]
 
 
+class Steady:
+    """The tests' browser. Its pages get each outside file (KaTeX, Pyodide, Plotly) from one download a run."""
+
+    def __init__(self, browser, base):
+        self.browser, self.base = browser, base
+
+    def new_page(self, **options):
+        page = self.browser.new_page(**options)
+        steady(page, self.base)
+        return page
+
+    def new_context(self, **options):
+        context = self.browser.new_context(**options)
+        steady(context, self.base)
+        return context
+
+
 @pytest.fixture(scope="module")
 def browser():
     build.build(include_drafts=True)  # a draft's figures are tested too, before it is published
     with sync_playwright() as p:
-        chromium = p.chromium.launch(executable_path=os.environ.get("CHROMIUM"))
-        yield chromium, serve()
+        chromium, base = p.chromium.launch(executable_path=os.environ.get("CHROMIUM")), serve()
+        yield Steady(chromium, base), base
         chromium.close()
 
 
@@ -48,6 +65,30 @@ def test_page_fits_the_screen_without_errors(browser, path, width):
     assert overflow <= 0, f"{path} is {overflow} px wider than a {width} px screen"
     assert not hidden, f"menu items off the screen: {hidden}"
     assert not errors
+
+
+def test_an_outside_file_that_fails_once_is_asked_for_again_and_then_kept_for_the_run(browser, monkeypatch):
+    """The CDN not answering for a moment must not fail a test, a PDF or a deploy."""
+    chromium, base = browser
+    typesetter = re.compile(r"katex\.min\.js$")
+    for url in [url for url in OUTSIDE if typesetter.search(url)]:
+        del OUTSIDE[url]  # as at the start of a run
+    asked, download = [], Route.fetch
+
+    def fails_once(route, **options):
+        if typesetter.search(route.request.url):
+            asked.append(route.request.url)
+            if len(asked) == 1:
+                raise Error("net::ERR_CONNECTION_RESET")
+        return download(route, **options)
+
+    monkeypatch.setattr(Route, "fetch", fails_once)
+    for _ in range(2):  # the second page gets the file without a download
+        page = chromium.new_page()
+        page.goto(base + POSTS[0], wait_until="networkidle")
+        page.wait_for_function("document.querySelectorAll('.math:not(:has(.katex))').length === 0")
+        page.close()
+    assert len(asked) == 2, asked
 
 
 def test_equations_typeset(browser):

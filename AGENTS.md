@@ -214,6 +214,11 @@ installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
 on `main` and daily it also deploys. A new feature comes with a test in `tests/`: builder rules
 in `test_build.py`, tools in `test_tools.py`, anything that needs a browser marked `browser`.
 
+A page of the tests or the tools gets its outside files (KaTeX, Pyodide, Plotly) through
+`make_pdfs.steady`: each file is downloaded once a run and tried three times. On 28 December 2026 a CDN
+that did not answer for a minute failed seven tests and stopped a deploy. Open a test's page with the
+`browser` fixture, and give a new tool's page to `steady`.
+
 ## License
 
 Everything, code included, is CC BY-SA 4.0 (`LICENSE`), as the book is. Code copied from

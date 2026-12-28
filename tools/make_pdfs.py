@@ -12,10 +12,11 @@ import functools
 import http.server
 import os
 import threading
+import time
 from pathlib import Path
 
 import yaml
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import BrowserContext, Error, Page, Route, sync_playwright
 
 ROOT = Path(__file__).parents[1]
 SITE = ROOT / "_site"
@@ -69,12 +70,50 @@ def serve() -> str:
     return f"http://127.0.0.1:{server.server_port}"
 
 
+OUTSIDE: dict[str, dict] = {}  # each file of an outside host (KaTeX, Pyodide, Plotly), downloaded once a run
+
+
+def steady(page: Page | BrowserContext, base: str) -> None:
+    """Answer the page's requests to outside hosts from one download per file, tried three times.
+
+    A CDN that does not answer for a moment then costs a second try, not a test, a PDF or a deploy.
+    """
+
+    def answer(route: Route) -> None:
+        url = route.request.url
+        if route.request.method != "GET":
+            return route.continue_()
+        try:
+            for attempt in range(3):
+                if url in OUTSIDE:
+                    break
+                time.sleep(2 * attempt)
+                try:
+                    response = route.fetch()
+                except Error:
+                    continue
+                if response.status < 500:  # body() is the file unpacked, so the headers on its packing go
+                    plain = {
+                        k: v for k, v in response.headers.items() if k not in ("content-encoding", "content-length")
+                    }
+                    OUTSIDE[url] = {"status": response.status, "headers": plain, "body": response.body()}
+            if url in OUTSIDE:
+                route.fulfill(**OUTSIDE[url])
+            else:
+                route.abort()
+        except Error:  # the page closed while its file was on the way
+            pass
+
+    page.route(lambda url: url.startswith("http") and not url.startswith(base), answer)
+
+
 def make_pdfs(slugs: list[str]) -> list[Path]:
     base, made = serve(), []
     with sync_playwright() as playwright:
         # CHROMIUM names a browser already installed; otherwise run `uv run playwright install chromium` once.
         browser = playwright.chromium.launch(executable_path=os.environ.get("CHROMIUM"))
         page = browser.new_page(color_scheme="light")
+        steady(page, base)
         page.add_init_script(STILL)
         for slug in slugs:
             page.goto(f"{base}/articles/{slug}/", wait_until="networkidle")
