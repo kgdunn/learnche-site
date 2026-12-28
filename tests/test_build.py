@@ -554,6 +554,22 @@ def test_a_busy_server_is_asked_again_and_a_missing_file_is_not(monkeypatch):
         build.download("https://example.com/c.png", waits=(0,))
 
 
+def test_a_slider_is_drawn_alike_for_both_browser_engines():
+    """The style sheet draws a slider itself, so that it looks alike in every browser: the owner asked for that on
+    28 December 2026. Each engine has its own names for the track and the thumb, and a rule that lists both names
+    is void in both. So there are two rules for each part, and the two must say the same."""
+    css = re.sub(r"/\*.*?\*/", "", (build.ROOT / "static/css/site.css").read_text(), flags=re.S)
+    found = re.findall(r'input\[type="range"\]::([\w-]+) \{(.*?)\}', css, re.S)
+    rules = {part: {line.strip() for line in body.split(";") if line.strip()} for part, body in found}
+    assert rules["-webkit-slider-runnable-track"] == rules["-moz-range-track"]
+    own = {line for line in rules["-webkit-slider-thumb"] if line.startswith(("-webkit-appearance", "margin-top"))}
+    assert len(own) == 2 and rules["-webkit-slider-thumb"] - own == rules["-moz-range-thumb"]
+    # No figure styles a slider of its own, and none leaves its color to the system (accent-color).
+    assert not re.search(r"range[^{]*\{[^}]*accent-color", css)
+    for script in (build.ROOT / "content/posts").glob("*/*.js"):
+        assert "slider-thumb" not in script.read_text(), script
+
+
 def test_every_slider_of_a_figure_says_what_it_does():
     """A slider carries a line that the page shows above its thumb for as long as the reader holds it (motion.js):
     asked for on every article, on 27 December 2026. A new slider comes with its line."""

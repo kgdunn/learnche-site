@@ -1,5 +1,6 @@
 """The built pages in Chromium: they fit a phone, equations typeset, Python runs, and nothing errors."""
 
+import base64
 import json
 import os
 import re
@@ -1514,6 +1515,85 @@ def test_the_product_game_plays_by_itself_with_every_button_in_sight(browser):
     page.clock.run_for(5 * 1100)
     assert slider.input_value() == shown
     assert demo.bounding_box()["height"] == pytest.approx(tall, abs=0.5)
+    page.close()
+
+
+# The pixels of a picture along some of its rows, as [red, green, blue]: read in the page, on a canvas.
+ROWS = """async ([png, heights]) => {
+  const picture = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
+  const size = { width: picture.width, height: picture.height };
+  const ctx = Object.assign(document.createElement("canvas"), size).getContext("2d");
+  ctx.drawImage(picture, 0, 0);
+  return heights.map((y) => {
+    const row = ctx.getImageData(0, Math.round(y), picture.width, 1).data;
+    return Array.from({ length: picture.width }, (_, x) => [row[4 * x], row[4 * x + 1], row[4 * x + 2]]);
+  });
+}"""
+ROOT_PX = "parseFloat(getComputedStyle(document.documentElement).fontSize)"
+
+
+def slider_rows(page, slider, heights):
+    """The colors along rows of a slider's picture: each row is so many px below the slider's upper edge."""
+    rows = page.evaluate(ROWS, [base64.b64encode(slider.screenshot()).decode(), heights])
+    return [[tuple(color) for color in row] for row in rows]
+
+
+def token(page, name):
+    """One of the style sheet's colors, such as --accent, as (red, green, blue)."""
+    code = page.evaluate("(name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim()", name)
+    code = code.lstrip("#")
+    code = "".join(2 * digit for digit in code) if len(code) == 3 else code
+    return tuple(int(code[k : k + 2], 16) for k in (0, 2, 4))
+
+
+def model_sliders(browser, **options):
+    chromium, base = browser
+    page = chromium.new_page(viewport={"width": 760, "height": 800}, **options)
+    page.add_init_script(STILL)
+    page.goto(base + "/articles/running-a-model-backwards-for-design/", wait_until="networkidle")
+    demo = page.locator("[data-demo^='null-walk.js']")
+    demo.scroll_into_view_if_needed()
+    expect(demo).to_have_attribute("data-ready", "")
+    return page, demo.locator("input[type=range]").first
+
+
+@pytest.mark.parametrize("mode", ["light", "dark"])
+def test_a_slider_is_a_thin_track_with_a_round_thumb_in_the_sites_color(browser, mode):
+    """The owner asked for one slider on the whole site, alike on every device and in every browser (28 December
+    2026): the system's own slider differs from one browser to the next. The style sheet draws it. The track has
+    one color on both sides of the thumb: a figure that plays moves its slider, and a filled part would lag."""
+    page, slider = model_sliders(browser, color_scheme=mode)
+    accent, card, wide = token(page, "--accent"), token(page, "--card"), 1.25 * page.evaluate(ROOT_PX)
+    box = slider.bounding_box()
+    half = box["height"] / 2
+    top, upper, middle = slider_rows(page, slider, [0, half - 0.4 * wide, half])
+    thumb = [x for x, color in enumerate(middle) if color == accent]
+    assert len(thumb) == pytest.approx(wide, abs=2) and thumb[-1] - thumb[0] == len(thumb) - 1  # one thumb, 1.25rem
+    chord = sum(color == accent for color in upper)
+    assert 0.45 * wide < chord < 0.75 * wide  # round: narrower away from its middle, where a square is as wide
+    rail = {middle[thumb[0] - 12], middle[thumb[-1] + 12]}
+    assert len(rail) == 1 and rail.isdisjoint({accent, card})  # the track: one color, left and right of the thumb
+    assert set(top) == {card}  # and thin: nothing of it at the slider's upper edge
+    # The hint stands above the middle of the thumb: motion.js knows the thumb's width.
+    page.mouse.move(box["x"] + 0.6 * box["width"], box["y"] + half)
+    page.mouse.down()
+    hint = page.locator(".slider-hint")
+    expect(hint).to_be_visible()
+    (held,) = slider_rows(page, slider, [half])
+    thumb, said = [x for x, color in enumerate(held) if color == accent], hint.bounding_box()
+    assert said["x"] + said["width"] / 2 == pytest.approx(box["x"] + (thumb[0] + thumb[-1] + 1) / 2, abs=1.5)
+    page.mouse.up()
+    page.close()
+
+
+def test_a_slider_keeps_its_track_and_its_thumb_where_the_system_sets_the_colors(browser):
+    """Windows' contrast themes paint over every color but the system's own: the slider then names two of those."""
+    page, slider = model_sliders(browser, forced_colors="active")
+    top, middle = slider_rows(page, slider, [0, slider.bounding_box()["height"] / 2])
+    page_color = set(top)
+    assert len(page_color) == 1
+    seen = [color for color in set(middle) - page_color if middle.count(color) >= 10]
+    assert len(seen) == 2 and sum(middle.count(color) for color in seen) > 0.9 * len(middle)  # the track and the thumb
     page.close()
 
 

@@ -6,7 +6,7 @@
    the reader chose with the switch (data-theme); the dark tokens are written twice for that, and a
    test keeps the two copies equal. :where() keeps them as weak as :root, so print can override. */
 :root {
-  --bg: #fbfaf7; --fg: #1d2327; --muted: #5d6871; --line: #e4dfd5; --card: #fff;
+  --bg: #fbfaf7; --fg: #1d2327; --muted: #5d6871; --line: #e4dfd5; --card: #fff; --rail: #c2c1bc;
   --accent: #0e6e68; --accent-soft: #dff1ef; --ochre: #a96a10; --ochre-quiet: #966a28; --code-bg: #f3f1ec;
   --tok-key: #8a3ffc; --tok-str: #1f7a1f; --tok-num: #b35900; --tok-com: #7a8691; --tok-fn: #0b5cad;
   /* Five categories on one plot: every pair stays apart for colour-blind readers too, here and in dark. */
@@ -20,7 +20,7 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:where(:not([data-theme="light"])) {
-    --bg: #101418; --fg: #e5e9ec; --muted: #9aa6b0; --line: #29313a; --card: #161c22;
+    --bg: #101418; --fg: #e5e9ec; --muted: #9aa6b0; --line: #29313a; --card: #161c22; --rail: #454e58;
     --accent: #4fd1c5; --accent-soft: #123b39; --ochre: #f0b45a; --ochre-quiet: #ae9d7e; --code-bg: #1a2129;
     --tok-key: #c4a5ff; --tok-str: #8fd88f; --tok-num: #ffb86b; --tok-com: #7f8b96; --tok-fn: #7cc4ff;
     --cat-0: #cc904c; --cat-1: #4b8ef3; --cat-2: #17b695; --cat-3: #737916; --cat-4: #c94194; --night: 100%;
@@ -28,7 +28,7 @@
   }
 }
 :root:where([data-theme="dark"]) {
-  --bg: #101418; --fg: #e5e9ec; --muted: #9aa6b0; --line: #29313a; --card: #161c22;
+  --bg: #101418; --fg: #e5e9ec; --muted: #9aa6b0; --line: #29313a; --card: #161c22; --rail: #454e58;
   --accent: #4fd1c5; --accent-soft: #123b39; --ochre: #f0b45a; --ochre-quiet: #ae9d7e; --code-bg: #1a2129;
   --tok-key: #c4a5ff; --tok-str: #8fd88f; --tok-num: #ffb86b; --tok-com: #7f8b96; --tok-fn: #7cc4ff;
   --cat-0: #cc904c; --cat-1: #4b8ef3; --cat-2: #17b695; --cat-3: #737916; --cat-4: #c94194; --night: 100%;
@@ -259,7 +259,37 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
 /* A cube to turn: a sideways drag belongs to the figure, an up-and-down swipe to the page (plot.js turnable). */
 .demo canvas.cube { width: min(100%, 26rem); aspect-ratio: 1; margin-inline: auto; touch-action: pan-y pinch-zoom; cursor: grab; }
 .demo .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-top: 0.75rem; font-size: 0.92rem; }
-.demo input[type="range"] { flex: 1 1 12rem; accent-color: var(--accent); }
+.demo input[type="range"] { flex: 1 1 12rem; }
+/* A slider is drawn here, not by the system, so that every browser and device shows the same one: a thin track and a
+   round thumb. Each engine names the two parts its own way, and a rule that lists both names is void in both. So the
+   sizes and colors are set once, on the slider, and each engine's two rules only read them. */
+input[type="range"] {
+  --groove: 0.4rem; --thumb: 1.25rem;  /* motion.js places a slider's hint by this width */
+  --knob: var(--accent); --halo: 0rem; --ring: 0px;  /* the track's color is --rail, with the other colors above */
+  -webkit-appearance: none; appearance: none; height: 1.5rem; margin: 0; background: none; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+input[type="range"]::-webkit-slider-runnable-track { height: var(--groove); border-radius: 99px; background: var(--rail); }
+input[type="range"]::-moz-range-track { height: var(--groove); border-radius: 99px; background: var(--rail); }
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; margin-top: calc((var(--groove) - var(--thumb)) / 2);  /* this engine does not center it */
+  width: var(--thumb); height: var(--thumb); border: 0; border-radius: 50%; background: var(--knob);
+  box-shadow: 0 0 0 var(--halo) color-mix(in srgb, var(--knob) 25%, transparent); transition: box-shadow 0.15s;
+  outline: var(--ring) solid var(--ochre); outline-offset: 2px;
+}
+input[type="range"]::-moz-range-thumb {
+  width: var(--thumb); height: var(--thumb); border: 0; border-radius: 50%; background: var(--knob);
+  box-shadow: 0 0 0 var(--halo) color-mix(in srgb, var(--knob) 25%, transparent); transition: box-shadow 0.15s;
+  outline: var(--ring) solid var(--ochre); outline-offset: 2px;
+}
+/* The thumb answers the reader: a halo under the mouse, a wider one while it is held, and the site's focus ring
+   around the thumb in place of a box around the whole slider. */
+@media (hover: hover) { input[type="range"]:hover { --halo: 0.3rem; } }
+input[type="range"]:active { --halo: 0.45rem; }
+input[type="range"]:focus-visible { outline: none; --ring: 3px; }
+input[type="range"]:disabled { --knob: var(--muted); --halo: 0rem; cursor: default; }
+/* Where the reader's system sets the colors (Windows' contrast themes), it paints over any color but its own. */
+@media (forced-colors: active) { input[type="range"] { --rail: GrayText; --knob: ButtonText; } }
 .demo .controls .pace { flex: 1 0 100%; margin: 0; color: var(--muted); }  /* a line of its own, under the slider */
 .demo output { font-variant-numeric: tabular-nums; font-weight: 600; }
 .readout { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; margin-top: 0.5rem; font-size: 0.95rem; }

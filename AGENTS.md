@@ -166,6 +166,13 @@ installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
   A drag reads pair after pair, with a mouse or a finger: the owner asked for it on 27 December 2026. It uses
   `turnable`, which hands on where the pointer is. A finger's sideways drag always reads; once a pair is shown,
   every drag does, the note says where to scroll, and a tap beside the cells lets go. The rows wait for the drag's end.
+- A slider is drawn by `site.css`, not by the system: a thin track and a round thumb in the accent color, alike in
+  every browser and on every device. The owner asked for that on 28 December 2026, after a browser had shown its own
+  gray bar with a square thumb. Each engine has its own names for the track and the thumb, and a rule that lists both
+  is void in both: so each part has two rules, which must say the same; a test checks. Sizes and colors are set once,
+  on the slider, as custom properties; the track's color is a plain token (`--rail`), which an older phone shows too. The track has one color on both sides of the thumb: a figure that plays moves
+  its slider without an event, and a filled part would need a script to follow it. The focus ring goes around the
+  thumb. The tests see Chromium only: after a change to these rules, look at a slider in Firefox and in Safari too.
 - A slider of a figure says what it does for as long as the reader holds it: its `data-hint`, which `motion.js`
   shows above the thumb and over the page, so nothing moves for it. After 4 s it makes way for the figure under
   it. The owner asked for this on every article on 27 December 2026; a test fails for a slider without the line.
