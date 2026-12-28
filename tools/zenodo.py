@@ -2,9 +2,9 @@
 
     uv run tools/zenodo.py <slug> --dry-run      # show what would be sent; contacts nobody
     uv run tools/zenodo.py <slug> --reserve      # reserve the DOI and write it into the article
-    uv run tools/zenodo.py <slug> --pdf <file>   # put that PDF and the article's details in the draft
+    uv run tools/zenodo.py <slug> --pdf <file>   # put that PDF, the source and the details in the draft
     uv run tools/zenodo.py <slug> --publish      # publish the draft as it stands: the DOI goes live
-    uv run tools/zenodo.py <slug>                # reserve if need be, print the PDF here, upload it
+    uv run tools/zenodo.py <slug>                # as --pdf, with a PDF printed here
     ... --sandbox                                # any of these on sandbox.zenodo.org, to rehearse
 
 The token is read from ZENODO_TOKEN, or ZENODO_SANDBOX_TOKEN with --sandbox: a personal token
@@ -13,18 +13,27 @@ with the deposit:write and deposit:actions scopes (Zenodo, Applications, Persona
 The steps, in order. --reserve makes a draft on Zenodo and writes its DOI into the article's front
 matter (doi: ...), so the page and the PDF both carry it. Open a pull request with that line: CI
 prints the PDF, in the fonts the site's own PDFs have. --pdf puts that file in the draft; a later
-run finds the draft again from the DOI, and replaces the details and the file. The owner checks the
-draft on Zenodo. --publish then sends nothing new: what was checked is what goes live. Publishing
-is permanent: correct a published article with a new version on Zenodo. Merge the pull request
-after it, so the site never shows a DOI that does not resolve.
+run finds the draft again from the DOI, and replaces the details and the files.
+
+With the PDF goes the article's source, as a zip: its text, and the data and the code of its
+figures. The owner asked on 28 December 2026 whether the code goes in too: a link to GitHub is not
+an archive. The zip is made from what is committed, and its note names the commit.
+
+The owner checks the draft on Zenodo. --publish then sends nothing new: what was checked is what
+goes live. Publishing is permanent: correct a published article with a new version on Zenodo. Merge
+the pull request after it, so the site never shows a DOI that does not resolve.
 """
 
 import argparse
 import html
+import io
 import json
 import os
+import re
+import subprocess
 import sys
 import urllib.request
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).parents[1]
@@ -35,6 +44,23 @@ from tools.make_pdfs import make_pdfs  # noqa: E402
 
 API = {False: "https://zenodo.org/api", True: "https://sandbox.zenodo.org/api"}
 SANDBOX_DOI = "10.5072/"  # the sandbox's DOIs resolve nowhere, so one must never reach the site
+REPOSITORY = "https://github.com/kgdunn/learnche-site"
+SHARED = re.compile(r'from "/site-assets/(js/[\w.-]+)"')  # a script of the site that an article's figure imports
+NOTE = """{title}
+{author}, {date}. {url}
+doi:{doi}. License: CC BY-SA 4.0 (see LICENSE).
+
+The source of this article, as in {repository} at commit {commit}.
+
+content/posts/{slug}/
+    The text (index.md), with the data and the code of its figures. A Python file says at its top
+    how to run it.
+static/js/
+    The site's own code that those figures import, where they import any.
+
+To build the page as the site shows it, with its templates and styles, get the repository at that
+commit and run: uv run build.py
+"""
 
 
 def call(method: str, url: str, token: str, body: dict | bytes | None = None) -> dict:
@@ -66,7 +92,8 @@ def metadata(post: build.Post, meta: dict) -> dict:
         "title": post.title,
         "creators": [{"name": f"{last}, {first}", "orcid": site["orcid"]}],
         "description": f"<p>{html.escape(post.summary)}</p>"
-        f'<p>Read it online, with its interactive figures: <a href="{url}">{url}</a></p>',
+        f'<p>Read it online, with its interactive figures: <a href="{url}">{url}</a></p>'
+        "<p>The zip file is the article's source: its text, and the data and the code of its figures.</p>",
         "publication_date": post.date.isoformat(),
         "access_right": "open",
         "license": "cc-by-sa-4.0",
@@ -80,6 +107,45 @@ def write_doi(source: Path, doi: str) -> None:
     """Add `doi: ...` as the last line of the front matter."""
     head, separator, body = source.read_text()[4:].partition("\n---\n")
     source.write_text(f"---\n{head}\ndoi: {doi}{separator}{body}")
+
+
+def commit(paths: list[Path]) -> str:
+    """The commit that holds these files as they are now. A published record cannot change, so it must match one."""
+
+    def git(*words: str) -> str:
+        return subprocess.run(["git", *words], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
+
+    if changed := git("status", "--porcelain", "--", *map(str, paths)):
+        sys.exit(f"Commit these first, so that the archive matches a commit:\n{changed}")
+    return git("rev-parse", "HEAD")
+
+
+def source_zip(post: build.Post, doi: str) -> bytes:
+    """The article's source as a zip: its folder, the site's scripts that its figures import, the license and a note."""
+    folder = ROOT / "content/posts" / post.slug
+    own = sorted(path for path in folder.rglob("*") if path.is_file() and "__pycache__" not in path.parts)
+    # One level deep is enough: no script of the site imports another.
+    shared = {name for path in own if path.suffix == ".js" for name in SHARED.findall(path.read_text())}
+    files = [*own, *(ROOT / "static" / name for name in sorted(shared)), ROOT / "LICENSE"]
+    note = NOTE.format(
+        title=post.title,
+        author=build.SITE["author"],
+        date=f"{post.date.day} {post.date:%B %Y}",
+        url=f"{build.SITE['url']}{post.url}",
+        doi=doi,
+        repository=REPOSITORY,
+        commit=commit(files),
+        slug=post.slug,
+    )
+    data = io.BytesIO()
+    with zipfile.ZipFile(data, "w") as packed:
+        for name, content in [
+            ("README.txt", note.encode()),
+            *((str(f.relative_to(ROOT)), f.read_bytes()) for f in files),
+        ]:
+            # ZipInfo carries no time of day: the same commit gives the same bytes
+            packed.writestr(zipfile.ZipInfo(name), content, zipfile.ZIP_DEFLATED)
+    return data.getvalue()
 
 
 def archive(
@@ -121,22 +187,25 @@ def archive(
         write_doi(source, doi)
         print(f"Reserved {doi}, written into {source.relative_to(ROOT)}")
 
+    names = (f"{slug}.pdf", f"{slug}-source.zip")
     if publish:  # nothing is sent again: what the owner checked in the draft is what goes live
-        if len(deposition.get("files", [])) != 1:
-            sys.exit(f"The draft should hold one file, the PDF: see {deposition['links']['html']}")
+        if {held["filename"] for held in deposition.get("files", [])} != set(names):
+            sys.exit(f"The draft should hold two files, the PDF and the source: see {deposition['links']['html']}")
         call("POST", deposition["links"]["publish"], token)
         print(f"Published: https://doi.org/{doi}")
         return
     if reserve:
         print(f"Commit the doi: line in {source.relative_to(ROOT)}; then upload the PDF that CI prints, with --pdf.")
         return
+    packed = source_zip(posts[slug], doi)  # first: it stops here when the article is not committed
     deposition = call("PUT", deposition["links"]["self"], token, body)
     if not pdf:
         build.build(include_drafts=True)  # again, so the page and the PDF carry the DOI
         pdf = make_pdfs([slug])[0]
     for old in deposition.get("files", []):
         call("DELETE", old["links"]["self"], token)
-    call("PUT", f"{deposition['links']['bucket']}/{slug}.pdf", token, pdf.read_bytes())
+    for name, content in zip(names, (pdf.read_bytes(), packed), strict=True):
+        call("PUT", f"{deposition['links']['bucket']}/{name}", token, content)
     print(f"Draft ready to check: {deposition['links']['html']}\nPublish it with --publish, once it is checked.")
 
 

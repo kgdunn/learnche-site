@@ -497,6 +497,14 @@ def test_every_article_gives_one_citation_at_its_head_and_at_its_foot(site):
         assert not re.search(r"[?!.]\. <i>", at_head), at_head
     asked = (build.OUT / "articles/how-to-visualize-similarity/index.html").read_text()
     assert asked.count("How to visualize similarity? <i>learnche.org</i>.") == 2
+    # On paper the line under the title keeps the license's name whole: a DOI starts a line of its own.
+    for post in site:
+        page = (build.OUT / post.url.strip("/") / "index.html").read_text()
+        line = " ".join(page.split('<p class="print-only">')[1].split("</p>")[0].split())
+        where = f"Kevin Dunn · https://learnche.org{post.url}"
+        assert line == (f"{where}<br>doi:{post.doi} · CC BY-SA 4.0" if post.doi else f"{where} · CC BY-SA 4.0"), (
+            post.slug
+        )
 
 
 def test_the_strip_of_sections_has_one_word_for_each_heading_and_links_to_it(site):

@@ -1883,9 +1883,14 @@ def test_cite_this_article_shows_the_citation_to_a_mouse_a_keyboard_and_a_finger
     expect(box.locator("button")).to_have_text("Copied")
     copied = page.evaluate("navigator.clipboard.readText()")
     assert copied == " ".join(page.locator("#cite p").inner_text().split())  # as in the box at the foot
-    assert copied.startswith("Dunn, K. G. (") and copied.endswith(
-        "https://learnche.org/articles/how-to-visualize-similarity/"
+    # An article with a DOI is cited by it, and one without by its address: as the build test has it for every article.
+    meta, _ = build.split_front_matter((build.ROOT / "content/posts/how-to-visualize-similarity/index.md").read_text())
+    cited = (
+        f"https://doi.org/{meta['doi']}"
+        if meta.get("doi")
+        else "https://learnche.org/articles/how-to-visualize-similarity/"
     )
+    assert copied.startswith("Dunn, K. G. (") and copied.endswith(cited)
     page.mouse.move(600, 650)
     expect(box).to_be_hidden()
 

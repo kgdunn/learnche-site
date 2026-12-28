@@ -69,7 +69,8 @@ The R-squared article uses each of these. `AGENTS.md` has the rules an interacti
   skips articles already here, so edits made here are kept.
 - A DOI for an article: `tools/zenodo.py` reserves one on Zenodo and writes a `doi:` line into the
   article (`--reserve`), uploads the PDF that CI printed (`--pdf`), and publishes the draft once it is
-  checked (`--publish`). It needs a Zenodo token in `ZENODO_TOKEN`; `--dry-run` shows what it would
+  checked (`--publish`). With the PDF goes the article's source as a zip: its text, and the data and
+  the code of its figures, as committed. It needs a Zenodo token in `ZENODO_TOKEN`; `--dry-run` shows what it would
   send, and `--sandbox` rehearses on sandbox.zenodo.org.
 
 ## Publishing
