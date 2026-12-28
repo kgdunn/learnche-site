@@ -204,6 +204,30 @@ function sheet(box, { animals, borders, regions, doubt }, cues, label) {
     names(shown) {
       $(".names").innerHTML = shown.map((i) => `<text x="${spots[i][0]}" y="${spots[i][1]}">${animals[i].name}</text>`).join("");
     },
+    // Names beside their markers, as on a printed map. Each takes the place, of eight around its marker and eight further
+    // out, that covers the fewest markers, region names and names set before it: the nearest of those. A name that still
+    // covers something is left out, unless it must show (`keep`). The owner asked on 28 December 2026: a name that lies
+    // on markers hides the picture it explains.
+    label(shown, keep = false) {
+      const layer = $(".names"), high = 11, hit = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+      layer.innerHTML = shown.map((i) => `<text>${animals[i].name}</text>`).join("");
+      const reach = self.cues.has("shape") ? 1.1 : .95;  // a triangle reaches further from its middle than the circle
+      const half = (i) => R * reach * (self.cues.has("size") ? (animals[i].traits[BIG] === "1" ? 1.45 : .7) : 1);
+      const taken = spots.map(([x, y], i) => [x - half(i), y - half(i), x + half(i), y + half(i)]);  // where the markers are going
+      for (const text of $(".regions").children) { const b = text.getBBox(); taken.push([b.x, b.y, b.x + b.width, b.y + b.height]); }
+      [...layer.children].forEach((text, k) => {
+        const [x, y] = spots[shown[k]], wide = text.getComputedTextLength(), gap = half(shown[k]) + 2;
+        const places = [gap, gap + 9].flatMap((far) => { const near = far * .75; return [[x + far, y - high / 2], [x - far - wide, y - high / 2],
+          [x - wide / 2, y - far - high], [x - wide / 2, y + far], [x + near, y - near - high], [x + near, y + near],
+          [x - near - wide, y - near - high], [x - near - wide, y + near]]; }).map(([left, top]) => [left, top, left + wide, top + high]);
+        const cost = (b) => taken.filter((other) => hit(b, other)).length + (b[0] < 0 || b[1] < 0 || b[2] > W || b[3] > H);
+        const best = places.reduce((a, b) => (cost(b) < cost(a) ? b : a));
+        if (cost(best) && !keep) return text.remove();
+        taken.push([best[0] - 3, best[1], best[2] + 3, best[3]]);  // room beside it, so that two names do not read as one
+        text.setAttribute("x", (best[0] + best[2]) / 2);
+        text.setAttribute("y", (best[1] + best[3]) / 2);
+      });
+    },
     regions(on) {
       $(".regions").innerHTML = on ? regions.map(([name, x, y]) => {
         const lines = name.split("\n");
@@ -890,6 +914,8 @@ const FIGURES = {
     s.$(".keys").innerHTML = ways.map((w) => `<button type="button" aria-pressed="false">${w[0].toUpperCase()}${w.slice(1)}</button>`).join("");
     const switches = [...s.$(".keys").children];
     const mark = buttons(s, ["One message", "All ten"], (k) => (k ? show(new Set(ways)) : message()));
+    // The animals that fewer than half of the reruns keep in their group: they lie between two clusters.
+    const between = s.animals.map((x, i) => [x.sure, i]).filter(([sure]) => sure < 50).sort((x, y) => x[0] - y[0]).map(([, i]) => i);
     function show(now, words) {
       const arriving = now.has("animation") && !on.has("animation");
       on = now;
@@ -900,8 +926,10 @@ const FIGURES = {
       s.svg.classList.remove("message");
       s.draw(on);
       s.put(on.has("proximity") ? s.mapped : s.scattered);
-      const map = on.has("proximity");  // lines, borders and shades belong to the map
-      s.names(on.has("labels") ? (map ? s.named : s.animals.map((_, i) => i).filter((i) => i % 3 === 0)) : []);
+      const map = on.has("proximity"), named = on.has("labels");  // lines, borders and shades belong to the map
+      // On the map one label names a whole cluster, and only the animals between two clusters keep a name of their own.
+      s.regions(map && named);
+      s.label(!named ? [] : map ? between : s.animals.map((_, i) => i).filter((i) => i % 3 === 0), map);
       s.join(map && on.has("lines") ? 14 : 17);
       s.svg.classList.toggle("bordered", map && on.has("boundaries"));
       s.shade(map && on.has("shading"));
@@ -910,11 +938,13 @@ const FIGURES = {
       const waiting = ["lines", "boundaries", "shading"].filter((w) => on.has(w));
       s.note(words ?? (on.size === 0 ? "A hundred equal markers. Switch on a way to show what belongs together."
         : !map && waiting.length ? `Switch on proximity too: ${list(waiting)} need${waiting.length === 1 ? "s" : ""} the map.`
-        : `${on.size} of the 10 switches are on. ${on.size > 5 ? "What was the message again?" : on.size > 3 ? "Each one asks for attention." : ""}`));
+        : `${on.size} of the 10 switches ${on.size === 1 ? "is" : "are"} on. ${on.size > 5 ? "What was the message again?" : on.size > 3 ? "Each one asks for attention."
+          : map && named ? `A label names each cluster. Only the ${between.length} animals between two clusters keep a name of their own.` : ""}`));
     }
     function message() {
       show(new Set(["proximity", "labels", "lines"]), `Three ways, one message: a tortoise and an ostrich match on ${alike(a, b)} of 16 traits. Only ${list(differ)} set them apart.`);
       s.only((_, i) => pair.includes(i));
+      s.regions(false);
       s.$(".names").innerHTML = pair.map((i, k) => `<text x="${s.mapped[i][0] + (k ? -9 : 9)}" y="${s.mapped[i][1]}" style="text-anchor: ${k ? "end" : "start"}">${s.animals[i].name}</text>`).join("");
       s.$(".lines").innerHTML = `<path d="M${a.x} ${a.y}L${b.x} ${b.y}" stroke-width="3"/>`;
       s.svg.classList.add("message");

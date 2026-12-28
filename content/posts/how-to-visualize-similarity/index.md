@@ -102,6 +102,8 @@ Even with only the three techniques above, one can imagine that soon a complex l
 traits they share: similarity in numbers, for one item at a time. An outlier shows there too: the closest match of the
 scorpion shares only 12 traits.</p>
 
+A label can also be always on, or be combined with proximity to name a whole cluster: see [9. Boundaries and shading](#9-boundaries-and-shading).
+
 ## 5. Size
 
 Another variant of color is marker size. This is useful when numerical similarity is on a continuous scale between some minimum and maximum marker size. This is certainly one to use sparingly as markers can quickly overlap. Also, there is a nonlinearity here: increasing the radius of a circle increases its area by a quadratic amount. Is the human eye picking up that scaling, and can it even make a distinction of similar sizes when markers are far apart?

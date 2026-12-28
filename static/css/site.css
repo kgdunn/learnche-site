@@ -460,6 +460,8 @@ input[type="range"]:disabled { --knob: var(--muted); --halo: 0rem; cursor: defau
 .zoo .shade stop { stop-color: var(--kind); }
 .zoo .shade .deeper stop { stop-color: color-mix(in oklab, var(--kind) 62%, var(--fg)); }
 .zoo .shade circle { opacity: var(--sure, 1); transition: opacity 0.4s; }  /* paler where the reruns agree less */
+/* A cloud reaches past the edge of the map, over the switches below it: a press there is for the switch. */
+.zoo .shade { pointer-events: none; }
 .zoo .shade .dim { opacity: 0.06; }
 .zoo .regions text { font-size: 13px; font-weight: 700; paint-order: stroke; stroke: var(--card); stroke-width: 3.5; stroke-linejoin: round; }
 .zoo svg:not(.atlas) { overflow: visible; }  /* a soft cloud is not cut off at the edge of the map */
