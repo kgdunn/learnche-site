@@ -20,7 +20,7 @@ Off the top of your head you might guess that color and closeness are important 
 
 **But which other possibilities exist to convey similarity? Let's look at 10(!) different ways.** When reading these, also consider which of them are effective for also highlighting dissimilarity, as that is often as important as showing similarity itself.
 
-The table lists the ten ways: what each one shows, and where it goes wrong. It uses three words. A **trait** is one property of an item, such as whether an animal has feathers. A **pair** is two items, and how alike they are over all their traits. A **group** is a set of items that belong together. We look at each one in turn below.
+The table lists 10 ways: what each shows, and where it goes wrong. It uses three words. A **trait** is one property of an item, such as whether an animal has feathers. A **pair** is two items, and how alike they are over all their traits. A **group** is a set of items that belong together.
 
 | Way | What it shows | Main pitfall |
 |---|---|---|
