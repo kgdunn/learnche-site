@@ -1403,10 +1403,10 @@ def test_two_players_play_the_product_game_and_the_reader_steps_through_their_ex
     lines, slider, note = demo.locator(".readout span"), demo.locator("input[type=range]"), demo.locator(".note")
     expect(demo.get_by_role("button", name="Watch two players")).to_have_attribute("aria-pressed", "true")
     trial, model = (re.search(r": (.*)", lines.nth(k).inner_text()).group(1) for k in (0, 1))
-    done = re.compile(r"in specification after (\d+)|none in specification in (30)")
+    done = re.compile(r"on target after (\d+)|not on target in (30)")
     counts = [int(next(filter(None, done.fullmatch(words).groups()))) for words in (trial, model)]
     assert slider.get_attribute("max") == slider.input_value() == str(max(counts))  # standing still: both games, whole
-    assert counts[1] >= 5  # the player with a model starts with the four corners, and none of them is in specification
+    assert counts[1] >= 5  # the player with a model starts with the four corners, and none of them is on target
     # The numbers in the note are those that 400 games of each player give: the page does not count them again.
     script = page.evaluate("(demo) => new URL(demo.dataset.demo, location.href).href", demo.element_handle())
     typical = page.evaluate("async (script) => (await import(script)).typical()", script)
@@ -1457,13 +1457,23 @@ def test_the_product_game_plays_by_itself_with_every_button_in_sight(browser):
     assert slider.input_value() == "0"
     page.clock.run_for(3 * 1100)
     assert slider.input_value() == str(min(3, int(slider.get_attribute("max"))))  # one more of each every 1.1 s
-    assert demo.bounding_box()["height"] == pytest.approx(tall, abs=0.5)  # it keeps its height while it plays
+    # It keeps its height while it plays, through several products and whatever each player's line says. A line
+    # that wrapped only in a wide font, and only for some games, stopped a deploy on 27 December 2026.
+    page.add_style_tag(content=':root { --sans: "DejaVu Sans", Verdana, sans-serif; }')
+    page.set_viewport_size({"width": 360, "height": 800})  # a new width: the figure measures its room again
+    heights = set()
+    for _ in range(60):
+        page.clock.run_for(1100)
+        heights.add(round(demo.bounding_box()["height"]))
+    assert len(heights) == 1, heights
+    tall = demo.bounding_box()["height"]
     for button in demo.locator("button").all():
         assert button.evaluate("(b) => getComputedStyle(b).opacity") == "1", button.inner_text()
     demo.get_by_role("button", name="One experiment back").click()  # the reader joins: it stops
     shown = slider.input_value()
     page.clock.run_for(5 * 1100)
     assert slider.input_value() == shown
+    assert demo.bounding_box()["height"] == pytest.approx(tall, abs=0.5)
     page.close()
 
 
