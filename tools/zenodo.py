@@ -1,17 +1,22 @@
 """Archive an article on Zenodo, which gives it a DOI.
 
     uv run tools/zenodo.py <slug> --dry-run      # show what would be sent; contacts nobody
-    uv run tools/zenodo.py <slug> --sandbox      # rehearse on sandbox.zenodo.org
-    uv run tools/zenodo.py <slug>                # reserve the DOI, upload the PDF, leave a draft
-    uv run tools/zenodo.py <slug> --publish      # the same, then publish: the DOI goes live
+    uv run tools/zenodo.py <slug> --reserve      # reserve the DOI and write it into the article
+    uv run tools/zenodo.py <slug> --pdf <file>   # put that PDF and the article's details in the draft
+    uv run tools/zenodo.py <slug> --publish      # publish the draft as it stands: the DOI goes live
+    uv run tools/zenodo.py <slug>                # reserve if need be, print the PDF here, upload it
+    ... --sandbox                                # any of these on sandbox.zenodo.org, to rehearse
 
 The token is read from ZENODO_TOKEN, or ZENODO_SANDBOX_TOKEN with --sandbox: a personal token
 with the deposit:write and deposit:actions scopes (Zenodo, Applications, Personal access tokens).
 
-The first run reserves a DOI and writes it into the article's front matter (doi: ...), so the page
-and the PDF both carry it. A later run finds the draft again from that DOI, updates its details and
-replaces the PDF. Publishing is permanent: correct a published article with a new version on Zenodo.
-Commit the doi: line afterwards, so the site shows the DOI and the "Cite this article" box uses it.
+The steps, in order. --reserve makes a draft on Zenodo and writes its DOI into the article's front
+matter (doi: ...), so the page and the PDF both carry it. Open a pull request with that line: CI
+prints the PDF, in the fonts the site's own PDFs have. --pdf puts that file in the draft; a later
+run finds the draft again from the DOI, and replaces the details and the file. The owner checks the
+draft on Zenodo. --publish then sends nothing new: what was checked is what goes live. Publishing
+is permanent: correct a published article with a new version on Zenodo. Merge the pull request
+after it, so the site never shows a DOI that does not resolve.
 """
 
 import argparse
@@ -77,7 +82,14 @@ def write_doi(source: Path, doi: str) -> None:
     source.write_text(f"---\n{head}\ndoi: {doi}{separator}{body}")
 
 
-def archive(slug: str, sandbox: bool, publish: bool, dry_run: bool) -> None:
+def archive(
+    slug: str,
+    sandbox: bool = False,
+    dry_run: bool = False,
+    reserve: bool = False,
+    publish: bool = False,
+    pdf: Path | None = None,
+) -> None:
     source = ROOT / "content/posts" / slug / "index.md"
     if not source.exists():
         sys.exit(f"No article {source.relative_to(ROOT)}")
@@ -96,37 +108,46 @@ def archive(slug: str, sandbox: bool, publish: bool, dry_run: bool) -> None:
         )
     api = API[sandbox]
     token = os.environ.get("ZENODO_SANDBOX_TOKEN" if sandbox else "ZENODO_TOKEN") or sys.exit("No Zenodo token set")
+    body = {"metadata": {**details, "prereserve_doi": True}}
     if doi:  # a draft from an earlier run: a Zenodo DOI ends in the record's number
         deposition = call("GET", f"{api}/deposit/depositions/{doi.rpartition('.')[2]}", token)
         if deposition["submitted"]:
             sys.exit(f"Already published as https://doi.org/{doi}: make a new version on Zenodo instead.")
-        deposition = call("PUT", deposition["links"]["self"], token, {"metadata": details})
+    elif publish or pdf:  # a PDF printed before the DOI was reserved does not carry it
+        sys.exit(f"{slug} has no DOI yet: reserve one first, with --reserve.")
     else:
-        deposition = call(
-            "POST", f"{api}/deposit/depositions", token, {"metadata": {**details, "prereserve_doi": True}}
-        )
+        deposition = call("POST", f"{api}/deposit/depositions", token, body)
         doi = deposition["metadata"]["prereserve_doi"]["doi"]
         write_doi(source, doi)
         print(f"Reserved {doi}, written into {source.relative_to(ROOT)}")
-        build.build(include_drafts=True)  # again, so the page and the PDF carry the DOI
 
-    pdf = make_pdfs([slug])[0]
-    for old in deposition.get("files", []):
-        call("DELETE", old["links"]["self"], token)
-    call("PUT", f"{deposition['links']['bucket']}/{pdf.name}", token, pdf.read_bytes())
-    if publish:
+    if publish:  # nothing is sent again: what the owner checked in the draft is what goes live
+        if len(deposition.get("files", [])) != 1:
+            sys.exit(f"The draft should hold one file, the PDF: see {deposition['links']['html']}")
         call("POST", deposition["links"]["publish"], token)
         print(f"Published: https://doi.org/{doi}")
-    else:
-        print(f"Draft ready to check: {deposition['links']['html']}\nPublish it with --publish, or on that page.")
-    print(f"Commit the doi: line in {source.relative_to(ROOT)}.")
+        return
+    if reserve:
+        print(f"Commit the doi: line in {source.relative_to(ROOT)}; then upload the PDF that CI prints, with --pdf.")
+        return
+    deposition = call("PUT", deposition["links"]["self"], token, body)
+    if not pdf:
+        build.build(include_drafts=True)  # again, so the page and the PDF carry the DOI
+        pdf = make_pdfs([slug])[0]
+    for old in deposition.get("files", []):
+        call("DELETE", old["links"]["self"], token)
+    call("PUT", f"{deposition['links']['bucket']}/{slug}.pdf", token, pdf.read_bytes())
+    print(f"Draft ready to check: {deposition['links']['html']}\nPublish it with --publish, once it is checked.")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("slug", help="the article's folder name in content/posts/")
     parser.add_argument("--sandbox", action="store_true", help="use sandbox.zenodo.org, to rehearse")
-    parser.add_argument("--publish", action="store_true", help="publish the record: the DOI goes live")
-    parser.add_argument("--dry-run", action="store_true", help="print the record's details; send nothing")
+    step = parser.add_mutually_exclusive_group()
+    step.add_argument("--dry-run", action="store_true", help="print the record's details; send nothing")
+    step.add_argument("--reserve", action="store_true", help="reserve the DOI and write it into the article")
+    step.add_argument("--pdf", type=Path, help="upload this PDF, as CI printed it, in place of one printed here")
+    step.add_argument("--publish", action="store_true", help="publish the draft as it stands: the DOI goes live")
     args = parser.parse_args()
-    archive(args.slug, args.sandbox, args.publish, args.dry_run)
+    archive(args.slug, args.sandbox, args.dry_run, args.reserve, args.publish, args.pdf)
