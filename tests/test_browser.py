@@ -699,10 +699,9 @@ def test_the_reader_chooses_the_traits_that_count_and_the_heatmap_follows(browse
     page.wait_for_function("() => document.querySelector('[data-cue=heatmap] canvas').width > 300")
     ticks, summary = traits.locator("input[type=checkbox]"), traits.locator("summary")
     expect(summary).to_have_text("Traits that count: all 16")
-    assert traits.get_attribute("open") is None  # closed until the reader asks: the figure is tall enough on a phone
     whole = figure.evaluate(KIND_CHANGES)  # clustered on all 16: the tree of the data script
-    summary.click()
     expect(ticks).to_have_count(16)
+    expect(ticks.first).to_be_visible()  # open from the start, so that the reader finds them (28 December 2026)
     kept = ["flying", "living in water", "hunting", "venomous", "domestic", "size"]
     for box in ticks.all():
         if box.locator("xpath=..").inner_text() not in kept:

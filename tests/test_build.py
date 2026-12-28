@@ -328,7 +328,8 @@ def test_the_similarity_article_answers_two_points_of_its_review(site):
 
 def test_the_heatmap_is_a_way_of_its_own_and_boundaries_and_shading_are_one(site):
     """The owner asked for the heatmap as a new way, and for boundaries and shading as one way, so that ten remain
-    (27 December 2026). The sentence on the order of a heatmap is theirs."""
+    (27 December 2026). The point on the order of a heatmap is theirs; on 28 December 2026 they asked for the
+    paragraph at half its length, and for a line that invites the reader to glide over the square."""
     page = (build.OUT / "articles/how-to-visualize-similarity/index.html").read_text()
     sections = dict(re.findall(r'<h2 id="([^"]+)">.*?</h2>(.*?)(?=<h2 id=)', page, re.S))
     assert list(sections)[7:10] == ["8-heatmap", "9-boundaries-and-shading", "10-temporal-animation"]
@@ -336,10 +337,8 @@ def test_the_heatmap_is_a_way_of_its_own_and_boundaries_and_shading_are_one(site
     assert cues["8-heatmap"] == ["heatmap"]
     assert cues["9-boundaries-and-shading"] == ["boundaries", "shading"]
     heatmap = " ".join(sections["8-heatmap"].split())
-    assert (
-        "A heatmap should not just be shown in one default order, if it can tell a different story with another order."
-        in heatmap
-    )
+    assert "the order of the rows and columns decides what you see: another order can tell a different story" in heatmap
+    assert "Use your finger or mouse to glide over the heatmap." in heatmap
     assert 'href="https://bost.ocks.org/mike/miserables/"' in heatmap  # the example that the owner named
     # What the figure's notes say of the animals holds in the data.
     data = json.loads((build.ROOT / "content/posts/how-to-visualize-similarity/animals.json").read_text())

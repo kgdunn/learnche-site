@@ -584,8 +584,8 @@ const FIGURES = {
     keys.innerHTML = kindKeys(s, "color").map(([swatch, words]) => `<span>${swatch}${words}</span>`).join("");
     keys.insertAdjacentHTML("afterend", `<div class="ramp"><div class="bar"><span></span><span class="steps">${"<i></i>".repeat(12)}</span><span></span></div></div>`);
     s.$(".ramp").querySelectorAll("i").forEach((node, step) => tint(node, scales.batlow, step));
-    // The tick boxes, closed until the reader opens them: the figure is tall enough on a phone as it is.
-    s.$(".controls").insertAdjacentHTML("afterend", `<details class="traits on-screen"><summary>Traits that count: <b></b></summary>
+    // The tick boxes, open from the start: behind a closed line, few readers found them. The line still closes them.
+    s.$(".controls").insertAdjacentHTML("afterend", `<details class="traits on-screen" open><summary>Traits that count: <b></b></summary>
       <div>${s.traits.map((t) => `<label><input type="checkbox" checked>${TRAIT_WORDS[t] ?? t}</label>`).join("")}<button type="button" class="quiet">All 16</button></div></details>`);
     const ticks = [...s.$(".traits").querySelectorAll("input")];
     function legendWords() {  // the two ends of the scale, and how many traits count
