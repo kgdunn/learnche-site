@@ -8,6 +8,7 @@ tags:
 - similarity
 - data science
 sections: [Shape, Color, Textures, Labels, Size, Proximity, Lines, Heatmap, Boundaries, Animation, Combinations]
+doi: 10.5281/zenodo.25730654
 ---
 
 What does strong similarity look like? Or how can you visualize that 3 objects are similar to each other, but different from another group of 5?
