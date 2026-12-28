@@ -1,8 +1,11 @@
 """The tools: the Medium import, the Zenodo record, the PDF of an article, and the reader counts."""
 
 import datetime as dt
+import io
 import json
 import re
+import subprocess
+import zipfile
 
 import pytest
 
@@ -85,7 +88,10 @@ def test_zenodo_record_links_the_article_and_where_it_first_appeared():
     record = zenodo.metadata(post(original=original), {"original": original})
     assert record["creators"] == [{"name": "Dunn, Kevin", "orcid": build.SITE["orcid"]}]
     assert record["license"] == "cc-by-sa-4.0" and record["publication_date"] == "2026-12-20"
-    assert record["description"].startswith("<p>Q &amp; A</p>")
+    assert (
+        record["description"].startswith("<p>Q &amp; A</p>")
+        and "The zip file is the article's source" in record["description"]
+    )
     assert [(r["relation"], r["identifier"]) for r in record["related_identifiers"]] == [
         ("isIdenticalTo", f"{build.SITE['url']}/articles/a-post/"),
         ("isVariantFormOf", "https://medium.com/x"),
@@ -112,6 +118,13 @@ def draft(monkeypatch, tmp_path):
     source = tmp_path / "content/posts/a-post/index.md"
     source.parent.mkdir(parents=True)
     source.write_text("---\ntitle: A post\ndate: 2026-12-20\n---\n\nText.\n")
+    # The article's figure, the script of the site that it imports, one that it does not, and the license
+    (source.parent / "figure.js").write_text('import { scale } from "/site-assets/js/plot.js";\n')
+    (source.parent / "make_data.py").write_text('"""uv run make_data.py"""\n')
+    (tmp_path / "static/js").mkdir(parents=True)
+    (tmp_path / "static/js/plot.js").write_text("export const scale = 1;\n")
+    (tmp_path / "static/js/motion.js").write_text("// not imported by the article\n")
+    (tmp_path / "LICENSE").write_text("CC BY-SA 4.0\n")
     sent, held = [], []  # held: the files in the draft on Zenodo
 
     def call(method, url, token, body=None):
@@ -123,6 +136,7 @@ def draft(monkeypatch, tmp_path):
     monkeypatch.setattr(zenodo, "ROOT", tmp_path)
     monkeypatch.setattr(zenodo, "call", call)
     monkeypatch.setattr(zenodo, "make_pdfs", lambda slugs: pytest.fail("a PDF was printed here"))
+    monkeypatch.setattr(zenodo, "commit", lambda paths: "abc1234")  # the folder of the test is no repository
     monkeypatch.setattr(build, "build", lambda **options: [post()])
     monkeypatch.setenv("ZENODO_TOKEN", "a-token")
     return source, sent, held
@@ -143,15 +157,60 @@ def test_zenodo_puts_the_pdf_that_ci_printed_in_the_draft_in_place_of_an_older_f
     with pytest.raises(SystemExit, match="no DOI yet"):  # a PDF from before the DOI does not carry it
         zenodo.archive("a-post", pdf=printed)
     zenodo.write_doi(source, "10.5281/zenodo.7")
-    held.append({"links": {"self": "draft/files/old"}})
+    held.append({"filename": "a-post.pdf", "links": {"self": "draft/files/old"}})
     zenodo.archive("a-post", pdf=printed)
     assert [(method, url) for method, url, _ in sent] == [
         ("GET", "https://zenodo.org/api/deposit/depositions/7"),
         ("PUT", "draft"),
         ("DELETE", "draft/files/old"),
         ("PUT", "bucket/a-post.pdf"),
+        ("PUT", "bucket/a-post-source.zip"),
     ]
     assert sent[1][2]["metadata"]["title"] == "A post" and sent[3][2] == b"%PDF with the DOI"
+
+
+def test_zenodo_archives_the_articles_source_with_the_pdf(draft, tmp_path):
+    """The owner asked on 28 December 2026 whether the code of the figures goes into the record too. It does, as a
+    zip: the article's folder, the site's scripts that its figures import, the license, and a note that names the
+    commit. The same commit gives the same bytes."""
+    source, sent, _ = draft
+    zenodo.write_doi(source, "10.5281/zenodo.7")
+    printed = tmp_path / "from-ci.pdf"
+    printed.write_bytes(b"%PDF")
+    zenodo.archive("a-post", pdf=printed)
+    packed = zipfile.ZipFile(io.BytesIO(sent[-1][2]))
+    assert packed.namelist() == [
+        "README.txt",
+        "content/posts/a-post/figure.js",
+        "content/posts/a-post/index.md",
+        "content/posts/a-post/make_data.py",
+        "static/js/plot.js",
+        "LICENSE",
+    ]
+    assert "doi: 10.5281/zenodo.7" in packed.read("content/posts/a-post/index.md").decode()
+    note = packed.read("README.txt").decode()
+    assert note.startswith("A post\nKevin Dunn, 20 December 2026. https://learnche.org/articles/a-post/\n")
+    assert "doi:10.5281/zenodo.7. License: CC BY-SA 4.0" in note
+    assert "https://github.com/kgdunn/learnche-site at commit abc1234." in note
+    assert zenodo.source_zip(post(), "10.5281/zenodo.7") == sent[-1][2]
+
+
+def test_zenodo_archives_only_what_is_committed(tmp_path, monkeypatch):
+    """A published record cannot change: its source must be a commit's, so an uncommitted change stops the upload."""
+
+    def git(*words):
+        return subprocess.run(["git", "-C", str(tmp_path), *words], capture_output=True, text=True, check=True).stdout
+
+    monkeypatch.setattr(zenodo, "ROOT", tmp_path)
+    article = tmp_path / "index.md"
+    article.write_text("Text.\n")
+    git("init", "-q")
+    git("add", "index.md")
+    git("-c", "user.name=A", "-c", "user.email=a@example.org", "commit", "-q", "-m", "An article")
+    assert zenodo.commit([article]) == git("rev-parse", "HEAD").strip()
+    article.write_text("Text, changed.\n")
+    with pytest.raises(SystemExit, match="Commit these first"):
+        zenodo.commit([article])
 
 
 def test_zenodo_publishes_the_draft_as_it_was_checked_and_sends_nothing_new(draft):
@@ -159,9 +218,12 @@ def test_zenodo_publishes_the_draft_as_it_was_checked_and_sends_nothing_new(draf
     with pytest.raises(SystemExit, match="no DOI yet"):
         zenodo.archive("a-post", publish=True)
     zenodo.write_doi(source, "10.5281/zenodo.7")
-    with pytest.raises(SystemExit, match="one file"):  # a draft without its PDF is not published
+    with pytest.raises(SystemExit, match="two files"):  # a draft without its PDF and its source is not published
         zenodo.archive("a-post", publish=True)
-    held.append({"links": {"self": "draft/files/pdf"}})
+    held.append({"filename": "a-post.pdf", "links": {"self": "draft/files/pdf"}})
+    with pytest.raises(SystemExit, match="two files"):
+        zenodo.archive("a-post", publish=True)
+    held.append({"filename": "a-post-source.zip", "links": {"self": "draft/files/source"}})
     del sent[:]
     zenodo.archive("a-post", publish=True)
     assert [(method, url) for method, url, _ in sent] == [
