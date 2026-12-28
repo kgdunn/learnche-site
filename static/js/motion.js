@@ -77,7 +77,8 @@ const bubble = Object.assign(document.createElement("div"), { className: "slider
 const hinted = (event) => (event.target.matches?.('input[type="range"][data-hint]') ? event.target : null);
 let held = null;
 function say() {
-  const { left, top, width } = held.getBoundingClientRect(), THUMB = 18;  // px: about a thumb's width in every browser
+  const { left, top, width } = held.getBoundingClientRect();
+  const THUMB = 1.25 * parseFloat(getComputedStyle(document.documentElement).fontSize);  // site.css: a thumb is 1.25rem wide
   const low = +held.min, high = held.max === "" ? 100 : +held.max, along = (held.value - low) / (high - low || 1);
   if (!bubble.isConnected) document.body.append(bubble);
   bubble.textContent = held.dataset.hint;
