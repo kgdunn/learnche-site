@@ -14,7 +14,7 @@ What does 86% similarity look like? Or how can you visualize saying a group of 3
 
 Similarity metrics are fairly intangible. Visualizing similarity is about turning this into an intuitive understanding for a subject matter expert, without additional mental overload.
 
-So it should clearly reveal things which belong together, objects which are distinctly different, and outliers: items which are extremely different.
+So a helpful similarity visualization should clearly reveal things which belong together, separate from those which are distinctly different, and highlight outliers: items which are extremely different.
 
 Off the top of your head you might guess that color and closeness are important ways to show similarity. Things that are similarly colored and plotted close together are fairly standard signals, requiring no explanation.
 
