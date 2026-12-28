@@ -264,6 +264,7 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
 .demo output { font-variant-numeric: tabular-nums; font-weight: 600; }
 .readout { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; margin-top: 0.5rem; font-size: 0.95rem; }
 .readout b { color: var(--accent); font-variant-numeric: tabular-nums; }
+.readout.lines { flex-direction: column; gap: 0.15rem; }  /* one line each, whatever their words: a row that wraps changes the figure's height */
 /* What a slider does, said above its thumb for as long as the reader holds it (motion.js). It lies over the page. */
 .slider-hint { position: fixed; z-index: 40; width: max-content; max-width: min(20rem, calc(100vw - 1rem)); padding: 0.35rem 0.6rem; border-radius: 0.4rem;
   background: var(--fg); color: var(--bg); font: 0.8rem/1.35 var(--sans); text-align: center; pointer-events: none; translate: -50% calc(-100% - 0.55rem);

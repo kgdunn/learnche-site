@@ -108,7 +108,7 @@ export default function (box, { still }) {
       <button type="button" data-surface aria-pressed="false">Reveal the surface</button>
       <button type="button" class="quiet" data-again>New product</button>
     </div>
-    <div class="readout"><span></span><span></span><span></span></div>
+    <div class="readout lines"><span></span><span></span><span></span></div>
     <p class="note"></p>`;
   const canvas = box.querySelector("canvas"), find = (selector) => box.querySelector(selector);
   const slider = find("input"), note = find(".note"), random = still ? seeded(3) : Math.random;  // on paper: the same game each time
@@ -116,8 +116,10 @@ export default function (box, { still }) {
   let weightOf, own, trial, guided, verdict, products = 0, shown = 0, watching = true, revealed = false, touched = false, timer = 0, rest = 0;
   const tracks = () => (watching ? [trial, guided] : [own]);
   const most = () => Math.max(...tracks().map((runs) => runs.length));
-  const progress = (seen) => (!seen.length ? "none yet" : within(seen.at(-1)) ? `in specification after ${seen.length}`
-    : seen.length === MOST ? `none in specification in ${MOST}` : `${seen.length}, closest ${closest(seen).weight.toFixed(1)} g`);
+  // Short words: each player's line fits a phone's width. A line that wrapped now and then made the figure taller as it played.
+  const progress = (seen) => (!seen.length ? "none yet" : within(seen.at(-1)) ? `on target after ${seen.length}`
+    : seen.length === MOST ? `not on target in ${MOST}` : `${seen.length}, closest ${closest(seen).weight.toFixed(1)} g`);
+  const LONGEST = `not on target in ${MOST}`;
 
   function draw() {
     const f = frame(canvas, { ...RANGE, xTicks: [0, 0.5, 1], yTicks: [0, 10, 20], xLabel: "Fraction of material A", yLabel: "Mixing time [minutes]" });
@@ -153,7 +155,16 @@ export default function (box, { still }) {
     slider.disabled = !most();
     find("[data-watch]").setAttribute("aria-pressed", watching);
     find("[data-surface]").setAttribute("aria-pressed", revealed);
-    const [first, second, third] = find(".readout").children, target = `Target: ${TARGET.toFixed(1)} ± ${TOLERANCE} g`;
+    const readout = find(".readout"), [first, second, third] = readout.children, target = `Target: ${TARGET.toFixed(1)} ± ${TOLERANCE} g`;
+    // The readout keeps the room of its longest lines, as the note below does: nothing moves when the words change.
+    if (readout.dataset.width !== String(readout.clientWidth)) {
+      readout.dataset.width = readout.clientWidth;
+      readout.style.minHeight = "";
+      first.innerHTML = `<i class="square"></i>Trial and error: <b>${LONGEST}</b>`;
+      second.innerHTML = `<i class="round"></i>With a model: <b>${LONGEST}</b>`;
+      third.innerHTML = `You: <b>${LONGEST}</b>`;
+      readout.style.minHeight = `${readout.getBoundingClientRect().height}px`;
+    }
     first.innerHTML = watching ? `<i class="square"></i>Trial and error: <b>${progress(seen[0])}</b>` : `Experiments: <b class="count">${seen[0].length}</b>`;
     second.innerHTML = watching ? `<i class="round"></i>With a model: <b>${progress(seen[1])}</b>`
       : `Closest so far: <b class="closest">${seen[0].length ? `${closest(seen[0]).weight.toFixed(1)} g` : "none"}</b>`;
