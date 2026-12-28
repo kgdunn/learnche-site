@@ -303,7 +303,7 @@ def test_the_tree_of_the_animals_carries_the_owners_caption(site):
     assert (
         "The tree is built from the 16 traits. It files the tortoise with the mammals, where the boundaries and the"
         " shading had it land up in the cluster with the birds: an animal between two clusters goes either way. A good"
-        " visualization shows that ambiguity.</p>"
+        " visualization shows that ambiguity."
     ) in page
     assert "no longer imagined" not in page
 
@@ -324,6 +324,61 @@ def test_the_similarity_article_answers_two_points_of_its_review(site):
     }
     assert nearest["scorpion"] == 12 == min(nearest.values())  # what the text says of the scorpion
     assert sorted(nearest.values())[1] > 12  # and of no other animal
+
+
+def test_the_similarity_article_ranks_its_ways_and_says_where_an_outlier_shows(site):
+    """Three more points of its review, which the owner asked to fix on 28 December 2026. The opening asked about
+    86% similarity and no figure answered in those terms: it now asks what strong similarity looks like. Nothing
+    ranked the ways: the table's last column does, in the order of Mackinlay's 1986 ranking for categories (his
+    figure 15: position, color hue, texture, connection, containment, density, color saturation, shape, and area
+    near the end), which has no place for labels and animation. And only the closing came back to outliers: most
+    sections now say where one shows, four of them in the owner's words."""
+    source = (build.ROOT / "content/posts/how-to-visualize-similarity/index.md").read_text()
+    page = " ".join((build.OUT / "articles/how-to-visualize-similarity/index.html").read_text().split())
+    assert "<p>What does strong similarity look like? Or how can you visualize" in page and "86%" not in page
+    rows = [line.split("|") for line in source.splitlines() if re.match(r"\| \[\d+\. ", line)]
+    rank = {re.search(r"\[\d+\. ([^\]]+)\]", row[1]).group(1): row[4].strip() for row in rows}
+    assert rank == {
+        "Proximity": "A",
+        "Color": "B",
+        "Textures or icons": "C",
+        "Lines": "D",
+        "Boundaries and shading": "E",
+        "Heatmap": "F",
+        "Shape": "G",
+        "Size": "H",
+        "Labels": "-",
+        "Temporal animation": "-",
+    }
+    assert '<th style="text-align:center">Rank</th>' in page and "doi.org/10.1145/22949.22950" in page
+    for owners in (
+        "Use a distinctive marker (e.g. an empty star) for highlighting outliers.",
+        "A color that is noticeably distinct can be used to show unusual items.",
+        "Unusual observations are either left off, or can remain static at the bottom right, slightly separated from"
+        " the rest, to indicate their unusualness.",
+        "Outliers can receive their own detached region, labeled and colored.",
+    ):
+        assert owners in page
+    # The two buttons of the map differ in method too, and the section names its sources.
+    assert "So the two buttons differ in method as well as in the number of dimensions." in page
+    assert "jmlr.org/papers/v9/vandermaaten08a.html" in page and "doi.org/10.23915/distill.00002" in page
+    # What the captions say of the scorpion: alone in the tree from 5 groups on, and 12 traits with its closest match.
+    data = json.loads((build.ROOT / "content/posts/how-to-visualize-similarity/animals.json").read_text())
+    tree, count = data["tree"], len(data["animals"])
+
+    def members(node):
+        return [node] if node < count else [leaf for child in tree[node - count][:2] for leaf in members(child)]
+
+    def groups(k):  # as the figure cuts the tree: the last k - 1 merges undone
+        nodes = [2 * count - 2]
+        while len(nodes) < k:
+            top = max(nodes)
+            nodes = [node for node in nodes if node != top] + tree[top - count][:2]
+        return [[data["animals"][leaf][0] for leaf in members(node)] for node in nodes]
+
+    assert ["scorpion"] in groups(5) and all(len(group) > 1 for group in groups(4))
+    assert "from 5 groups on, the scorpion stands alone" in page
+    assert "the closest match of the scorpion shares only 12 traits" in page
 
 
 def test_the_heatmap_is_a_way_of_its_own_and_boundaries_and_shading_are_one(site):

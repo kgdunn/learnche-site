@@ -10,7 +10,7 @@ tags:
 sections: [Shape, Color, Textures, Labels, Size, Proximity, Lines, Heatmap, Boundaries, Animation, Combinations]
 ---
 
-What does 86% similarity look like? Or how can you visualize that 3 objects are similar to each other, but different from another group of 5?
+What does strong similarity look like? Or how can you visualize that 3 objects are similar to each other, but different from another group of 5?
 
 Similarity metrics are fairly intangible. Visualizing similarity is about turning this into an intuitive understanding for a subject matter expert, without additional mental load.
 
@@ -22,22 +22,28 @@ Off the top of your head, you might guess that color and closeness are important
 
 The table lists 10 ways: what each shows, and where it goes wrong. It uses three words. A **trait** is one property of an item, such as whether an animal has feathers. A **pair** is two items, and how alike they are over all their traits. A **group** is a set of items that belong together.
 
-| Way | What it shows | Main pitfall |
-|---|---|---|
-| [1. Shape](#1-shape) | **Trait**, comfortably usable for about 6 categories | Small or overlapping markers look alike |
-| [2. Color](#2-color) | **Trait**, comfortably usable for about 8 categories, or on a scale; **pairs**, against one chosen item | Not every reader sees every color |
-| [3. Textures or icons](#3-textures-or-icons) | **Trait**, comfortably usable for about 4 categories | Needs large markers, and soon looks busy |
-| [4. Labels](#4-labels) | **Trait**, any number of them, for one item at a time | Shows nothing until the reader clicks, hovers or taps. Cluttered if labels shown by default. |
-| [5. Size](#5-size) | **Trait** or **pairs** on a scale, read roughly | Area is underestimated, and large markers cover small ones |
-| [6. Proximity](#6-proximity) | **Pairs**, all at once | No flat map keeps every distance |
-| [7. Lines](#7-lines) | **Pairs**, the strongest only | Clutter: 100 items have 4950 pairs |
-| [8. Heatmap](#8-heatmap) | **Pairs**, every one of them | Needs a good order of its rows, and room: 100 items take 10 000 cells |
-| [9. Boundaries and shading](#9-boundaries-and-shading) | **Groups**, at one level of detail | A hard divide, even if an item can belong in two groups simultaneously. The shading's colors compete with those of the markers. |
-| [10. Temporal animation](#10-temporal-animation) | **Groups**, built up step by step | The reader must remember what came before |
+| Way | What it shows | Main pitfall | Rank |
+|---|---|---|:-:|
+| [1. Shape](#1-shape) | **Trait**, comfortably usable for about 6 categories | Small or overlapping markers look alike | G |
+| [2. Color](#2-color) | **Trait**, comfortably usable for about 8 categories, or on a scale; **pairs**, against one chosen item | Not every reader sees every color | B |
+| [3. Textures or icons](#3-textures-or-icons) | **Trait**, comfortably usable for about 4 categories | Needs large markers, and soon looks busy | C |
+| [4. Labels](#4-labels) | **Trait**, any number of them, and the closest **pairs**, for one item at a time | Shows nothing until the reader clicks, hovers or taps. Cluttered if labels shown by default. | - |
+| [5. Size](#5-size) | **Trait** or **pairs** on a scale, read roughly | Area is underestimated, and large markers cover small ones | H |
+| [6. Proximity](#6-proximity) | **Pairs**, all at once | No flat map keeps every distance | A |
+| [7. Lines](#7-lines) | **Pairs**, the strongest only | Clutter: 100 items have 4950 pairs | D |
+| [8. Heatmap](#8-heatmap) | **Pairs**, every one of them | Needs a good order of its rows, and room: 100 items take 10 000 cells | F |
+| [9. Boundaries and shading](#9-boundaries-and-shading) | **Groups**, at one level of detail | A hard divide, even if an item can belong in two groups simultaneously. The shading's colors compete with those of the markers. | E |
+| [10. Temporal animation](#10-temporal-animation) | **Groups**, built up step by step | The reader must remember what came before | - |
+
+<p class="sources">Rank: how accurately a reader tells groups apart with each way, from A (best). The order is that of
+J. Mackinlay (1986), "Automating the Design of Graphical Presentations of Relational Information",
+<a class="doi" href="https://doi.org/10.1145/22949.22950">doi:10.1145/22949.22950</a>. He reasoned it from experiments such as
+those of Cleveland and McGill (see way 5); it was not tested as a whole. Labels and animation are not in his order, and the
+heatmap is ranked by the shade of its cells. For reading a number the order differs: there, size comes before color.</p>
 
 ## 1. Shape
 
-Squares, circles, stars... shapes (or markers) can be assigned to a categorical variable: the same shape per category. One expects objects visualized with the same marker are from the same category, and therefore have something in common. Mammals, birds and fish for example each have their own marker.
+Squares, circles, stars... shapes (or markers) can be assigned to a categorical variable: the same shape per category. One expects objects visualized with the same marker are from the same category, and therefore have something in common. Mammals, birds and fish for example each have their own marker. Use a distinctive marker (e.g. an empty star) for highlighting outliers.
 
 <div class="demo" data-demo="animals.js" data-cue="shape">
 <p>Interactive figure: a hundred animals as markers, whose shape gives the kind of animal. It needs JavaScript.</p>
@@ -59,7 +65,7 @@ C. Tseng and others (2025), "Shape It Up: An Empirically Grounded Approach for D
 
 ## 2. Color
 
-We mentioned it above but color can also be more nuanced. Picking discrete colors (e.g. [from matplotlib](https://matplotlib.org/stable/users/explain/colors/colormaps.html#qualitative)) can be mapped to categories. However colors can also lie on a continuous scale (e.g. income: low as blue and high as yellow) to designate a sliding scale of similarity. If many points are to be visualized then also apply transparency (alpha) to provide a layered effect.
+We mentioned it above but color can also be more nuanced. Picking discrete colors (e.g. [from matplotlib](https://matplotlib.org/stable/users/explain/colors/colormaps.html#qualitative)) can be mapped to categories. However colors can also lie on a continuous scale (e.g. income: low as blue and high as yellow) to designate a sliding scale of similarity. If many points are to be visualized then also apply transparency (alpha) to provide a layered effect. A color that is noticeably distinct can be used to show unusual items.
 
 <div class="demo" data-demo="animals.js" data-cue="color">
 <p>Interactive figure: the same animals, colored by kind, or by how alike they are to one of them. It needs JavaScript.</p>
@@ -90,8 +96,11 @@ Visualization", <a class="doi" href="https://doi.org/10.1109/TVCG.2023.3326941">
 Even with only the three techniques above, one can imagine that soon a complex legend is needed to make the plot interpretable. But dynamic labels can help here. Hovering over the marker should reveal a popup with not only the name of the item, but also the color, shape and texture. In the illustration we give an example.
 
 <div class="demo" data-demo="animals.js" data-cue="labels">
-<p>Interactive figure: a popup that names one animal and explains its marker. It needs JavaScript.</p>
+<p>Interactive figure: a popup that names one animal, explains its marker and lists the three animals most like it. It needs JavaScript.</p>
 </div>
+<p class="demo-caption">The popup also names the three animals most like the one you point at, with the number of the 16
+traits they share: similarity in numbers, for one item at a time. An outlier shows there too: the closest match of the
+scorpion shares only 12 traits.</p>
 
 ## 5. Size
 
@@ -118,10 +127,14 @@ Here again the theory of maps helps make something easy to see. Things drawn clo
 <p>Interactive figure: the animals move from random places to a map where like stands beside like, in two or in three dimensions. It needs JavaScript.</p>
 </div>
 <p class="demo-caption">The 2D map comes from t-SNE: close matches stay close, but the distance between two far-apart
-clusters says little. The 3D map shows three principal components, where the large distances do count, and the third takes the
-explained variation from 55% to 68%. In both, the markers are eased apart so that none overlap. t-SNE starts from random
+clusters says little. The 3D map shows three principal components (PCA), where the large distances do count, and the third takes the
+explained variation from 55% to 68%. So the two buttons differ in method as well as in the number of dimensions. In both, the markers are eased apart so that none overlap. t-SNE starts from random
 places, so each run draws another map: this one was picked from 24 runs, because it keeps every group of way 9 in one piece.
 Press "Other runs" to see 60 more.</p>
+
+<p class="sources">References: L. van der Maaten and G. Hinton (2008), "Visualizing Data using t-SNE",
+<a href="https://www.jmlr.org/papers/v9/vandermaaten08a.html">Journal of Machine Learning Research 9, 2579-2605</a>;
+M. Wattenberg and others (2016), "How to Use t-SNE Effectively", <a class="doi" href="https://doi.org/10.23915/distill.00002">doi:10.23915/distill.00002</a>.</p>
 
 ## 7. Lines
 
@@ -131,14 +144,14 @@ Connecting markers which are similar helps tie points together which might be fu
 <p>Interactive figure: lines between animals that match on most traits, and a slider that adds more of them. It needs JavaScript.</p>
 </div>
 <p class="demo-caption">The more traits two animals have in common, the thicker their line. Tap an animal for its own lines only:
-the dolphin's run to the seals and to the fish.</p>
+the dolphin's run to the seals and to the fish. An outlier is an animal that few lines reach, or none.</p>
 
 <p class="sources">Reference: M. Ghoniem and others (2005), "On the Readability of Graphs Using Node-Link and Matrix-Based
 Representations: A Controlled Experiment and Statistical Analysis", <a class="doi" href="https://doi.org/10.1057/palgrave.ivs.9500092">doi:10.1057/palgrave.ivs.9500092</a>.</p>
 
 ## 8. Heatmap
 
-A heatmap gives every item a row and a column, and the color of a cell shows how similar its two items are. Every pair is visible at once, but the order of the rows and columns decides what you see: another order can tell a different story, as Mike Bostock's [matrix of the characters in Les Misérables](https://bost.ocks.org/mike/miserables/) shows.
+A heatmap gives every item a row and a column, and the color of a cell shows how similar its two items are. Every pair is visible at once, but the order of the rows and columns decides what you see: another order can tell a different story, as Mike Bostock's [matrix of the characters in Les Misérables](https://bost.ocks.org/mike/miserables/) shows. Unusual observations are either left off, or can remain static at the bottom right, slightly separated from the rest, to indicate their unusualness.
 
 Use your finger or mouse to glide over the heatmap. Try different combinations of traits to cluster by.
 
@@ -164,7 +177,7 @@ Back on the map, you could sketch a border or boundary around markers that clust
 clusters are formed by joining close matches in a random order; here each run also draws the 16 traits and the settings
 anew. Run it 500 times, and you can show consistent borders with darker and thicker lines.</p>
 
-As with boundaries, distinctly colored backgrounds can be used to subtly indicate the elements drawn over that common background color belong together in some way. Graph algorithms like the [Leiden](https://en.wikipedia.org/wiki/Leiden_algorithm) or the [Louvain](https://en.wikipedia.org/wiki/Louvain_method) clustering can be used to discover regions to be colored.
+As with boundaries, distinctly colored backgrounds can be used to subtly indicate the elements drawn over that common background color belong together in some way. Graph algorithms like the [Leiden](https://en.wikipedia.org/wiki/Leiden_algorithm) or the [Louvain](https://en.wikipedia.org/wiki/Louvain_method) clustering can be used to discover regions to be colored. Outliers can receive their own detached region, labeled and colored.
 
 <div class="demo" data-demo="animals.js" data-cue="shading">
 <p>Interactive figure: the names of the animals over clouds of color, one for each group that an algorithm found. It needs JavaScript.</p>
@@ -181,7 +194,7 @@ You can also imagine an interface with a slider that adjusts thresholds in an un
 </div>
 <p class="demo-caption">The tree is built from the 16 traits. It files the tortoise with the mammals, where the boundaries and
 the shading had it land up in the cluster with the birds: an animal between two clusters goes either way. A good
-visualization shows that ambiguity.</p>
+visualization shows that ambiguity. An outlier splits off early: from 5 groups on, the scorpion stands alone.</p>
 
 <p class="sources">References: B. Tversky and others (2002), "Animation: can it facilitate?",
 <a class="doi" href="https://doi.org/10.1006/ijhc.2002.1017">doi:10.1006/ijhc.2002.1017</a>; G. Robertson and others (2008), "Effectiveness of Animation in Trend Visualization",

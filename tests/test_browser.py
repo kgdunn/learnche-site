@@ -524,7 +524,8 @@ def similar_animals(browser, cue):
 
 
 def test_a_table_of_words_fits_a_phone_without_scrolling_sideways(browser):
-    """The table that opens the article on similarity has three columns of words: a 375 px phone shows all of it."""
+    """The table that opens the article on similarity has three columns of words and one of ranks (the owner asked
+    for the fourth on 28 December 2026): a 375 px phone shows all of it."""
     chromium, base = browser
     page = chromium.new_page(viewport={"width": 375, "height": 800}, has_touch=True)
     page.goto(base + "/articles/how-to-visualize-similarity/", wait_until="networkidle")
@@ -596,6 +597,60 @@ def test_a_popup_explains_one_marker_and_a_legend_button_picks_its_animals(brows
     shape.get_by_role("button", name="birds").click()
     expect(shape.locator(".note")).to_have_text("20 of the 100 animals are birds.")
     expect(shape.locator(".markers > g:not(.dim)")).to_have_count(20)
+    page.close()
+
+
+def test_the_popup_of_labels_names_the_three_animals_most_like_one(browser):
+    """The owner saw on 28 December 2026 that a label which only names an item shows no similarity: the popup of the
+    way "labels" also names the three animals most like its own, with the traits they share. Most thirds are tied,
+    so it counts those that are as close and not named. The popup is taller for it, and a phone's map is small:
+    it stays off its own marker and inside the figure's width, and where it fits neither above nor below its marker
+    it takes the side on which it leaves the map least."""
+    page, figure = similar_animals(browser, "labels")
+    tag = figure.locator(".tag")
+    expect(tag.locator(".kin")).to_have_text(
+        "Most like it: gull, lark, pheasant and 5 more (15 of 16 traits)."
+    )  # the duck
+    names = page.evaluate(
+        "fetch('animals.json').then((reply) => reply.json()).then((data) => data.animals.map((a) => a[0]))"
+    )
+    expected = {
+        "dolphin": "Most like it: porpoise (16 of 16 traits); seal and sealion (14).",
+        "scorpion": "Most like it: pitviper (12 of 16 traits); clam, flea and 9 more (11).",  # the outlier, in numbers
+        "pitviper": "Most like it: slowworm (15 of 16 traits); tuatara (14); venomous frog and 2 more (13).",
+    }
+    box, chart = figure.bounding_box(), figure.locator(".zoo").bounding_box()
+    for k, name in enumerate(names):
+        mark = figure.locator(".markers > g").nth(k).bounding_box()
+        x, y = mark["x"] + mark["width"] / 2, mark["y"] + mark["height"] / 2
+        page.mouse.click(x, y)
+        expect(tag.locator("b")).to_have_text(name)
+        if name in expected:
+            expect(tag.locator(".kin")).to_have_text(expected[name])
+        popup = tag.bounding_box()
+        assert box["x"] <= popup["x"] and popup["x"] + popup["width"] <= box["x"] + box["width"], name
+        over = max(chart["y"] - popup["y"], popup["y"] + popup["height"] - chart["y"] - chart["height"])
+        assert over <= max(0, popup["height"] + 14 - chart["height"] / 2) + 2, (
+            name
+        )  # the lesser side, 14 px off its marker
+        assert not (popup["x"] < x < popup["x"] + popup["width"] and popup["y"] < y < popup["y"] + popup["height"]), (
+            name
+        )
+    # The other ways keep their short popup: there it is a legend for one marker.
+    shape = page.locator("[data-cue='shape']")
+    shape.scroll_into_view_if_needed()
+    shape.locator(".markers > g").first.click()
+    expect(shape.locator(".tag b")).to_be_visible()
+    expect(shape.locator(".tag .kin")).to_have_count(0)
+    page.close()
+
+
+def test_the_two_maps_are_named_with_their_methods(browser):
+    """The 2D map is t-SNE and the 3D map is PCA, so a press changes the method as well as the number of dimensions.
+    The owner asked on 28 December 2026 for the buttons to say so."""
+    page, figure = similar_animals(browser, "proximity")
+    expect(figure.get_by_role("button", name="2D (t-SNE)", exact=True)).to_be_visible()
+    expect(figure.get_by_role("button", name="3D (PCA)", exact=True)).to_be_visible()
     page.close()
 
 
