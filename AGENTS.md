@@ -160,7 +160,8 @@ installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
   trial), and a row starts later the lower its new place. It is drawn on a canvas, with every edge rounded to a
   pixel of the screen: 10 000 moving cells are too many for an SVG. A cell names its two items on a tap or under
   the mouse; a mouse that lies still while the page scrolls under it joins nothing. The reader also ticks which of
-  the 16 traits count: the colors and every order follow, and the clustered order is then computed in the page
+  the 16 traits count (the tick boxes are open from the start: the owner asked on 28 December 2026, so that readers
+  find them): the colors and every order follow, and the clustered order is then computed in the page
   (`clustered`, average linkage). With all 16 it is the order of the data script, as the tree of way 10 has it.
   A drag reads pair after pair, with a mouse or a finger: the owner asked for it on 27 December 2026. It uses
   `turnable`, which hands on where the pointer is. A finger's sideways drag always reads; once a pair is shown,

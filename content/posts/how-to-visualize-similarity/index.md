@@ -1,6 +1,6 @@
 ---
 title: How to visualize similarity?
-date: 2026-12-27
+date: 2026-12-28
 summary: How can one visualize something as abstract as "(dis)similarity"? Ten ways, all shown on the same
   hundred animals.
 tags:
@@ -138,13 +138,15 @@ Representations: A Controlled Experiment and Statistical Analysis", <a class="do
 
 ## 8. Heatmap
 
-A heatmap gives every item a row and a column, and the color of a cell shows how similar its two items are. Every pair is visible at once: no pair is left out, as with lines, and no distance is distorted, as on a 2D map. The order of the rows and columns decides what you see though. A heatmap should not just be shown in one default order, if it can tell a different story with another order. Mike Bostock's [matrix of the characters in Les Misérables](https://bost.ocks.org/mike/miserables/) shows how powerful this is: pick another order, and the rows and columns glide to their new places.
+A heatmap gives every item a row and a column, and the color of a cell shows how similar its two items are. Every pair is visible at once, but the order of the rows and columns decides what you see: another order can tell a different story, as Mike Bostock's [matrix of the characters in Les Misérables](https://bost.ocks.org/mike/miserables/) shows.
+
+Use your finger or mouse to glide over the heatmap. Try different combinations of traits to cluster by.
 
 <div class="demo" data-demo="animals.js" data-cue="heatmap">
 <p>Interactive figure: a square with a row and a column for each animal, colored by how many traits two animals share, and buttons that change the order of the rows. It needs JavaScript.</p>
 </div>
-<p class="demo-caption">Each order tells its own story. Tap a cell to see its two animals, and drag to read one pair after
-another; the last button then orders all animals by how much they are like the animal of that row.</p>
+<p class="demo-caption">Each order tells its own story. Once you have picked a cell, the last button orders all animals by
+how much they are like the animal of its row.</p>
 
 <p class="sources">References: L. Wilkinson and M. Friendly (2009), "The History of the Cluster Heat Map",
 <a class="doi" href="https://doi.org/10.1198/tas.2009.0033">doi:10.1198/tas.2009.0033</a>; M. Behrisch and others (2016), "Matrix Reordering Methods for Table and Network Visualization",
