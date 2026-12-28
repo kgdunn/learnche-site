@@ -295,6 +295,7 @@ input[type="range"]:disabled { --knob: var(--muted); --halo: 0rem; cursor: defau
 /* Where the reader's system sets the colors (Windows' contrast themes), it paints over any color but its own. */
 @media (forced-colors: active) { input[type="range"] { --rail: GrayText; --knob: ButtonText; } }
 .demo .controls .pace { flex: 1 0 100%; margin: 0; color: var(--muted); }  /* a line of its own, under the slider */
+.demo .controls .row { flex: 1 0 100%; display: flex; align-items: center; gap: 1rem; }  /* a second slider, on its own line */
 .demo output { font-variant-numeric: tabular-nums; font-weight: 600; }
 .readout { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; margin-top: 0.5rem; font-size: 0.95rem; }
 .readout b { color: var(--accent); font-variant-numeric: tabular-nums; }
@@ -442,6 +443,12 @@ input[type="range"]:disabled { --knob: var(--muted); --halo: 0rem; cursor: defau
 .zoo .doubt path { fill: none; stroke: var(--fg); stroke-opacity: var(--often); stroke-width: calc(0.4px + 3.2px * var(--often)); stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .zoo .reruns .doubt { display: inline; }
 .zoo .reruns .border { display: none; }
+/* The reruns one at a time: the borders of the runs before the one shown fade out, each in its own time, so a fast
+   drag leaves several of them. Where they agree they lie on each other and stay dark. */
+.zoo .trail { opacity: var(--far, 1); }
+.zoo .trail path { fill: none; stroke: var(--fg); stroke-width: 2px; stroke-linecap: round; vector-effect: non-scaling-stroke; opacity: 0; animation: border-fades 1.6s ease-out; }
+@keyframes border-fades { from { opacity: 0.45; } }
+.zoo .reruns .trail { display: none; }
 /* In three dimensions the script places every marker anew for each picture, so nothing glides. While the figure plays by
    itself, a sideways drag turns the map and a swipe up or down scrolls the page, for a reader who is only passing. Once the
    reader has pressed 3D or touched the map (`joined`), every drag of one finger turns it, also straight up or down, and a

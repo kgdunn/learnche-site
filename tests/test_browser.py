@@ -693,8 +693,11 @@ def test_a_figure_keeps_its_height_as_its_note_changes(browser):
         figure.scroll_into_view_if_needed()
         heights = []
         for zoom in ("50", "0", "100", "50"):  # the shortest note first, then the two long ones, and back
-            figure.locator("input").fill(zoom)
+            figure.get_by_label("Zoom in").fill(zoom)
             heights.append(figure.bounding_box()["height"])
+        figure.get_by_label("Run", exact=True).fill("1")  # one rerun, and its own note
+        expect(figure.locator(".note")).to_contain_text("Run 1 of 500")
+        heights.append(figure.bounding_box()["height"])
         assert len(set(heights)) == 1, (width, heights)
     page.close()
 
@@ -1028,18 +1031,109 @@ def test_a_border_is_thicker_and_darker_the_more_of_500_runs_drew_it(browser):
     assert len(set(dark)) == len(set(thick)) == len(drawn)  # each step of 5% is both darker and thicker
     expect(figure.locator(".note")).to_contain_text("the more of the runs drew a border, the thicker and darker it is")
     expect(figure.locator(".note")).to_contain_text("are one country in 50% of them")
-    figure.locator("input").fill("100")
+    figure.get_by_label("Zoom in").fill("100")
     expect(figure.locator(".note")).to_contain_text(
         "the seal lands with the swimmers in 28%, and with the hunting mammals instead in 56%"
     )
     one.click()  # the one published run: every border as a fact, and the zoom stays where it was
     expect(one).to_have_attribute("aria-pressed", "true")
-    expect(figure.locator("input")).to_have_value("100")
+    expect(figure.get_by_label("Zoom in")).to_have_value("100")
     expect(figure.locator(".note")).to_contain_text("in two countries")
-    figure.locator("input").fill("0")
+    figure.get_by_label("Zoom in").fill("0")
     expect(figure.locator(".border")).to_be_visible()
     expect(figure.locator(".doubt")).to_be_hidden()
     expect(figure.locator(".note")).to_contain_text("Seven countries")
+    page.close()
+
+
+# The most borders of earlier runs that were on the map at one time, counted as they are added: they are gone again
+# within two seconds, so a count taken afterwards would depend on how busy the computer is.
+MOST_FADING = """(figure) => {
+  const trail = figure.querySelector(".trail");
+  window.mostFading = 0;
+  new MutationObserver(() => { window.mostFading = Math.max(window.mostFading, trail.children.length); })
+    .observe(trail, { childList: true });
+}"""
+
+
+def test_a_slider_steps_through_the_500_runs_and_the_borders_before_fade_out(browser):
+    """The owner asked for a slider that shows the alternative runs one after another, with the earlier borders
+    fading out, so that a fast drag shows several of them, and for a line that tells the reader to drag slower and
+    faster (28 December 2026). The runs are fetched when the reader first moves that slider: many readers have a
+    slow connection."""
+    chromium, base = browser
+    page = chromium.new_page(viewport={"width": 375, "height": 800})
+    page.add_init_script(STILL)
+    fetched = []
+    page.on("request", lambda request: fetched.append(request.url.rsplit("/", 1)[-1]))
+    page.goto(base + "/articles/how-to-visualize-similarity/", wait_until="networkidle")
+    figure = page.locator("[data-cue='boundaries']")
+    figure.scroll_into_view_if_needed()
+    expect(figure).to_have_attribute("data-ready", "")
+    page.evaluate("() => document.fonts.ready.then(() => true)")
+    run, note, border = figure.get_by_label("Run", exact=True), figure.locator(".note"), figure.locator(".border")
+    one, many = figure.get_by_role("button", name="One run"), figure.get_by_role("button", name="500 runs")
+    expect(figure.locator(".controls .pace")).to_contain_text("Drag the Run slider slowly, then fast")
+    expect(run).to_have_attribute("data-hint", "Steps through the 500 runs, one at a time.")
+    assert "borders.json" not in fetched
+    tall, published = figure.bounding_box()["height"], border.get_attribute("d")
+    figure.evaluate(MOST_FADING)
+
+    figure.get_by_label("Zoom in").fill("60")
+    run.fill("7")  # one rerun: its own borders, drawn as one run draws them, seen from far
+    expect(note).to_contain_text("Run 7 of 500 found 5 groups")
+    expect(one).to_have_attribute("aria-pressed", "true")
+    expect(many).to_have_attribute("aria-pressed", "false")
+    expect(border).to_be_visible()
+    expect(figure.locator(".doubt")).to_be_hidden()
+    expect(figure.get_by_label("Zoom in")).to_have_value("0")
+    seventh = border.get_attribute("d")
+    assert seventh != published and 20 < seventh.count("M") < 120
+    assert fetched.count("borders.json") == 1
+
+    for k in range(8, 20):  # a fast drag: twelve runs, one after another
+        run.fill(str(k))
+    expect(note).to_contain_text("Run 19 of 500")
+    page.wait_for_function("() => window.mostFading >= 10")  # the borders of the runs before, all fading at once
+    expect(figure.locator(".trail path")).to_have_count(0)  # and then gone
+    assert fetched.count("borders.json") == 1  # fetched once
+    assert figure.bounding_box()["height"] == tall  # the page under the figure stays where it is
+
+    figure.get_by_label("Zoom in").fill(
+        "100"
+    )  # close by, the note says nothing of this run that only holds for another
+    expect(note).to_have_text("From close by, the names say enough. Zoom out for the borders of run 19.")
+    many.click()  # all the runs in one picture again
+    expect(figure.locator(".doubt")).to_be_visible()
+    expect(border).to_be_hidden()
+    one.click()  # the one run is the run of the slider, and the zoom stays where it was
+    expect(note).to_contain_text("Zoom out for the borders of run 19.")
+    figure.get_by_label("Zoom in").fill("0")
+    expect(note).to_contain_text("Run 19 of 500")
+    run.fill("0")  # the run of this article
+    expect(note).to_contain_text("Seven countries")
+    assert border.get_attribute("d") == published
+    page.close()
+
+
+def test_the_runs_that_could_not_be_fetched_are_asked_for_again(browser):
+    """A slow connection drops a file now and then. The figure says so, keeps its borders, and the next move of the
+    slider asks again."""
+    chromium, base = browser
+    page = chromium.new_page(viewport={"width": 375, "height": 800})
+    page.add_init_script(STILL)
+    page.route("**/borders.json", lambda route: route.abort())
+    page.goto(base + "/articles/how-to-visualize-similarity/", wait_until="networkidle")
+    figure = page.locator("[data-cue='boundaries']")
+    figure.scroll_into_view_if_needed()
+    expect(figure).to_have_attribute("data-ready", "")
+    run, note = figure.get_by_label("Run", exact=True), figure.locator(".note")
+    run.fill("3")
+    expect(note).to_have_text("The runs could not be fetched. Move the slider to try again.")
+    expect(figure.locator(".doubt")).to_be_visible()  # the picture of the 500 runs is still there
+    page.unroute("**/borders.json")
+    run.fill("4")
+    expect(note).to_contain_text("Run 4 of 500")
     page.close()
 
 

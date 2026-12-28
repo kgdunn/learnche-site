@@ -1,4 +1,4 @@
-"""The data behind this article's figures: animals.json and runs.json, written beside this file.
+"""The data behind this article's figures: animals.json, runs.json and borders.json, written beside this file.
 
 The animals are the Zoo data set: R. Forsyth (1990), UCI Machine Learning Repository,
 https://doi.org/10.24432/C5R59V, under CC BY 4.0. It lists 101 animals with 15 yes/no traits and the
@@ -15,7 +15,8 @@ asks: how far an animal moves between the runs says how far to trust its place.
 
 One run of Louvain draws its groups as facts. So the groups are found 500 times more, each time on traits
 drawn anew, with other settings and in another random order: how often a border returns says how far to
-trust it.
+trust it. borders.json holds the borders of each of those 500 runs, for the slider that steps through them. The
+figure fetches it when the reader first moves that slider.
 
 The map in three dimensions is a principal component analysis: the squared distance between two animals
 is the number of traits on which they differ, so nothing is lost but the later components. (t-SNE in
@@ -176,11 +177,12 @@ def reruns(traits: np.ndarray, group: np.ndarray, count: int = RERUNS) -> tuple[
     Returns, as fractions of the reruns: how often each pair of animals shares a group; how often each animal is
     with most of its own published group, and how often with most of another one instead (a row for each animal,
     a column for each published group); how often two published groups are one group; and how many groups each
-    rerun found.
+    rerun found. And last, not as a fraction: the group of each animal in each rerun.
     """
     random = np.random.default_rng(0)
     (n, wide), groups = traits.shape, group.max() + 1
     together, landed, merged, found = np.zeros((n, n)), np.zeros((n, groups)), np.zeros((groups, groups)), Counter()
+    each = []
     own = np.arange(groups) == group[:, None]
     for _ in range(count):
         drawn = traits[:, random.integers(0, wide, wide)]
@@ -198,7 +200,8 @@ def reruns(traits: np.ndarray, group: np.ndarray, count: int = RERUNS) -> tuple[
         landed += np.where(own, there, there & ~stayed[:, None])  # another group counts only if it left its own
         merged += home[:, None] == home[None]
         found[int(again.max()) + 1] += 1
-    return together / count, landed / count, merged / count, found
+        each.append(again)
+    return together / count, landed / count, merged / count, found, np.array(each)
 
 
 def sure(landed: np.ndarray, group: np.ndarray) -> list[list[int]]:
@@ -238,6 +241,23 @@ def doubtful(spot: np.ndarray, together: np.ndarray, step: int = 5) -> dict[int,
         if percent:
             paths[percent] = paths.get(percent, "") + edge
     return dict(sorted(paths.items()))
+
+
+def each_runs_borders(spot: np.ndarray, each: np.ndarray) -> dict:
+    """The borders of every rerun, in little room: the edges that at least one rerun drew, each as a piece of an SVG
+    path, and for each rerun the edges it drew, as a hexadecimal number with one bit for each edge (the first edge
+    is the lowest bit of the first digit). With them, how many groups each rerun found."""
+    drawn = [(edge, each[:, a] != each[:, b]) for a, b, edge in ridges(spot)]
+    drawn = [(edge, runs) for edge, runs in drawn if runs.any()]
+    digits = -(-len(drawn) // 4)
+    bits = np.zeros((len(each), 4 * digits), dtype=int)
+    bits[:, : len(drawn)] = np.array([runs for _, runs in drawn]).T
+    values = (bits.reshape(len(each), digits, 4) * [1, 2, 4, 8]).sum(2)
+    return {
+        "edges": [edge for edge, _ in drawn],
+        "runs": ["".join(f"{v:x}" for v in row) for row in values],
+        "groups": [int(run.max()) + 1 for run in each],
+    }
 
 
 def names_that_fit(names: list[str], spot: np.ndarray, font: float = 9.5) -> list[int]:
@@ -291,7 +311,7 @@ if __name__ == "__main__":
     group = communities(alike)
     spot = place(apart, group)
     space, percent = components(traits, apart)
-    together, landed, merged, found = reruns(traits, group)
+    together, landed, merged, found, each = reruns(traits, group)
     flat = squareform(apart.astype(float))
     tree = optimal_leaf_ordering(linkage(flat, "average"), flat)
     data = {
@@ -325,6 +345,7 @@ if __name__ == "__main__":
     (HERE / "animals.json").write_text(json.dumps(data, separators=(",", ":")) + "\n")
     others = other_maps(apart, spot, group)
     (HERE / "runs.json").write_text(json.dumps(others, separators=(",", ":")) + "\n")
+    (HERE / "borders.json").write_text(json.dumps(each_runs_borders(spot, each), separators=(",", ":")) + "\n")
     for k in range(group.max() + 1):
         print(k, (group == k).sum(), Counter(kind[group == k].tolist()), [names[i] for i in np.flatnonzero(group == k)])
     order = np.argsort(-alike[names.index("tortoise")], kind="stable")[1:4]
