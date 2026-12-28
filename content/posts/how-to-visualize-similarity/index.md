@@ -10,15 +10,17 @@ tags:
 sections: [Shape, Color, Textures, Labels, Size, Proximity, Lines, Heatmap, Boundaries, Animation, Combinations]
 ---
 
-Similarity metrics are fairly intangible. Visualizing similarity is about turning them into an intuitive understanding for a subject matter expert, without additional mental overload.
+What does 86% similarity look like? Or how can you visualize that 3 objects are similar to each other, but different from another group of 5?
 
-Different users will extract different information from the same visualization. So it should clearly reveal things which belong together, objects which are distinctly different, and outliers: items which are extremely different.
+Similarity metrics are fairly intangible. Visualizing similarity is about turning this into an intuitive understanding for a subject matter expert, without additional mental load.
 
-Off the top of your head you might guess that color and closeness are important ways to show similarity. Things that are similarly colored and plotted close together are fairly standard signals, requiring no explanation.
+So a helpful similarity visualization should clearly reveal the things that belong together, set them apart from those that are distinctly different, and highlight outliers: items that are extremely different.
 
-**But which other possibilities exist to convey similarity? Let's look at 10(!) different ways.** When reading these, also consider which of them are effective to highlight dissimilarity, as that is often as important as showing similarity itself.
+Off the top of your head, you might guess that color and closeness are important ways to show similarity. Coloring things alike and plotting them close together are fairly standard signals that need no explanation.
 
-The table lists the ten ways: what each one shows, and where it goes wrong. It uses three words. A **trait** is one property of an item, such as whether an animal has feathers. A **pair** is two items, and how alike they are over all their traits. A **group** is a set of items that belong together. We look at each one in turn below.
+**But which other possibilities exist to convey similarity? Let's look at 10(!) different ways.** When reading these, consider which of them are also effective at highlighting dissimilarity, as that is often as important as showing similarity itself.
+
+The table lists 10 ways: what each shows, and where it goes wrong. It uses three words. A **trait** is one property of an item, such as whether an animal has feathers. A **pair** is two items, and how alike they are over all their traits. A **group** is a set of items that belong together.
 
 | Way | What it shows | Main pitfall |
 |---|---|---|
