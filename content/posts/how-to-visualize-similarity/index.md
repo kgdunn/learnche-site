@@ -10,9 +10,11 @@ tags:
 sections: [Shape, Color, Textures, Labels, Size, Proximity, Lines, Heatmap, Boundaries, Animation, Combinations]
 ---
 
-Similarity metrics are fairly intangible. Visualizing similarity is about turning them into an intuitive understanding for a subject matter expert, without additional mental overload.
+What does 86% similarity look like? Or how can you visualize saying a group of 3 objects are similar, but different to another group of 5 objects?
 
-Different users will extract different information from the same visualization. So it should clearly reveal things which belong together, objects which are distinctly different, and outliers: items which are extremely different.
+Similarity metrics are fairly intangible. Visualizing similarity is about turning this into an intuitive understanding for a subject matter expert, without additional mental overload.
+
+So it should clearly reveal things which belong together, objects which are distinctly different, and outliers: items which are extremely different.
 
 Off the top of your head you might guess that color and closeness are important ways to show similarity. Things that are similarly colored and plotted close together are fairly standard signals, requiring no explanation.
 

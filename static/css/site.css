@@ -669,7 +669,8 @@ pre :is(.nf, .nc, .nb, .bp, .fm) { color: var(--tok-fn); }
   figure, img, .demo, .math.block, .cite, .scrolly-stage > img, .prose table { break-inside: avoid; }
   h2, h3, .prose p:has(+ table) { break-after: avoid; }  /* the line that announces a table stays with it */
   .prose :is(th, td):first-child { white-space: nowrap; }
-  .prose :is(th, td) { padding-block: 0.25rem; }  /* closer rows on paper: the table that opens an article fits its first page */
+  .prose table { font-size: 0.8rem; }  /* smaller, with closer rows, on paper: the table that opens an article fits its first page */
+  .prose :is(th, td) { padding-block: 0.12rem; }
 }
 
 /* 11. Finding your way. Each article links up to Articles and across to its neighbours; the reader
