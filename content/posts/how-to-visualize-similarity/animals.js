@@ -308,11 +308,11 @@ function slider(s, words, steps, hint, move) {
 // shows the runs one after another, with what the run before drew fading out, so that a fast drag leaves several of
 // them (28 December 2026), and then for the same in the shading (29 December 2026). Position 0 is the run of this
 // article. What each rerun drew is in `file`, which is fetched when the reader first reaches for the slider.
-// `show(many, run, data)` draws all the runs as one picture, or the one run.
-function stepper(s, reruns, file, fades, show) {
+// `show(many, run, data)` draws all the runs as one picture, or the one run. `line` tells the reader what to do.
+function stepper(s, reruns, file, line, show) {
   s.$(".controls").insertAdjacentHTML("beforeend", `<button type="button">One run</button><button type="button">${reruns} runs</button>
     <div class="row"><label>Run</label><input type="range" min="0" max="${reruns}" value="0" aria-label="Run" data-hint="Steps through the ${reruns} runs, one at a time."></div>
-    <p class="pace">Drag the Run slider slowly, then fast, to see the uncertainty: ${fades}</p>`);
+    <p class="pace">${line}</p>`);
   const modes = [...s.$(".controls").querySelectorAll("button")], pick = s.$(".row input");
   let asked, data = null, run = 0;
   const set = (many) => { modes.forEach((button, k) => button.setAttribute("aria-pressed", !!k === many)); show(many, run, data); };
@@ -831,7 +831,7 @@ const FIGURES = {
         : WORDS[+many][z < 2 ? 0 : z < 3.2 ? 1 : 2]);
     });
     const border = s.$(".border"), trail = s.$(".trail");
-    stepper(s, reruns, "borders.json", "each run draws its own borders, and those of the runs before fade out.", (on, k, data) => {
+    stepper(s, reruns, "borders.json", "Drag the Run slider slowly, then fast, to see the uncertainty: each run draws its own borders, and those of the runs before fade out.", (on, k, data) => {
       if (on) trail.innerHTML = "";
       else if (k !== run) {
         if (!many) {  // the borders of the run before stay for a moment and fade, under those of the run shown
@@ -874,10 +874,10 @@ const FIGURES = {
       if (!run) return a ? words(a.group, a) : "<b>The run of this article</b>: seven groups, each drawn as a fact. Drag the Run slider to see where other runs put the animals.";
       const g = a && now[s.animals.indexOf(a)], moved = now.filter((x, i) => x !== own[i]).length;
       return a ? `In run ${run} the ${a.name} is with ${the(g)}${g === a.group ? ", as in the run of this article" : `; in the run of this article, with ${the(a.group)}`}.${doubt(a.group, a)}`
-        : `<b>Run ${run} of ${reruns}</b>: ${moved} of the ${now.length} animals ${moved === 1 ? "is" : "are"} with another group than in the run of this article. Gray is a group that it does not have. Tap an animal, then drag, to follow it.`;
+        : `<b>Run ${run} of ${reruns}</b>: ${moved} of the ${now.length} animals ${moved === 1 ? "is" : "are"} with another group than in the run of this article. Gray is a group that it does not have.`;
     };
     const tour = [3, 0, 5, null];  // the groups that its own play shows
-    s.notes = [...tour.map((g) => words(g)), `<b>Run ${reruns} of ${reruns}</b>: 40 of the 100 animals are with another group than in the run of this article. Gray is a group that it does not have. Tap an animal, then drag, to follow it.`,
+    s.notes = [...tour.map((g) => words(g)), `<b>Run ${reruns} of ${reruns}</b>: 40 of the 100 animals are with another group than in the run of this article. Gray is a group that it does not have.`,
       `In run ${reruns} the sea lion is with the peaceful mammals; in the run of this article, with the hunting mammals. Over ${reruns} runs the sea lion lands with them in 28%, and with the peaceful mammals instead in 56%.`];
     const about = (g, a = null) => {
       picked = a;
@@ -887,7 +887,8 @@ const FIGURES = {
       s.note(many ? words(g, a) : one(a));
     };
     s.svg.addEventListener("click", (event) => { const i = s.nearest(event); i === null ? about(null) : about(with_(i), s.animals[i]); });
-    stepper(s, reruns, "groups.json", "each run colors an animal by the group it is with, and the color it had in the runs before fades out.", (on, k, data) => {
+    // The line under the slider is the owner's (29 December 2026).
+    stepper(s, reruns, "groups.json", "Drag the Run slider slowly, then fast, to see the uncertainty of each group. Also tap an animal first, then repeat the drag to see the stability of the grouping for that one item.", (on, k, data) => {
       s.svg.classList.toggle("one-run", !on);
       if (on) {
         s.shade(true);  // the picture of all the runs, drawn anew

@@ -1187,7 +1187,10 @@ def test_the_shading_steps_through_the_500_runs_and_the_colors_before_fade_out(b
     run, note, clouds = figure.get_by_label("Run", exact=True), figure.locator(".note"), figure.locator(".shade circle")
     one, many = figure.get_by_role("button", name="One run"), figure.get_by_role("button", name="500 runs")
     expect(many).to_have_attribute("aria-pressed", "true")
-    expect(figure.locator(".controls .pace")).to_contain_text("Drag the Run slider slowly, then fast")
+    expect(figure.locator(".controls .pace")).to_have_text(  # the owner's words, 29 December 2026
+        "Drag the Run slider slowly, then fast, to see the uncertainty of each group. Also tap an animal first, "
+        "then repeat the drag to see the stability of the grouping for that one item."
+    )
     assert "groups.json" not in fetched and "borders.json" not in fetched
     tall = figure.bounding_box()["height"]
     figure.evaluate(MOST_CLOUDS_FADING)
