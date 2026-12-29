@@ -214,7 +214,7 @@ Proximity and lines show dissimilarity and outliers best, as a large distance on
 
 We're at the cusp of an age where AI prompts conjure up working code. So it is helpful to have a deeper understanding of **why** these similarity visualizations work, and exactly what to request when prompting.
 
-*Thank you to Oh-hyeon and Wiktor for reviewing this article.*
+*Thank you to Oh-hyeon and Wiktor Olszowy for reviewing this article.*
 
 <p class="sources">General references: for shape, color, texture and size, J. Bertin (1983), "Semiology of Graphics:
 Diagrams, Networks, Maps" (in French, 1967), with an extract at <a class="doi" href="https://doi.org/10.1002/9780470979587.ch2">doi:10.1002/9780470979587.ch2</a>;
