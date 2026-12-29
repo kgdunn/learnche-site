@@ -1662,6 +1662,35 @@ def test_a_bubble_points_at_the_motion_switch_where_the_reader_stopped_the_figur
     context.close()
 
 
+LINES = """() => {
+  const text = document.querySelector(".prose > p").getBoundingClientRect();
+  return [...document.querySelectorAll(".prose figcaption, .demo-caption, .prose .sources")].map((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const lines = new Set([...range.getClientRects()].map((box) => Math.round(box.top)));
+    const box = el.getBoundingClientRect(), style = getComputedStyle(el);
+    return {lines: lines.size, chars: el.textContent.trim().length / lines.size, left: box.left - text.left,
+      room: box.width - parseFloat(style.paddingRight), measure: text.width};
+  });
+}"""
+
+
+@pytest.mark.parametrize(("width", "whole"), [(1280, False), (820, False), (375, True)])
+def test_a_caption_and_a_sections_sources_keep_to_about_80_characters_a_line(browser, width, whole):
+    """Small type in the width of the text ran to 100 and more characters a line on a desktop. The owner asked for the
+    fix on 29 December 2026: a caption and a section's sources end sooner, and still start where the text starts. On
+    a phone they keep the whole width."""
+    page, _ = similar_animals(browser, "labels")
+    page.set_viewport_size({"width": width, "height": 800})
+    rows = page.evaluate(LINES)
+    assert len(rows) >= 15
+    assert all(abs(row["left"]) < 1 for row in rows)
+    assert max(row["chars"] for row in rows if row["lines"] > 1) <= 80
+    assert all((abs(row["room"] - row["measure"]) < 1) == whole for row in rows)
+    assert page.evaluate("document.documentElement.scrollWidth") <= width
+    page.close()
+
+
 def test_the_footer_is_one_line_on_a_desktop(browser):
     chromium, base = browser
     page = chromium.new_page(viewport={"width": 1280, "height": 800})
