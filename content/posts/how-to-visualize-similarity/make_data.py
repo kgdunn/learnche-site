@@ -1,4 +1,5 @@
-"""The data behind this article's figures: animals.json, runs.json and borders.json, written beside this file.
+"""The data behind this article's figures: animals.json, runs.json, borders.json and groups.json, written beside
+this file.
 
 The animals are the Zoo data set: R. Forsyth (1990), UCI Machine Learning Repository,
 https://doi.org/10.24432/C5R59V, under CC BY 4.0. It lists 101 animals with 15 yes/no traits and the
@@ -15,8 +16,9 @@ asks: how far an animal moves between the runs says how far to trust its place.
 
 One run of Louvain draws its groups as facts. So the groups are found 500 times more, each time on traits
 drawn anew, with other settings and in another random order: how often a border returns says how far to
-trust it. borders.json holds the borders of each of those 500 runs, for the slider that steps through them. The
-figure fetches it when the reader first moves that slider.
+trust it. borders.json holds the borders of each of those 500 runs, and groups.json the group that each animal is
+with in each of them, for the sliders that step through the runs. A figure fetches its file when the reader first
+moves that slider.
 
 The map in three dimensions is a principal component analysis: the squared distance between two animals
 is the number of traits on which they differ, so nothing is lost but the later components. (t-SNE in
@@ -260,6 +262,25 @@ def each_runs_borders(spot: np.ndarray, each: np.ndarray) -> dict:
     }
 
 
+def each_runs_groups(group: np.ndarray, each: np.ndarray) -> dict:
+    """For every rerun, the published group that each animal is with, as one character for each animal.
+
+    A rerun numbers its groups as it likes, so `reruns` follows a published group to where most of its animals
+    went. An animal that is there with most of its own group keeps that group's number. One that left takes the
+    number of the published group that it joined: of those that went to its new group, the one with the most
+    animals there. In a new group, where most of no published group went, it takes "-". Counted over the reruns,
+    the animals that kept their number give the percentages of `sure`.
+    """
+    groups, rows = group.max() + 1, []
+    for again in each:
+        inside = np.array([np.bincount(again[group == g], minlength=again.max() + 1) for g in range(groups)])
+        home = inside.argmax(1)  # where most of each published group went
+        joined = {int(c): max(np.flatnonzero(home == c), key=lambda g, c=c: inside[g, c]) for c in set(home)}
+        with_whom = [own if c == home[own] else joined.get(int(c), "-") for own, c in zip(group, again, strict=True)]
+        rows.append("".join(map(str, with_whom)))
+    return {"runs": rows}
+
+
 def names_that_fit(names: list[str], spot: np.ndarray, font: float = 9.5) -> list[int]:
     """The animals whose names fit on the map without touching another name: those most central in the list first."""
     taken, kept = [], []
@@ -346,6 +367,7 @@ if __name__ == "__main__":
     others = other_maps(apart, spot, group)
     (HERE / "runs.json").write_text(json.dumps(others, separators=(",", ":")) + "\n")
     (HERE / "borders.json").write_text(json.dumps(each_runs_borders(spot, each), separators=(",", ":")) + "\n")
+    (HERE / "groups.json").write_text(json.dumps(each_runs_groups(group, each), separators=(",", ":")) + "\n")
     for k in range(group.max() + 1):
         print(k, (group == k).sum(), Counter(kind[group == k].tolist()), [names[i] for i in np.flatnonzero(group == k)])
     order = np.argsort(-alike[names.index("tortoise")], kind="stable")[1:4]

@@ -156,10 +156,13 @@ installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
   and the other 55 only add their dots. A tap ends that play, and standing still shows them all at once.
 - The reader can also step through the runs behind a summary. The owner asked on 28 December 2026 for a slider
   that shows the alternative runs one after another, the earlier borders fading out, so that a fast drag shows
-  several at once, and for a line that tells the reader to drag slower and faster. The borders figure has it
-  ("Run"): `make_data.py` writes each rerun's borders to `borders.json` (one bit for each edge; a test checks that
-  they add up to the picture of all 500), and the figure fetches the file when the reader first moves that slider.
-  The borders of a run before go to `.trail` and remove themselves when their fade ends.
+  several at once, and for a line that tells the reader to drag slower and faster; a day later, for the same in
+  the shading. Both figures get their buttons, slider, line and fetch from `stepper` in `animals.js`.
+  `make_data.py` writes each rerun's borders to `borders.json` (one bit for each edge) and the group that each
+  animal is with to `groups.json` (one character for each animal; "-" is a group that the published run does not
+  have, drawn gray). Tests check that both add up to the picture of all 500. A figure fetches its file when the
+  reader first moves that slider. What a run before drew (`.trail path`, `.shade .past`) removes itself when its
+  fade ends. In the shading a tapped animal is followed from run to run, and then nothing fades.
 - A heatmap comes with more than one order of its rows. The owner asked for it on 27 December 2026: "A heatmap
   should not just be one default reordering if it can tell a different story with another". In the similarity
   article the rows and columns slide to the new order in 2.16 s (the owner asked for a fifth slower than the first
