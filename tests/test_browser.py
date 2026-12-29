@@ -1236,28 +1236,26 @@ def test_the_shading_steps_through_the_500_runs_and_the_colors_before_fade_out(b
     assert figure.bounding_box()["height"] == tall
 
     figure.locator(".markers > g").nth(seal).click(force=True)  # follow one animal from run to run
-    expect(note).to_contain_text(
-        "In run 14 the seal is with a new group; in the run of this article, with the swimmers."
-    )
+    expect(note).to_contain_text("In run 14 the seal is with a new group; in this article's run, with the swimmers.")
     alone = "(clouds) => clouds.map((c) => c.dataset.group)"
     assert set(figure.locator(".shade circle:not(.dim)").evaluate_all(alone)) == {"new"}  # gray: not a published group
     run.fill("2")
     expect(note).to_contain_text(
-        "In run 2 the seal is with the hunting mammals; in the run of this article, with the swimmers."
+        "In run 2 the seal is with the hunting mammals; in this article's run, with the swimmers."
     )
     expect(note).to_contain_text("Over 500 runs the seal lands with them in 28%")
     lit = figure.locator(".shade circle:not(.dim)").evaluate_all(alone)
     assert set(lit) == {"2"} and len(lit) > 15  # the group that the seal is with in this run, alone
     expect(figure.locator(".shade .past")).to_have_count(0)  # nothing fades over the one group
     run.fill("5")
-    expect(note).to_contain_text("In run 5 the seal is with the swimmers, as in the run of this article.")
+    expect(note).to_contain_text("In run 5 the seal is with the swimmers, as in this article's run.")
 
     many.click()  # the picture of all the runs again: pale where they agree less, with the second clouds
     expect(note).to_contain_text("The paler a cloud")
     assert clouds.evaluate_all(drawn)[seal] == ["3", 0.28]
     expect(figure.locator(".shade .also").first).to_be_visible()
     run.fill("0")  # the run of this article, as one run draws it
-    expect(note).to_contain_text("The run of this article: seven groups, each drawn as a fact.")
+    expect(note).to_contain_text("This article's run: seven groups, each drawn as a fact.")
     assert clouds.evaluate_all(drawn)[seal] == ["3", 1]
     page.close()
 

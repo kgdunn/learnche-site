@@ -1,6 +1,6 @@
 ---
 title: How to visualize similarity?
-date: 2026-12-28
+date: 2026-12-29
 summary: How can one visualize something as abstract as "(dis)similarity"? Ten ways, all shown on the same
   hundred animals.
 tags:
@@ -38,7 +38,7 @@ The table lists 10 ways: what each shows, and where it goes wrong. It uses three
 <p class="sources">Rank: how accurately a reader tells groups apart with each way, from A (best). The order is that of
 J. Mackinlay (1986), "Automating the Design of Graphical Presentations of Relational Information",
 <a class="doi" href="https://doi.org/10.1145/22949.22950">doi:10.1145/22949.22950</a>. He reasoned it from experiments such as
-those of Cleveland and McGill (see way 5); it was not tested as a whole. Labels and animation are not in his order, and the
+those of Cleveland and McGill (see section 5); it was not tested as a whole. Labels and animation are not in his order, and the
 heatmap is ranked by the shade of its cells. For reading a number the order differs: there, size comes before color.</p>
 
 ## 1. Shape
@@ -65,7 +65,7 @@ C. Tseng and others (2025), "Shape It Up: An Empirically Grounded Approach for D
 
 ## 2. Color
 
-We mentioned it above but color can also be more nuanced. Picking discrete colors (e.g. [from matplotlib](https://matplotlib.org/stable/users/explain/colors/colormaps.html#qualitative)) can be mapped to categories. However colors can also lie on a continuous scale (e.g. income: low as blue and high as yellow) to designate a sliding scale of similarity. If many points are to be visualized then also apply transparency (alpha) to provide a layered effect. A color that is noticeably distinct can be used to show unusual items.
+Color can also be more nuanced. Picking discrete colors (e.g. [from matplotlib](https://matplotlib.org/stable/users/explain/colors/colormaps.html#qualitative)) can be mapped to categories. However colors can also lie on a continuous scale (e.g. income: low as blue and high as yellow) to designate a sliding scale of similarity. If many points are to be visualized then also apply transparency (alpha) to provide a layered effect. A color that is noticeably distinct can be used to show unusual items.
 
 <div class="demo" data-demo="animals.js" data-cue="color">
 <p>Interactive figure: the same animals, colored by kind, or by how alike they are to one of them. It needs JavaScript.</p>
@@ -93,15 +93,13 @@ Visualization", <a class="doi" href="https://doi.org/10.1109/TVCG.2023.3326941">
 
 ## 4. Labels
 
-Even with only the three techniques above, one can imagine that soon a complex legend is needed to make the plot interpretable. But dynamic labels can help here. Hovering over the marker should reveal a popup with not only the name of the item, but also the color, shape and texture. In the illustration we give an example.
+Even with only the three ways above, one can imagine that soon a complex legend is needed to make the plot interpretable. But dynamic labels can help here. Hovering over the marker should reveal a popup with not only the name of the item, but also the color, shape and texture.
 
 <div class="demo" data-demo="animals.js" data-cue="labels">
 <p>Interactive figure: a popup that names one animal, explains its marker and lists the three animals most like it. It needs JavaScript.</p>
 </div>
 <p class="demo-caption">The popup also names the three animals most like the one you point at, with the number of the 16
-traits they share: similarity in numbers, for one item at a time. An outlier shows there too: the closest match of the
-scorpion shares only 12 traits. For scale: 91 of the 100 animals have a match on 15 or more traits, and an average
-pair of animals matches on 9.5.</p>
+traits they share: similarity in numbers, for one item at a time.</p>
 
 A label can also be always on, or be combined with proximity to name a whole cluster: see [9. Boundaries and shading](#9-boundaries-and-shading).
 
@@ -124,7 +122,7 @@ of Graphical Methods", <a class="doi" href="https://doi.org/10.1080/01621459.198
 
 ## 6. Proximity
 
-Here again the theory of maps helps make something easy to see. Things drawn close together have an intuitive similarity. Algorithms like UMAP and t-SNE help take similarity metrics from higher dimensions down to lower 2D or 3D projections, while keeping close neighbors close. Use these methods to pre-calculate your (x,y,z) plotting coordinates for the markers, then apply judicious use of color, shape and size to add categorical nuance. Also place outliers just a bit further away from everything else, but not necessarily proportionally further, and say so in the caption.
+Here again the theory of maps helps make something easy to see. Things drawn close together have an intuitive similarity. Algorithms like UMAP and t-SNE help take similarity metrics from higher dimensions down to lower 2D or 3D projections, while keeping close neighbors close. Use these algorithms to pre-calculate your (x,y,z) plotting coordinates for the markers, then use color, shape and size judiciously to add categorical nuance. Also place outliers just a bit further away from everything else, but not necessarily proportionally further, and say so in the caption.
 
 <div class="demo" data-demo="animals.js" data-cue="proximity">
 <p>Interactive figure: the animals move from random places to a map where like stands beside like, in two or in three dimensions. It needs JavaScript.</p>
@@ -132,7 +130,7 @@ Here again the theory of maps helps make something easy to see. Things drawn clo
 <p class="demo-caption">The 2D map comes from t-SNE: close matches stay close, but the distance between two far-apart
 clusters says little. The 3D map shows three principal components (PCA), where the large distances do count, and the third takes the
 explained variation from 55% to 68%. So the two buttons differ in method as well as in the number of dimensions. In both, the markers are eased apart so that none overlap. t-SNE starts from random
-places, so each run draws another map: this one was picked from 24 runs, because it keeps every group of way 9 in one piece.
+places, so each run draws another map: this one was picked from 24 runs, because it keeps every group of section 9 in one piece.
 Press "Other runs" to see 60 more.</p>
 
 <p class="sources">References: L. van der Maaten and G. Hinton (2008), "Visualizing Data using t-SNE",
@@ -141,13 +139,13 @@ M. Wattenberg and others (2016), "How to Use t-SNE Effectively", <a class="doi" 
 
 ## 7. Lines
 
-Connecting markers which are similar helps tie points together which might be further apart. Again another layer of interpretation can be added by making these lines thicker (higher degree of similarity) or using distinct colors (red for molecular similarity and blue for performance similarity) or even textures: dashed vs solid lines. The right balance must be sought though to avoid cluttering with lines that connect things far away. Lines usually connect only two items, while shapes or use of proximity convey far denser information.
+Connecting markers which are similar helps tie points together which might be further apart. Again another layer of interpretation can be added by making these lines thicker (higher degree of similarity) or using distinct colors (red for molecular similarity and blue for performance similarity) or even textures: dashed vs solid lines. Seek the right balance though, to avoid cluttering with lines that connect things far away. Lines usually connect only two items, while shapes or use of proximity convey far denser information.
 
 <div class="demo" data-demo="animals.js" data-cue="lines">
 <p>Interactive figure: lines between animals that match on most traits, and a slider that adds more of them. It needs JavaScript.</p>
 </div>
 <p class="demo-caption">The more traits two animals have in common, the thicker their line. Tap an animal for its own lines only:
-the dolphin's run to the seals and to the fish. An outlier is an animal that few lines reach, or none.</p>
+the dolphin's run to the seals and to the fish.</p>
 
 <p class="sources">Reference: M. Ghoniem and others (2005), "On the Readability of Graphs Using Node-Link and Matrix-Based
 Representations: A Controlled Experiment and Statistical Analysis", <a class="doi" href="https://doi.org/10.1057/palgrave.ivs.9500092">doi:10.1057/palgrave.ivs.9500092</a>.</p>
@@ -162,7 +160,7 @@ Use your finger or mouse to glide over the heatmap. Try different combinations o
 <p>Interactive figure: a square with a row and a column for each animal, colored by how many traits two animals share, and buttons that change the order of the rows. It needs JavaScript.</p>
 </div>
 <p class="demo-caption">Each order tells its own story. Once you have picked a cell, the last button orders all animals by
-how much they are like the animal of its row.</p>
+how much they are like that row's animal.</p>
 
 <p class="sources">References: L. Wilkinson and M. Friendly (2009), "The History of the Cluster Heat Map",
 <a class="doi" href="https://doi.org/10.1198/tas.2009.0033">doi:10.1198/tas.2009.0033</a>; M. Behrisch and others (2016), "Matrix Reordering Methods for Table and Network Visualization",
@@ -170,7 +168,7 @@ how much they are like the animal of its row.</p>
 
 ## 9. Boundaries and shading
 
-Back on the map, you could sketch a border or boundary around markers that cluster together. Once more the theory of maps helps highlight this concept by looking at how a mapping app starts to show country borders as you zoom out. It is also a good insight that drawing such borders makes no sense when at a detailed zoom level.
+Back on the map, you could sketch a border or boundary around markers that cluster together. Once more the theory of maps helps highlight this concept by looking at how a mapping app starts to show country borders as you zoom out. Drawing such borders makes no sense when at a detailed zoom level.
 
 <div class="demo" data-demo="animals.js" data-cue="boundaries">
 <p>Interactive figure: a map of the animals with borders that appear as you zoom out. It needs JavaScript.</p>
@@ -189,7 +187,7 @@ As with boundaries, distinctly colored backgrounds can be used to subtly indicat
 
 ## 10. Temporal animation
 
-With a human-controlled slider, or an uncontrolled video sequence, the plotted elements can be drawn sequentially. [Force-directed](https://en.wikipedia.org/wiki/Force-directed_graph_drawing) physics models that animate clustering are also helpful to understand groupings. For example, the strongest clustering items are shown first, and successively weaker elements are layered around them after. This creates an impression of similarity.
+With a human-controlled slider, or an uncontrolled video sequence, the plotted elements can be drawn sequentially. [Force-directed](https://en.wikipedia.org/wiki/Force-directed_graph_drawing) physics models that animate clustering are also helpful to understand groupings. For example, the strongest clustering items are shown first, and successively weaker elements are layered around them after.
 
 You can also imagine an interface with a slider that adjusts thresholds in an underlying but hidden dendrogram model. As the slider goes deeper into the tree structure it sequentially reveals more items, their connections and proximity. Color, labels and shading can add layers of secondary information.
 
@@ -198,7 +196,7 @@ You can also imagine an interface with a slider that adjusts thresholds in an un
 </div>
 <p class="demo-caption">The tree is built from the 16 traits. It files the tortoise with the mammals, where the boundaries and
 the shading had it land up in the cluster with the birds: an animal between two clusters goes either way. A good
-visualization shows that ambiguity. An outlier splits off early: from 5 groups on, the scorpion stands alone.</p>
+visualization shows that ambiguity.</p>
 
 <p class="sources">References: B. Tversky and others (2002), "Animation: can it facilitate?",
 <a class="doi" href="https://doi.org/10.1006/ijhc.2002.1017">doi:10.1006/ijhc.2002.1017</a>; G. Robertson and others (2008), "Effectiveness of Animation in Trend Visualization",
@@ -206,13 +204,13 @@ visualization shows that ambiguity. An outlier splits off early: from 5 groups o
 
 ## Combinations
 
-Combinations of these 10 techniques can be used to great effect. So do not force-feed the viewer the message using most of them. Rather use a few of them to emphasize an unexpected similarity.
+These 10 ways can be combined, but do not force-feed the viewer the message using most of them. Rather use a few of them to emphasize an unexpected similarity.
 
 <div class="demo" data-demo="animals.js" data-cue="all">
 <p>Interactive figure: ten switches over the same hundred animals, each for a way that can be laid over the others. It needs JavaScript.</p>
 </div>
 
-What about dissimilarity and outliers? Proximity and lines show them best: a large distance on the map, or no line at all. The scorpion is the outlier among these animals: no other animal matches it on more than 12 of the 16 traits, so it stands alone on the map and is the last animal that a line reaches. A boundary hides this, because the scorpion still falls inside one of the seven countries.
+Proximity and lines show dissimilarity and outliers best, as a large distance on the map, or as no line at all. The scorpion is the outlier among these animals: no other animal matches it on more than 12 of the 16 traits, where 91 of the 100 animals have a match on 15 or more, so it stands alone on the map and is the last animal that a line reaches. A boundary hides this, because the scorpion still falls inside one of the seven countries.
 
 We're at the cusp of an age where AI prompts conjure up working code. So it is helpful to have a deeper understanding of **why** these similarity visualizations work, and exactly what to request when prompting.
 
