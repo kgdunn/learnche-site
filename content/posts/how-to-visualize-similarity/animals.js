@@ -187,15 +187,18 @@ function sheet(box, { animals, borders, regions, doubt }, cues, label) {
       const { a: sx, d: sy, e, f } = svg.getScreenCTM(), frame = tag.parentNode.getBoundingClientRect();
       self.pin(spots[told][0] * sx + e - frame.left, spots[told][1] * sy + f - frame.top);
     },
-    pin(x, y) {  // the popup beside a point of the frame: above it where there is room, else below, and never over the frame's side
+    // The popup beside a point of the frame: above it where there is room, else below. Near a side of the frame it flips
+    // to the inside of its marker, so that it never leaves the figure.
+    pin(x, y) {
       const frame = tag.parentNode.getBoundingClientRect();
-      const left = clamp(x - tag.offsetWidth / 2, 0, frame.width - tag.offsetWidth);
+      const wide = tag.offsetWidth, half = wide / 2, room = frame.width - wide;
+      const left = clamp(x + half > frame.width ? x + 16 - wide : x < half ? x - 16 : x - half, 0, room);
       // In fractions of the map and of the popup itself, so that it stays with its marker in print, on a smaller map.
       tag.style.left = `${100 * x / frame.width}%`;
       tag.style.top = `${100 * y / frame.height}%`;
       // Where neither side has room (a tall popup on a phone's small map), the side on which it leaves the map least.
       const up = tag.offsetHeight + 14 - y, down = y + 14 + tag.offsetHeight - frame.height;
-      tag.style.translate = `${100 * (left - x) / tag.offsetWidth}% ${up < 0 || (down > 0 && up < down) ? "calc(-100% - 0.8rem)" : "0.9rem"}`;
+      tag.style.translate = `${100 * (left - x) / wide}% ${up < 0 || (down > 0 && up < down) ? "calc(-100% - 0.8rem)" : "0.9rem"}`;
     },
     nearest(event) {  // the animal under the pointer, or null
       const at = new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse());
@@ -856,6 +859,8 @@ const FIGURES = {
     s.put(s.mapped);
     s.names(s.named);
     s.svg.classList.add("clouds");
+    // A key of the seven colors: without it, a reader learns a group's name only by a tap.
+    s.$(".keys").innerHTML = regions.map(([name], g) => `<span><i class="tint k${TINTS[g]}${DEEPER.has(g) ? " deeper" : ""}"></i>${name.replace("\n", " ")}</span>`).join("");
     const the = (g) => (g === NEW ? "a new group" : `the ${regions[g][0].replace("\n", " ").toLowerCase()}`);
     // What the reruns say: of a tapped animal, how often it lands here and elsewhere; of a group, with which other it is often one.
     const doubt = (g, a) => {
@@ -863,7 +868,7 @@ const FIGURES = {
       const pair = merged.find(([x, y]) => x === g || y === g);
       return pair ? ` In ${pair[2]}% of ${reruns} runs they are one group with ${the(pair[0] === g ? pair[1] : pair[0])}.` : "";
     };
-    const words = (g, a) => (g === null ? `Seven groups, found by the Louvain algorithm from the traits alone. The paler a cloud, the less often ${reruns} more runs kept the animal in its group; two colors mix where it often lands in another. Tap one.`
+    const words = (g, a) => (g === null ? `Seven groups in this run, found by the Louvain algorithm from the traits alone; most of ${reruns} more runs found 5, 6 or 7. The paler a cloud, the less often those runs kept the animal in its group; two colors mix where it often lands in another. Tap one.`
       : `${regions[g][0].replace("\n", " ")}: ${counts(s.animals.filter((x) => x.group === g))}.${doubt(g, a)}`);
     // One run at a time (stepper): every cloud at full strength, in the color of the group that its animal is with in
     // that run, and in gray where that is a group the run of this article does not have. groups.json holds one character

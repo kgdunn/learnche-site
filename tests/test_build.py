@@ -254,6 +254,11 @@ def test_the_groups_of_the_animals_come_with_what_500_reruns_say_of_them():
     data = json.loads((build.ROOT / "content/posts/how-to-visualize-similarity/animals.json").read_text())
     assert data["reruns"] == 500 == sum(count for _, count in data["found"])
     assert len({groups for groups, _ in data["found"]}) > 3  # the reruns do not agree on how many groups there are
+    # The note of the shading says that most runs found 5, 6 or 7 groups: the three commonest numbers, in most runs.
+    commonest = sorted(data["found"], key=lambda found: -found[1])[:3]
+    assert sorted(groups for groups, _ in commonest) == [5, 6, 7] and sum(count for _, count in commonest) > 250
+    script = (ROOT / "content/posts/how-to-visualize-similarity/animals.js").read_text()
+    assert "most of ${reruns} more runs found 5, 6 or 7." in script
     percents = [int(percent) for percent in data["doubt"]]
     assert percents == sorted(percents) and set(percents) <= set(range(5, 101, 5)) and len(percents) > 10
     one_run = data["borders"].count("M")
@@ -399,8 +404,9 @@ def test_the_similarity_article_ranks_its_ways_and_says_where_an_outlier_shows(s
     for owners in (
         "Use a distinctive marker (e.g. an empty star) for highlighting outliers.",
         "A color that is noticeably distinct can be used to show unusual items.",
-        "Unusual observations are either left off, or can remain static at the bottom right, slightly separated from"
-        " the rest, to indicate their unusualness.",
+        "Unusual observations can remain static at the bottom right, slightly separated from the rest, to indicate"
+        " their unusualness, with a caption that says so.",  # after a review, 29 December 2026: none is left off
+        "but not necessarily proportionally further, and say so in the caption.",
         "Outliers can receive their own detached region, labeled and colored.",
     ):
         assert owners in page
@@ -424,6 +430,14 @@ def test_the_similarity_article_ranks_its_ways_and_says_where_an_outlier_shows(s
     assert ["scorpion"] in groups(5) and all(len(group) > 1 for group in groups(4))
     assert "from 5 groups on, the scorpion stands alone" in page
     assert "the closest match of the scorpion shares only 12 traits" in page
+    # What 12 of 16 is worth: the reader gets the usual numbers beside it.
+    traits = [animal[1] for animal in data["animals"]]
+    alike = [[sum(x == y for x, y in zip(a, b, strict=True)) for b in traits] for a in traits]
+    closest = [max(row[:i] + row[i + 1 :]) for i, row in enumerate(alike)]
+    pairs = [alike[i][j] for i in range(len(traits)) for j in range(i)]
+    assert sum(best >= 15 for best in closest) == 91 and round(sum(pairs) / len(pairs), 1) == 9.5
+    assert "91 of the 100 animals have a match on 15 or more traits, and an average pair of animals matches on" in page
+    assert "These are not the seven classes of the data set, and their names are mine" in page
 
 
 def test_the_heatmap_is_a_way_of_its_own_and_boundaries_and_shading_are_one(site):
