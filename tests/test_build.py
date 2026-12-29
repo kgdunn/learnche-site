@@ -363,7 +363,9 @@ def test_the_similarity_article_answers_two_points_of_its_review(site):
     outliers without a return to them. The owner asked for both to be fixed (27 December 2026)."""
     page = (build.OUT / "articles/how-to-visualize-similarity/index.html").read_text()
     assert "low as blue and high as yellow" in page and "high as red" not in page
-    assert "What about dissimilarity and outliers?" in page
+    assert (
+        "Proximity and lines show dissimilarity and outliers best" in page
+    )  # no longer a question that answers itself
     data = json.loads((build.ROOT / "content/posts/how-to-visualize-similarity/animals.json").read_text())
     traits = {name: row for name, row, *_ in data["animals"]}
     nearest = {
@@ -428,15 +430,19 @@ def test_the_similarity_article_ranks_its_ways_and_says_where_an_outlier_shows(s
         return [[data["animals"][leaf][0] for leaf in members(node)] for node in nodes]
 
     assert ["scorpion"] in groups(5) and all(len(group) > 1 for group in groups(4))
-    assert "from 5 groups on, the scorpion stands alone" in page
-    assert "the closest match of the scorpion shares only 12 traits" in page
-    # What 12 of 16 is worth: the reader gets the usual numbers beside it.
+    # The owner agreed on 29 December 2026 to drop the outlier sentence that closed three captions: with the author's
+    # own sentences, eight sections ended in the same way. The closing paragraph keeps the scorpion's number.
+    assert "scorpion stands alone</p>" not in page and "An outlier shows there too" not in page
+    # What 12 of 16 is worth: the reader gets the usual number beside it.
     traits = [animal[1] for animal in data["animals"]]
     alike = [[sum(x == y for x, y in zip(a, b, strict=True)) for b in traits] for a in traits]
     closest = [max(row[:i] + row[i + 1 :]) for i, row in enumerate(alike)]
-    pairs = [alike[i][j] for i in range(len(traits)) for j in range(i)]
-    assert sum(best >= 15 for best in closest) == 91 and round(sum(pairs) / len(pairs), 1) == 9.5
-    assert "91 of the 100 animals have a match on 15 or more traits, and an average pair of animals matches on" in page
+    names = [animal[0] for animal in data["animals"]]
+    assert sum(best >= 15 for best in closest) == 91 and closest[names.index("scorpion")] == 12
+    assert (
+        "no other animal matches it on more than 12 of the 16 traits, where 91 of the 100 animals have a match on 15"
+        " or more" in page
+    )
     assert "These are not the seven classes of the data set, and their names are mine" in page
 
 
@@ -487,7 +493,7 @@ def test_the_map_of_the_animals_comes_with_60_other_runs_and_says_how_it_was_cho
     # The caption says how the map was chosen: of 3 settings times 8 random starts.
     assert "itertools.product((14, 20, 26), range(8))" in (folder / "make_data.py").read_text()
     page = " ".join((build.OUT / "articles/how-to-visualize-similarity/index.html").read_text().split())
-    assert "this one was picked from 24 runs, because it keeps every group of way 9 in one piece" in page
+    assert "this one was picked from 24 runs, because it keeps every group of section 9 in one piece" in page
     # Its own places lie in the cloud of the other runs: an animal is closer to its own dots than to a far corner.
     places = [(animal[3], animal[4]) for animal in json.loads((folder / "animals.json").read_text())["animals"]]
     moved = [

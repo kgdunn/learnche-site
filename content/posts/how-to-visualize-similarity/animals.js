@@ -642,7 +642,7 @@ const FIGURES = {
         return `By <b>kind</b> of animal${used === T ? ", each kind is a block on the diagonal" : `, compared on ${these()}`}. Away from the diagonal, the ${one} come closest to the ${other}.`;
       }],
       ["Clustered", () => tree, () => (used === T
-        ? "<b>Clustered</b>: a tree built from the 16 traits alone (way 10) puts like beside like. The same blocks appear, though the kinds were never used. The tortoise lies between the mammals and the birds."
+        ? "<b>Clustered</b>: a tree built from the 16 traits alone (section 10) puts like beside like. The same blocks appear, though the kinds were never used. The tortoise lies between the mammals and the birds."
         : ((([found, mixed]) => `<b>Clustered</b> on ${these()} alone. On these, the 100 animals come in only ${found} different combinations, and ${mixed} of those hold${mixed === 1 ? "s" : ""} more than one kind of animal. What is alike depends on what is compared.`)(patterns())))],
       ["Typical", () => sorted((i) => -typical[i]), () => {
         const [first, last] = [0, N - 1].map((at) => sorted((i) => -typical[i])[at]);
@@ -876,14 +876,14 @@ const FIGURES = {
     let many = true, run = 0, now = null, picked = null, clouds = [];  // now: the group of each animal in the run shown
     const past = new Map(), own = s.animals.map((a) => a.group), with_ = (i) => (many ? own[i] : now[i]);
     const one = (a) => {
-      if (!run) return a ? words(a.group, a) : "<b>The run of this article</b>: seven groups, each drawn as a fact. Drag the Run slider to see where other runs put the animals.";
+      if (!run) return a ? words(a.group, a) : "<b>This article's run</b>: seven groups, each drawn as a fact. Drag the Run slider to see where other runs put the animals.";
       const g = a && now[s.animals.indexOf(a)], moved = now.filter((x, i) => x !== own[i]).length;
-      return a ? `In run ${run} the ${a.name} is with ${the(g)}${g === a.group ? ", as in the run of this article" : `; in the run of this article, with ${the(a.group)}`}.${doubt(a.group, a)}`
-        : `<b>Run ${run} of ${reruns}</b>: ${moved} of the ${now.length} animals ${moved === 1 ? "is" : "are"} with another group than in the run of this article. Gray is a group that it does not have.`;
+      return a ? `In run ${run} the ${a.name} is with ${the(g)}${g === a.group ? ", as in this article's run" : `; in this article's run, with ${the(a.group)}`}.${doubt(a.group, a)}`
+        : `<b>Run ${run} of ${reruns}</b>: ${moved} of the ${now.length} animals ${moved === 1 ? "is" : "are"} with another group than in this article's run. Gray is a group that it does not have.`;
     };
     const tour = [3, 0, 5, null];  // the groups that its own play shows
-    s.notes = [...tour.map((g) => words(g)), `<b>Run ${reruns} of ${reruns}</b>: 40 of the 100 animals are with another group than in the run of this article. Gray is a group that it does not have.`,
-      `In run ${reruns} the sea lion is with the peaceful mammals; in the run of this article, with the hunting mammals. Over ${reruns} runs the sea lion lands with them in 28%, and with the peaceful mammals instead in 56%.`];
+    s.notes = [...tour.map((g) => words(g)), `<b>Run ${reruns} of ${reruns}</b>: 40 of the 100 animals are with another group than in this article's run. Gray is a group that it does not have.`,
+      `In run ${reruns} the sea lion is with the peaceful mammals; in this article's run, with the hunting mammals. Over ${reruns} runs the sea lion lands with them in 28%, and with the peaceful mammals instead in 56%.`];
     const about = (g, a = null) => {
       picked = a;
       if (g !== null) { past.forEach((cloud) => cloud.remove()); past.clear(); }  // one group shows alone: nothing fades over it
