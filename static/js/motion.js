@@ -28,6 +28,33 @@ pause.addEventListener("click", () => {
     pause.hidden = true;  // storage is blocked, so the choice cannot be kept: better no button than a dead one
   }
 });
+// A reader who stopped the figures sees a still page on every later visit, and may not remember why. So where a page
+// has figures that move, a speech bubble points at the switch (the owner's words, 29 December 2026). It takes no press
+// itself: on a phone it lies over the menu, and a press there is for the menu. The next press anywhere, or Escape,
+// puts it away for this visit to the site.
+function tip() {
+  if (sessionStorage.getItem("motion-tip")) return;
+  const bubble = document.createElement("p");
+  bubble.className = "motion-tip";
+  bubble.setAttribute("role", "status");
+  bubble.textContent = "For best interpretation, please turn on animations";
+  pause.after(bubble);
+  const point = () => {  // its arrow, under the middle of the switch, also once the switch beside it has come
+    const box = pause.getBoundingClientRect(), frame = pause.parentNode.getBoundingClientRect();
+    bubble.style.setProperty("--to", `${frame.right - box.left - box.width / 2}px`);
+  };
+  const watch = new ResizeObserver(point);
+  watch.observe(pause.parentNode);
+  const away = (event) => {
+    if (event.type === "keydown" && event.key !== "Escape") return;
+    bubble.remove();
+    ["click", "keydown"].forEach((type) => removeEventListener(type, away, true));
+    watch.disconnect();
+    try { sessionStorage.setItem("motion-tip", "seen"); } catch {}
+  };
+  ["click", "keydown"].forEach((type) => addEventListener(type, away, true));
+}
+try { if (still && document.querySelector("[data-demo], .scrolly")) tip(); } catch {}
 const demos = new WeakMap();
 
 // A figure is built when the reader first sees it, and is then several times as tall as the line that kept its

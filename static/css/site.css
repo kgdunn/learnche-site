@@ -88,6 +88,18 @@ main { padding-inline: clamp(1rem, 4vw, 2.5rem); }
 :root[data-mode="auto"] .mode-switch [data-for="auto"], :root:not([data-mode]) .mode-switch [data-for="auto"],
 :root[data-mode="light"] .mode-switch [data-for="light"],
 :root[data-mode="dark"] .mode-switch [data-for="dark"] { display: block; }
+/* Where the reader stopped the figures: a speech bubble under the motion switch that asks to turn them on (motion.js).
+   It takes no press, for on a phone it lies over the menu. */
+.site-header .switches { position: relative; }
+.motion-tip {
+  position: absolute; z-index: 30; top: calc(100% + 0.6rem); right: 0; width: max-content; max-width: min(15rem, 100vw - 2rem);
+  margin: 0; padding: 0.45rem 0.7rem; border-radius: 0.5rem; background: var(--fg); color: var(--bg);
+  font: 0.85rem/1.35 var(--sans); pointer-events: none; box-shadow: 0 4px 14px rgb(0 0 0 / 0.25);
+}
+.motion-tip::before {
+  content: ""; position: absolute; bottom: 100%; right: calc(var(--to, 3.4rem) - 0.45rem);
+  border: 0.45rem solid transparent; border-bottom-color: var(--fg);
+}
 .site-footer {
   margin-top: 5rem; padding: 2rem clamp(1rem, 4vw, 2.5rem); border-top: 1px solid var(--line);
   color: var(--muted); font-size: 0.9rem;

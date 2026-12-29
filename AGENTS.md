@@ -128,6 +128,10 @@ installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
   `data-motion="off"` on `<html>`, and `motion.js` hands `still` to every figure. Never read the
   media query in a figure or a style rule: use `still`, or `[data-motion="off"]`. A tool or a test
   that needs the still form sets that key (`make_pdfs.STILL`).
+- Where the reader stopped the figures and the page has figures that move, a speech bubble points at the motion
+  switch: "For best interpretation, please turn on animations" (the owner's words). It takes no press itself, for
+  on a phone it lies over the menu; the next press anywhere, or Escape, puts it away until the browser is closed
+  (`sessionStorage`, key `motion-tip`).
 - Without JavaScript nothing stays hidden (the head script removes the `js` class if `motion.js`
   has not started within 2.5 s).
 - A figure that the reader turns by dragging uses `plot.js` `turnable`, and its style says
