@@ -1073,7 +1073,10 @@ def test_a_slider_steps_through_the_500_runs_and_the_borders_before_fade_out(bro
     page.evaluate("() => document.fonts.ready.then(() => true)")
     run, note, border = figure.get_by_label("Run", exact=True), figure.locator(".note"), figure.locator(".border")
     one, many = figure.get_by_role("button", name="One run"), figure.get_by_role("button", name="500 runs")
-    expect(figure.locator(".controls .pace")).to_contain_text("Drag the Run slider slowly, then fast")
+    # In the style of the owner's line for the shading (29 December 2026); a tap does nothing here.
+    expect(figure.locator(".controls .pace")).to_have_text(
+        "Drag the Run slider slowly, then fast, to see the uncertainty of each border."
+    )
     expect(run).to_have_attribute("data-hint", "Steps through the 500 runs, one at a time.")
     assert "borders.json" not in fetched
     tall, published = figure.bounding_box()["height"], border.get_attribute("d")

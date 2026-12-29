@@ -831,7 +831,7 @@ const FIGURES = {
         : WORDS[+many][z < 2 ? 0 : z < 3.2 ? 1 : 2]);
     });
     const border = s.$(".border"), trail = s.$(".trail");
-    stepper(s, reruns, "borders.json", "Drag the Run slider slowly, then fast, to see the uncertainty: each run draws its own borders, and those of the runs before fade out.", (on, k, data) => {
+    stepper(s, reruns, "borders.json", "Drag the Run slider slowly, then fast, to see the uncertainty of each border.", (on, k, data) => {
       if (on) trail.innerHTML = "";
       else if (k !== run) {
         if (!many) {  // the borders of the run before stay for a moment and fade, under those of the run shown
@@ -887,7 +887,7 @@ const FIGURES = {
       s.note(many ? words(g, a) : one(a));
     };
     s.svg.addEventListener("click", (event) => { const i = s.nearest(event); i === null ? about(null) : about(with_(i), s.animals[i]); });
-    // The line under the slider is the owner's (29 December 2026).
+    // The line under the slider is the owner's (29 December 2026), and the line of the borders follows it.
     stepper(s, reruns, "groups.json", "Drag the Run slider slowly, then fast, to see the uncertainty of each group. Also tap an animal first, then repeat the drag to see the stability of the grouping for that one item.", (on, k, data) => {
       s.svg.classList.toggle("one-run", !on);
       if (on) {
