@@ -1625,6 +1625,43 @@ def test_the_motion_switch_stops_the_figures_and_the_choice_is_kept(browser):
     page.close()
 
 
+def test_a_bubble_points_at_the_motion_switch_where_the_reader_stopped_the_figures(browser):
+    """The owner asked on 29 December 2026: a page that starts with its animations off says so, in a speech bubble
+    that points at the switch. It takes no press itself, because on a phone it lies over the menu, and the next
+    press anywhere puts it away for the rest of the visit. A page with nothing that moves shows none."""
+    chromium, base = browser
+    context = chromium.new_context(viewport={"width": 375, "height": 800})
+    page = context.new_page()
+    page.goto(base + "/", wait_until="networkidle")
+    switch, bubble = page.locator(".motion-switch"), page.locator(".motion-tip")
+    expect(switch).to_have_accessible_name("Stop the moving figures")
+    expect(bubble).to_have_count(0)  # the figures move: nothing to ask
+    switch.click()  # the page loads again, still
+    expect(bubble).to_have_text("For best interpretation, please turn on animations")
+    expect(bubble).to_have_attribute("role", "status")
+    box, mark = bubble.bounding_box(), switch.bounding_box()
+    arrow = bubble.evaluate(
+        "(tip) => tip.getBoundingClientRect().right - parseFloat(getComputedStyle(tip, '::before').right) - 7.2"
+    )
+    assert abs(arrow - (mark["x"] + mark["width"] / 2)) < 2  # the arrow, under the middle of the switch
+    assert box["y"] > mark["y"] + mark["height"] and box["x"] >= 0 and box["x"] + box["width"] <= 375
+    assert page.evaluate("document.documentElement.scrollWidth") <= 375
+    page.goto(base + "/about/", wait_until="networkidle")
+    expect(page.locator(".motion-switch")).to_have_accessible_name("Play the moving figures")
+    expect(page.locator(".motion-tip")).to_have_count(0)  # nothing moves on this page
+    page.goto(base + "/", wait_until="networkidle")
+    expect(bubble).to_be_visible()
+    covered = page.locator(".site-header nav a", has_text="About")
+    under = covered.bounding_box()
+    assert box["y"] < under["y"] + under["height"] and box["x"] < under["x"] + under["width"]  # it lies over the menu
+    covered.click()  # and the press is the menu's
+    expect(page).to_have_url(base + "/about/")
+    page.goto(base + "/", wait_until="networkidle")
+    expect(page.locator(".motion-switch")).to_have_accessible_name("Play the moving figures")
+    expect(bubble).to_have_count(0)  # put away for this visit
+    context.close()
+
+
 def test_the_footer_is_one_line_on_a_desktop(browser):
     chromium, base = browser
     page = chromium.new_page(viewport={"width": 1280, "height": 800})
