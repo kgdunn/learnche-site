@@ -161,6 +161,28 @@ def test_the_build_never_makes_a_folder_another_repository_owns(site):
     assert not built & SERVER_FOLDERS
 
 
+def test_small_ochre_text_can_be_read_on_the_light_page_and_no_box_has_a_bar_down_one_side():
+    """A scan of the design found two things, and the owner asked for both to be fixed (29 December 2026): the ochre
+    of small text had a contrast of 4.2:1 on the light page, under the 4.5:1 of WCAG AA, and two rounded boxes had a
+    thick bar down their left side."""
+    css = (build.ROOT / "static/css/site.css").read_text()
+    light = dict(re.findall(r"--([a-z-]+): (#[0-9a-f]{3,6});", css.split(":root {", 1)[1].split("}", 1)[0]))
+
+    def luminance(colour):
+        digits = colour[1:] if len(colour) == 7 else "".join(2 * c for c in colour[1:])
+        parts = [int(digits[i : i + 2], 16) / 255 for i in (0, 2, 4)]
+        red, green, blue = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in parts]
+        return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+
+    for ground in ("bg", "card"):  # the label on the home page, and a course's code on its card
+        lighter, darker = sorted((luminance(light[ground]), luminance(light["ochre"])), reverse=True)
+        assert (lighter + 0.05) / (darker + 0.05) >= 4.5, ground
+    assert css.count(f"--ochre: {light['ochre']};") == 2  # the PDFs print in the same one
+    for box in (".cite {", ".demo .log li {"):
+        rule = css.split(box, 1)[1].split("}", 1)[0]
+        assert "border: 1px solid var(--line)" in rule and "border-left" not in rule, box
+
+
 def test_the_two_copies_of_the_dark_colours_agree():
     """Dark is written for the system's choice and for the switch's: the two must not drift apart."""
     css = (ROOT / "static/css/site.css").read_text()

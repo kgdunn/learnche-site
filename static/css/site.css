@@ -7,7 +7,7 @@
    test keeps the two copies equal. :where() keeps them as weak as :root, so print can override. */
 :root {
   --bg: #fbfaf7; --fg: #1d2327; --muted: #5d6871; --line: #e4dfd5; --card: #fff; --rail: #c2c1bc;
-  --accent: #0e6e68; --accent-soft: #dff1ef; --ochre: #a96a10; --ochre-quiet: #966a28; --code-bg: #f3f1ec;
+  --accent: #0e6e68; --accent-soft: #dff1ef; --ochre: #9a600e; --ochre-quiet: #966a28; --code-bg: #f3f1ec;
   --tok-key: #8a3ffc; --tok-str: #1f7a1f; --tok-num: #b35900; --tok-com: #7a8691; --tok-fn: #0b5cad;
   /* Five categories on one plot: every pair stays apart for colour-blind readers too, here and in dark. */
   --cat-0: #d77516; --cat-1: #2e5dcc; --cat-2: #0d9f90; --cat-3: #395e09; --cat-4: #9c1780;
@@ -181,6 +181,14 @@ main { padding-inline: clamp(1rem, 4vw, 2.5rem); }
 /* A picture drawn once for each mode sits on its own card colour, so it takes no white frame. */
 .prose figure :is(.in-dark, .in-light) { margin-inline: auto; padding: 0; background: none; border: 1px solid var(--line); }
 .prose figcaption, .demo-caption { font: 0.88rem/1.5 var(--sans); color: var(--muted); max-width: var(--measure); margin: 0.6rem auto 0; text-align: left; }
+/* Small type in the width of the text ran to 100 and more characters a line, where about 80 reads well. So on a screen
+   a caption and a section's sources end at 36 times their own type size, about 78 characters, and still start where
+   the text starts: the room is taken from the right, also under a figure wider than the text. Not in print, where the
+   pages of each PDF are set. */
+@media screen {
+  .prose figcaption, .demo-caption { box-sizing: border-box; padding-right: clamp(0px, 100% - 36em, var(--measure) - 36em); }
+  .prose .sources { padding-right: clamp(0px, 100% - 36em, var(--measure) - 36em); }
+}
 .prose blockquote { margin: 1.5rem 0; padding-left: 1.2rem; border-left: 3px solid var(--accent); color: var(--muted); font-style: italic; }
 .prose table { border-collapse: collapse; font: 0.92rem var(--sans); overflow-x: auto; display: block; }
 .prose th, .prose td { padding: 0.4rem 0.8rem; border-bottom: 1px solid var(--line); text-align: left; }
@@ -199,7 +207,7 @@ main { padding-inline: clamp(1rem, 4vw, 2.5rem); }
 .tags a { display: inline-block; margin: 0 0.4rem 0.4rem 0; padding: 0.15rem 0.6rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent); text-decoration: none; }
 .tags a:hover, .tags a[aria-current] { background: var(--accent); color: var(--bg); }
 .tags small { opacity: 0.7; }
-.cite { margin-bottom: 2rem; padding: 1rem 1.2rem; border-left: 3px solid var(--accent); background: var(--card); border-radius: 0 var(--radius) var(--radius) 0; }
+.cite { margin-bottom: 2rem; padding: 1rem 1.2rem; border: 1px solid var(--line); background: var(--card); border-radius: var(--radius); }
 .cite h2 { margin: 0 0 0.4rem; font-size: 1rem; }
 .cite p { margin: 0; overflow-wrap: anywhere; }
 /* How far the reader is through an article: a thin bar along the top of the screen, which article.js fills. */
@@ -647,7 +655,7 @@ input[type="range"]:disabled { --knob: var(--muted); --halo: 0rem; cursor: defau
 /* A search of a log: the box, the entries found, and for each the fix that was tried. */
 .demo .search input { flex: 1 1 12rem; min-width: 0; padding: 0.4rem 0.6rem; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--fg); font: inherit; font-size: 0.95rem; }
 .demo .log { margin: 0.8rem 0 0; padding: 0; list-style: none; display: grid; gap: 0.5rem; }
-.demo .log li { display: grid; gap: 0.1rem; padding: 0.5rem 0.7rem; border-left: 3px solid var(--line); background: var(--bg); border-radius: 0 6px 6px 0; font-size: 0.92rem; }
+.demo .log li { display: grid; gap: 0.1rem; padding: 0.5rem 0.7rem; border: 1px solid var(--line); background: var(--bg); border-radius: 6px; font-size: 0.92rem; }
 .demo .log small { color: var(--muted); }
 .demo .log q { font-family: var(--mono); font-size: 0.86rem; }
 .demo .log .worked { color: var(--accent); }
@@ -697,7 +705,7 @@ input[type="range"]:disabled { --knob: var(--muted); --halo: 0rem; cursor: defau
   :root {
     color-scheme: light;
     --bg: #fff; --fg: #111; --muted: #4d5862; --line: #ddd; --card: #fff;
-    --accent: #0e6e68; --accent-soft: #e6f3f1; --ochre: #a96a10; --code-bg: #f5f3ee;
+    --accent: #0e6e68; --accent-soft: #e6f3f1; --ochre: #9a600e; --code-bg: #f5f3ee;
     --tok-key: #8a3ffc; --tok-str: #1f7a1f; --tok-num: #b35900; --tok-com: #6b7680; --tok-fn: #0b5cad;
     --cat-0: #d77516; --cat-1: #2e5dcc; --cat-2: #0d9f90; --cat-3: #395e09; --cat-4: #9c1780; --night: 0%;
     --in-dark: none; --in-light: block;

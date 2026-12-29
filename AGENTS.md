@@ -121,6 +121,9 @@ installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
   `<html>` and stores `mode` and `theme` in `localStorage`: the keys the book at `/pid/` uses, so
   one choice holds on both. Colours come only from the tokens in `site.css`; a canvas figure
   redraws through `plot.js` `redrawOn`, which follows the switch.
+- Small text in `--ochre` keeps a contrast of 4.5:1 or more on the light page and on a card, no rounded box takes a
+  thick bar down one side, and on a screen a caption and a section's sources end at 36 times their own type size
+  (about 78 characters a line), starting where the text starts. A scan of the design found all three; tests hold them.
 - Motion is the reader's choice on this site, never the computer's `prefers-reduced-motion`: work
   computers and remote desktops often have that on unasked, and their readers would get a still page
   without knowing that anything plays. So every figure moves by default, and the switch in the header
