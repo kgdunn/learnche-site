@@ -1,6 +1,6 @@
 ---
 title: How to visualize similarity?
-date: 2026-12-28
+date: 2026-12-29
 summary: How can one visualize something as abstract as "(dis)similarity"? Ten ways, all shown on the same
   hundred animals.
 tags:
