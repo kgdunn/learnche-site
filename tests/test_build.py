@@ -1,5 +1,6 @@
 """The builder: Markdown rendering, the built site, its links and feeds, and the house style."""
 
+import gzip
 import io
 import json
 import math
@@ -288,7 +289,27 @@ def test_each_of_the_500_reruns_comes_with_its_own_borders_and_they_add_up_to_th
     assert (folder / "borders.json").stat().st_size < 50_000  # readers on slow connections fetch it, when they ask
     assert (build.OUT / "articles/how-to-visualize-similarity/borders.json").exists()
     script = (folder / "animals.js").read_text()
-    assert script.count("borders.json") == 2 and 'fetch(new URL("borders.json", import.meta.url))' in script
+    assert '"borders.json"' in script and "fetch(new URL(file, import.meta.url))" in script  # by the slider's helper
+
+
+def test_each_of_the_500_reruns_says_which_group_every_animal_is_with_and_they_add_up(site):
+    """The slider of the shading (the owner asked for it on 29 December 2026) reads groups.json: for each rerun, one
+    character for each animal. Counted over the runs, the animals that kept their group give the published `sure`."""
+    folder = build.ROOT / "content/posts/how-to-visualize-similarity"
+    animals = json.loads((folder / "animals.json").read_text())["animals"]
+    runs = json.loads((folder / "groups.json").read_text())["runs"]
+    assert len(runs) == 500 and {len(run) for run in runs} == {100} and set("".join(runs)) == set("0123456-")
+    for at, (*_, group, sure, other, other_sure) in enumerate(animals):
+        with_whom = Counter(run[at] for run in runs)
+        assert round(100 * with_whom[str(group)] / 500) == sure, at
+        assert round(100 * with_whom[str(other)] / 500) <= other_sure, at  # two groups that are one count once here
+    new = sum(run.count("-") for run in runs) / 50_000
+    assert 0.02 < new < 0.15  # a rerun often has a group that the published run does not have
+    # Readers on slow connections fetch it, when they ask. The server compresses it: what travels is what counts.
+    raw = (folder / "groups.json").read_bytes()
+    assert len(raw) < 60_000 and len(gzip.compress(raw)) < 10_000
+    assert (build.OUT / "articles/how-to-visualize-similarity/groups.json").exists()
+    assert '"groups.json"' in (folder / "animals.js").read_text()
 
 
 def test_the_borders_of_the_animals_carry_the_owners_caption(site):

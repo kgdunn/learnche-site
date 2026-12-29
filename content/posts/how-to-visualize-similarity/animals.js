@@ -20,6 +20,7 @@ const FILLS = { "": "neither", stripes: "flies", dots: "lives in water", both: "
 // The color of each group on the map, by group number: that of its commonest kind.
 const TINTS = [1, 0, 0, 2, 4, 3, 4], DEEPER = new Set([2, 6]);  // a second group of the same kind gets a deeper tint
 const CLOUD = [[0, .5], [.35, .3], [.7, .09], [1, 0]];  // how strong a cloud of shading is, from its middle to its rim
+const NEW = "new";  // in one rerun: a group that the run of this article does not have
 
 const polygon = (points) => `M${points.map(([x, y]) => `${(x * R).toFixed(2)} ${(y * R).toFixed(2)}`).join("L")}Z`;
 const plus = [[-.36, -1.05], [.36, -1.05], [.36, -.36], [1.05, -.36], [1.05, .36], [.36, .36], [.36, 1.05], [-.36, 1.05], [-.36, .36], [-1.05, .36], [-1.05, -.36], [-.36, -.36]];
@@ -244,8 +245,15 @@ function sheet(box, { animals, borders, regions, doubt }, cues, label) {
       const clouds = [...new Set(animals.map((a) => a.group))].map((g) =>
         `<radialGradient id="cloud${id}-${g}" class="k${TINTS[g]}${DEEPER.has(g) ? " deeper" : ""}">${fade}</radialGradient>`);
       const cloud = (a, g, percent, also = "") => `<circle${also} data-group="${g}" fill="url(#cloud${id}-${g})" cx="${a.x}" cy="${a.y}" r="44" style="--sure: ${(percent / 100).toFixed(2)}"/>`;
+      clouds.push(`<radialGradient id="cloud${id}-${NEW}" class="new">${fade}</radialGradient>`);
       $(".shade").innerHTML = !on ? "" : `<defs>${clouds.join("")}</defs>${animals.map((a) => cloud(a, a.group, a.sure)).join("")}`
         + animals.filter((a) => a.nextSure >= 20).map((a) => cloud(a, a.next, a.nextSure, ' class="also"')).join("");
+    },
+    // One cloud at full strength in the color of group g, or in gray (NEW): one run puts an animal in one group, as a fact.
+    tint(cloud, g) {
+      cloud.dataset.group = g;
+      cloud.setAttribute("fill", `url(#cloud${id}-${g})`);
+      cloud.style.setProperty("--sure", 1);
     },
     // Every edge between two neighbors as a border of its own. --often is the fraction of the reruns that drew it:
     // the larger, the thicker and the darker the stylesheet draws it (the owner asked for both, 27 December 2026).
@@ -295,6 +303,25 @@ function slider(s, words, steps, hint, move) {
   const input = s.$("input");
   input.addEventListener("input", () => move(+input.value));
   return (v) => { input.value = v; move(v); };
+}
+// The reruns one at a time, in a figure that also draws all of them as one picture. The owner asked for a slider that
+// shows the runs one after another, with what the run before drew fading out, so that a fast drag leaves several of
+// them (28 December 2026), and then for the same in the shading (29 December 2026). Position 0 is the run of this
+// article. What each rerun drew is in `file`, which is fetched when the reader first reaches for the slider.
+// `show(many, run, data)` draws all the runs as one picture, or the one run.
+function stepper(s, reruns, file, fades, show) {
+  s.$(".controls").insertAdjacentHTML("beforeend", `<button type="button">One run</button><button type="button">${reruns} runs</button>
+    <div class="row"><label>Run</label><input type="range" min="0" max="${reruns}" value="0" aria-label="Run" data-hint="Steps through the ${reruns} runs, one at a time."></div>
+    <p class="pace">Drag the Run slider slowly, then fast, to see the uncertainty: ${fades}</p>`);
+  const modes = [...s.$(".controls").querySelectorAll("button")], pick = s.$(".row input");
+  let asked, data = null, run = 0;
+  const set = (many) => { modes.forEach((button, k) => button.setAttribute("aria-pressed", !!k === many)); show(many, run, data); };
+  const fetched = () => (asked ??= fetch(new URL(file, import.meta.url)).then((r) => r.json()).then((d) => { data = d; }));
+  pick.addEventListener("pointerdown", () => fetched().catch(() => {}));  // on its way before the first move
+  pick.addEventListener("input", () => fetched().then(() => { run = +pick.value; set(false); },
+    () => { asked = null; s.note("The runs could not be fetched. Move the slider to try again."); }));
+  modes.forEach((button, k) => button.addEventListener("click", () => set(!!k)));
+  set(true);
 }
 
 // What the reader's control of an animation gives, and what its absence costs.
@@ -784,11 +811,9 @@ const FIGURES = {
         "Closer: the borders fade as the first names appear.",
         `From close by, the names say enough. Over the ${reruns} runs, the seal lands with ${the(seal.group)} in ${seal.sure}%, and with ${the(seal.next)} instead in ${seal.nextSure}%.`],
     ];
-    // The reruns one at a time: the owner asked for a slider that shows them one after another, with the borders of the
-    // runs before fading out, so that a fast drag leaves several of them (28 December 2026). borders.json holds every
-    // edge that some rerun drew, and for each rerun the edges it drew, as a hexadecimal number with one bit for each
-    // edge. It is fetched when the reader first reaches for that slider. Run 0 is the run of this article.
-    let asked, all = null, run = 0, wanted = 0;
+    // The reruns one at a time (stepper). borders.json holds every edge that some rerun drew, and for each rerun the
+    // edges it drew, as a hexadecimal number with one bit for each edge.
+    let all = null, run = 0;
     const edges = (k) => (k ? all.edges.filter((_, e) => parseInt(all.runs[k - 1][e >> 2], 16) >> (e & 3) & 1).join("") : borders);
     const told = (k, groups) => `<b>Run ${k} of ${reruns}</b> found ${groups} groups. A border that most runs share stays dark as you drag.`;
     s.notes = [...WORDS.flat(), told(reruns, 13)];  // room for the longest note: no rerun found more than 13 groups
@@ -805,40 +830,23 @@ const FIGURES = {
       s.note(rerun && z < 2 ? told(run, all.groups[run - 1]) : rerun && z >= 3.2 ? `From close by, the names say enough. Zoom out for the borders of run ${run}.`
         : WORDS[+many][z < 2 ? 0 : z < 3.2 ? 1 : 2]);
     });
-    s.$(".controls").insertAdjacentHTML("beforeend", `<button type="button">One run</button><button type="button">${reruns} runs</button>
-      <div class="row"><label>Run</label><input type="range" min="0" max="${reruns}" value="0" aria-label="Run" data-hint="Steps through the ${reruns} runs, one at a time."></div>
-      <p class="pace">Drag the Run slider slowly, then fast, to see the uncertainty: each run draws its own borders, and those of the runs before fade out.</p>`);
-    const modes = [...s.$(".controls").querySelectorAll("button")], pick = s.$(".row input"), border = s.$(".border"), trail = s.$(".trail");
-    const runs = (on) => {
-      many = on;
+    const border = s.$(".border"), trail = s.$(".trail");
+    stepper(s, reruns, "borders.json", "each run draws its own borders, and those of the runs before fade out.", (on, k, data) => {
       if (on) trail.innerHTML = "";
-      s.svg.classList.toggle("reruns", on);
-      modes.forEach((button, k) => button.setAttribute("aria-pressed", !!k === on));
-      set(zoom);
-    };
-    // The borders of the run before stay for a moment and fade, each in its own time, under those of the run shown.
-    const step = () => {
-      if (wanted !== run) {
-        if (!many) {
+      else if (k !== run) {
+        if (!many) {  // the borders of the run before stay for a moment and fade, under those of the run shown
           trail.insertAdjacentHTML("beforeend", `<path d="${border.getAttribute("d")}"/>`);
           trail.lastChild.addEventListener("animationend", (event) => event.target.remove());
           if (trail.children.length > 60) trail.firstChild.remove();
         }
-        border.setAttribute("d", edges(run = wanted));
+        all = data;
+        border.setAttribute("d", edges(run = k));
+        zoom = 0;  // borders are for a view from far
       }
-      many = false;
-      zoom = 0;  // borders are for a view from far
-      runs(false);
-    };
-    const fetched = () => (asked ??= fetch(new URL("borders.json", import.meta.url)).then((r) => r.json()).then((d) => { all = d; }));
-    pick.addEventListener("pointerdown", () => fetched().catch(() => {}));  // on its way before the first move
-    pick.addEventListener("input", () => {
-      wanted = +pick.value;
-      fetched().then(step, () => { asked = null; s.note("The runs could not be fetched. Move the slider to try again."); });
+      many = on;
+      s.svg.classList.toggle("reruns", on);
+      set(zoom);
     });
-    modes.forEach((button, k) => button.addEventListener("click", () => runs(!!k)));
-    runs(true);
-    set(0);
     let t = 0;
     return [() => set(50 - 50 * Math.cos((t += 1) * .012)), 50];
   },
@@ -847,9 +855,8 @@ const FIGURES = {
     s.draw(new Set());
     s.put(s.mapped);
     s.names(s.named);
-    s.shade(true);
     s.svg.classList.add("clouds");
-    const the = (g) => `the ${regions[g][0].replace("\n", " ").toLowerCase()}`;
+    const the = (g) => (g === NEW ? "a new group" : `the ${regions[g][0].replace("\n", " ").toLowerCase()}`);
     // What the reruns say: of a tapped animal, how often it lands here and elsewhere; of a group, with which other it is often one.
     const doubt = (g, a) => {
       if (a) return ` Over ${reruns} runs the ${a.name} lands with them in ${a.sure}%${a.nextSure >= 20 ? `, and with ${the(a.next)} instead in ${a.nextSure}%` : ""}.`;
@@ -858,15 +865,54 @@ const FIGURES = {
     };
     const words = (g, a) => (g === null ? `Seven groups, found by the Louvain algorithm from the traits alone. The paler a cloud, the less often ${reruns} more runs kept the animal in its group; two colors mix where it often lands in another. Tap one.`
       : `${regions[g][0].replace("\n", " ")}: ${counts(s.animals.filter((x) => x.group === g))}.${doubt(g, a)}`);
-    const tour = [3, 0, 5, null];  // the groups that its own play shows
-    s.notes = tour.map((g) => words(g));
-    const about = (g, a) => {
-      s.$(".shade").querySelectorAll("circle").forEach((c) => c.classList.toggle("dim", g !== null && +c.dataset.group !== g));
-      s.$(".names").querySelectorAll("text").forEach((t, k) => t.classList.toggle("dim", g !== null && s.animals[s.named[k]].group !== g));
-      s.note(words(g, a));
+    // One run at a time (stepper): every cloud at full strength, in the color of the group that its animal is with in
+    // that run, and in gray where that is a group the run of this article does not have. groups.json holds one character
+    // for each animal in each rerun. The cloud that an animal had in the run before fades out under its new one.
+    let many = true, run = 0, now = null, picked = null, clouds = [];  // now: the group of each animal in the run shown
+    const past = new Map(), own = s.animals.map((a) => a.group), with_ = (i) => (many ? own[i] : now[i]);
+    const one = (a) => {
+      if (!run) return a ? words(a.group, a) : "<b>The run of this article</b>: seven groups, each drawn as a fact. Drag the Run slider to see where other runs put the animals.";
+      const g = a && now[s.animals.indexOf(a)], moved = now.filter((x, i) => x !== own[i]).length;
+      return a ? `In run ${run} the ${a.name} is with ${the(g)}${g === a.group ? ", as in the run of this article" : `; in the run of this article, with ${the(a.group)}`}.${doubt(a.group, a)}`
+        : `<b>Run ${run} of ${reruns}</b>: ${moved} of the ${now.length} animals ${moved === 1 ? "is" : "are"} with another group than in the run of this article. Gray is a group that it does not have. Tap an animal, then drag, to follow it.`;
     };
-    s.svg.addEventListener("click", (event) => { const i = s.nearest(event); i === null ? about(null) : about(s.animals[i].group, s.animals[i]); });
-    about(null);
+    const tour = [3, 0, 5, null];  // the groups that its own play shows
+    s.notes = [...tour.map((g) => words(g)), `<b>Run ${reruns} of ${reruns}</b>: 40 of the 100 animals are with another group than in the run of this article. Gray is a group that it does not have. Tap an animal, then drag, to follow it.`,
+      `In run ${reruns} the sea lion is with the peaceful mammals; in the run of this article, with the hunting mammals. Over ${reruns} runs the sea lion lands with them in 28%, and with the peaceful mammals instead in 56%.`];
+    const about = (g, a = null) => {
+      picked = a;
+      if (g !== null) { past.forEach((cloud) => cloud.remove()); past.clear(); }  // one group shows alone: nothing fades over it
+      s.$(".shade").querySelectorAll("circle").forEach((c) => c.classList.toggle("dim", g !== null && c.dataset.group !== String(g)));
+      s.$(".names").querySelectorAll("text").forEach((t, k) => t.classList.toggle("dim", g !== null && with_(s.named[k]) !== g));
+      s.note(many ? words(g, a) : one(a));
+    };
+    s.svg.addEventListener("click", (event) => { const i = s.nearest(event); i === null ? about(null) : about(with_(i), s.animals[i]); });
+    stepper(s, reruns, "groups.json", "each run colors an animal by the group it is with, and the color it had in the runs before fades out.", (on, k, data) => {
+      s.svg.classList.toggle("one-run", !on);
+      if (on) {
+        s.shade(true);  // the picture of all the runs, drawn anew
+        past.clear();
+        clouds = [...s.$(".shade").querySelectorAll("circle")].slice(0, own.length);  // one for each animal, before the second clouds
+        many = true;
+        return about(null);
+      }
+      const next = k ? [...data.runs[k - 1]].map((c) => (c === "-" ? NEW : +c)) : own, fades = !many && !picked;
+      clouds.forEach((cloud, i) => {
+        const [was, g] = [now?.[i], next[i]];
+        past.get(`${i} ${g}`)?.remove();  // it has this color again
+        if (fades && was !== g) {
+          const before = cloud.cloneNode();
+          before.classList.add("past");
+          cloud.before(before);
+          past.get(`${i} ${was}`)?.remove();
+          past.set(`${i} ${was}`, before);
+          before.addEventListener("animationend", () => before.remove());
+        }
+        s.tint(cloud, g);
+      });
+      [many, run, now] = [false, k, next];
+      about(picked ? now[s.animals.indexOf(picked)] : null, picked);
+    });
     return [(k) => about(tour[k % 4]), 3400];
   },
 

@@ -688,15 +688,15 @@ def test_a_figure_keeps_its_height_as_its_note_changes(browser):
     """A figure that grows and shrinks while it plays moves the whole page under the reader: Safari keeps no
     place for them. So a note has room for whole lines, and the tallest note so far keeps its room."""
     page, figure = similar_animals(browser, "boundaries")
-    for width in (375, 768, 1180):
+    for at, width in enumerate((375, 768, 1180)):
         page.set_viewport_size({"width": width, "height": 800})
         figure.scroll_into_view_if_needed()
         heights = []
         for zoom in ("50", "0", "100", "50"):  # the shortest note first, then the two long ones, and back
             figure.get_by_label("Zoom in").fill(zoom)
             heights.append(figure.bounding_box()["height"])
-        figure.get_by_label("Run", exact=True).fill("1")  # one rerun, and its own note
-        expect(figure.locator(".note")).to_contain_text("Run 1 of 500")
+        figure.get_by_label("Run", exact=True).fill(str(at + 1))  # one rerun, and its own note
+        expect(figure.locator(".note")).to_contain_text(f"Run {at + 1} of 500")
         heights.append(figure.bounding_box()["height"])
         assert len(set(heights)) == 1, (width, heights)
     page.close()
@@ -1158,6 +1158,84 @@ def test_the_shading_is_paler_where_500_runs_agree_less_and_a_tap_gives_the_numb
     lit = figure.locator(".shade circle:not(.dim)").evaluate_all("(clouds) => clouds.map((c) => c.dataset.group)")
     assert set(lit) == {"3"}  # the swimmers, and the second cloud of an animal that often lands with them
     assert len(lit) > figure.locator(".shade circle:not(.also)[data-group='3']").count()
+    page.close()
+
+
+# The most clouds of earlier runs that were fading at one time, counted as they are added (as MOST_FADING).
+MOST_CLOUDS_FADING = """(figure) => {
+  const shade = figure.querySelector(".shade");
+  window.mostClouds = 0;
+  const count = () => { window.mostClouds = Math.max(window.mostClouds, shade.querySelectorAll(".past").length); };
+  new MutationObserver(count).observe(shade, { childList: true });
+}"""
+
+
+def test_the_shading_steps_through_the_500_runs_and_the_colors_before_fade_out(browser):
+    """The owner asked for the slider of the borders in the shading too (29 December 2026). One run draws every
+    cloud at full strength, in the color of the group that its animal is with in that run; the cloud it had in the
+    run before fades out. A tapped animal is followed from run to run. The runs are fetched on the first move."""
+    chromium, base = browser
+    page = chromium.new_page(viewport={"width": 375, "height": 800})
+    page.add_init_script(STILL)
+    fetched = []
+    page.on("request", lambda request: fetched.append(request.url.rsplit("/", 1)[-1]))
+    page.goto(base + "/articles/how-to-visualize-similarity/", wait_until="networkidle")
+    figure = page.locator("[data-cue='shading']")
+    figure.scroll_into_view_if_needed()
+    expect(figure).to_have_attribute("data-ready", "")
+    page.evaluate("() => document.fonts.ready.then(() => true)")
+    run, note, clouds = figure.get_by_label("Run", exact=True), figure.locator(".note"), figure.locator(".shade circle")
+    one, many = figure.get_by_role("button", name="One run"), figure.get_by_role("button", name="500 runs")
+    expect(many).to_have_attribute("aria-pressed", "true")
+    expect(figure.locator(".controls .pace")).to_contain_text("Drag the Run slider slowly, then fast")
+    assert "groups.json" not in fetched and "borders.json" not in fetched
+    tall = figure.bounding_box()["height"]
+    figure.evaluate(MOST_CLOUDS_FADING)
+    seal = page.evaluate(SCALES.replace("data.scales", "data.animals.findIndex((animal) => animal[0] === 'seal')"))
+    # The strength that a cloud is given: its opacity takes 0.4 s to arrive there.
+    drawn = "(all) => all.slice(0, 100).map((c) => [c.dataset.group, +c.style.getPropertyValue('--sure')])"
+
+    run.fill("2")  # one rerun: each animal with one group, as a fact
+    expect(note).to_contain_text("Run 2 of 500: 14 of the 100 animals are with another group")
+    expect(one).to_have_attribute("aria-pressed", "true")
+    second = clouds.evaluate_all(drawn)
+    assert {strength for _, strength in second} == {1}  # no cloud is paler than another
+    assert len({group for group, _ in second}) > 5 and second[seal][0] == "2"  # the seal: with the hunting mammals
+    expect(figure.locator(".shade .also").first).to_be_hidden()  # no second clouds: an animal is in one group
+    assert fetched.count("groups.json") == 1 and "borders.json" not in fetched
+
+    for k in range(3, 15):  # a fast drag
+        run.fill(str(k))
+    expect(note).to_contain_text("Run 14 of 500")
+    page.wait_for_function("() => window.mostClouds >= 20")  # the colors of the runs before, fading at one time
+    expect(figure.locator(".shade .past")).to_have_count(0)  # and then gone
+    assert fetched.count("groups.json") == 1
+    assert figure.bounding_box()["height"] == tall
+
+    figure.locator(".markers > g").nth(seal).click(force=True)  # follow one animal from run to run
+    expect(note).to_contain_text(
+        "In run 14 the seal is with a new group; in the run of this article, with the swimmers."
+    )
+    alone = "(clouds) => clouds.map((c) => c.dataset.group)"
+    assert set(figure.locator(".shade circle:not(.dim)").evaluate_all(alone)) == {"new"}  # gray: not a published group
+    run.fill("2")
+    expect(note).to_contain_text(
+        "In run 2 the seal is with the hunting mammals; in the run of this article, with the swimmers."
+    )
+    expect(note).to_contain_text("Over 500 runs the seal lands with them in 28%")
+    lit = figure.locator(".shade circle:not(.dim)").evaluate_all(alone)
+    assert set(lit) == {"2"} and len(lit) > 15  # the group that the seal is with in this run, alone
+    expect(figure.locator(".shade .past")).to_have_count(0)  # nothing fades over the one group
+    run.fill("5")
+    expect(note).to_contain_text("In run 5 the seal is with the swimmers, as in the run of this article.")
+
+    many.click()  # the picture of all the runs again: pale where they agree less, with the second clouds
+    expect(note).to_contain_text("The paler a cloud")
+    assert clouds.evaluate_all(drawn)[seal] == ["3", 0.28]
+    expect(figure.locator(".shade .also").first).to_be_visible()
+    run.fill("0")  # the run of this article, as one run draws it
+    expect(note).to_contain_text("The run of this article: seven groups, each drawn as a fact.")
+    assert clouds.evaluate_all(drawn)[seal] == ["3", 1]
     page.close()
 
 
