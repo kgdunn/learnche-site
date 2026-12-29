@@ -636,6 +636,14 @@ def test_the_popup_of_labels_names_the_three_animals_most_like_one(browser):
         assert not (popup["x"] < x < popup["x"] + popup["width"] and popup["y"] < y < popup["y"] + popup["height"]), (
             name
         )
+        # The owner's iPad (29 December 2026): the text ran out of the popup and widened the page. Safari sized the text
+        # by a percentage of a popup that sizes itself, so the popup has one set width.
+        words = tag.locator(".kin").bounding_box()
+        assert popup["x"] <= words["x"] and words["x"] + words["width"] <= popup["x"] + popup["width"], name
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), name
+    gray = "(tag) => [getComputedStyle(tag).backgroundColor, getComputedStyle(tag.closest('.demo')).backgroundColor]"
+    popup_color, figure_color = tag.evaluate(gray)
+    assert popup_color != figure_color and "/" not in popup_color  # solid, and apart from the figure's background
     # The other ways keep their short popup: there it is a legend for one marker.
     shape = page.locator("[data-cue='shape']")
     shape.scroll_into_view_if_needed()
@@ -1145,6 +1153,15 @@ def test_the_shading_is_paler_where_500_runs_agree_less_and_a_tap_gives_the_numb
     lands in another group has a second cloud, in that group's color."""
     page, figure = similar_animals(browser, "shading")
     expect(figure.locator(".note")).to_contain_text("The paler a cloud")
+    # After a review (29 December 2026): seven is this run's number, not the result, and the seven colors have a key.
+    expect(figure.locator(".note")).to_contain_text("Seven groups in this run")
+    expect(figure.locator(".note")).to_contain_text("most of 500 more runs found 5, 6 or 7.")
+    key = figure.locator(".keys span")
+    expect(key).to_have_text(
+        ["Birds", "Peaceful mammals", "Hunting mammals", "Swimmers", "Insects", "Frogs and snakes", "Shellfish"]
+    )
+    tints = key.locator(".tint").evaluate_all("(tints) => tints.map((tint) => getComputedStyle(tint).backgroundColor)")
+    assert len(set(tints)) == 7
     strength = "(clouds) => clouds.map((cloud) => +getComputedStyle(cloud).opacity)"
     own = figure.locator(".shade circle:not(.also)").evaluate_all(strength)
     assert len(own) == 100 and min(own) < 0.4 and max(own) > 0.9

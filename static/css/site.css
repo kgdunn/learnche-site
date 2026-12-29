@@ -469,6 +469,8 @@ input[type="range"]:disabled { --knob: var(--muted); --halo: 0rem; cursor: defau
 .zoo .shade circle { opacity: var(--sure, 1); transition: opacity 0.4s; }  /* paler where the reruns agree less */
 /* A cloud reaches past the edge of the map, over the switches below it: a press there is for the switch. */
 .zoo .shade { pointer-events: none; }
+.demo .keys .tint { flex: none; width: 0.8rem; height: 0.8rem; border-radius: 50%; background: var(--kind); }
+.demo .keys .tint.deeper { background: color-mix(in oklab, var(--kind) 62%, var(--fg)); }
 /* The reruns one at a time: an animal is with one group, at full strength; gray is a group that the published run does
    not have. The cloud it had in the run before fades out, so a fast drag leaves several colors on an unsure animal. */
 .zoo .shade .new stop { stop-color: var(--muted); }
@@ -493,18 +495,23 @@ input[type="range"]:disabled { --knob: var(--muted); --halo: 0rem; cursor: defau
 .zoo .message .markers > g:not(.dim) .body { fill: var(--ochre); }
 .zoo .arrive .markers > g { animation: arrive 0.5s backwards; animation-delay: calc(var(--turn, 0) * 18ms); }
 @keyframes arrive { from { opacity: 0; } }
+/* A popup covers the markers under it: a solid gray, apart from the figure's own background. Its swatches are cut in the
+   same gray (.cut is filled with --card). */
+.zoo { --popup: color-mix(in oklab, var(--card) 86%, var(--fg)); }
 .zoo .tag {
+  --card: var(--popup); --line: color-mix(in oklab, var(--popup) 75%, var(--fg));
   position: absolute; z-index: 1; display: grid; gap: 0.1rem; padding: 0.4rem 0.65rem; border: 1px solid var(--line); border-radius: 8px;
   background: var(--card); box-shadow: 0 4px 14px rgb(0 0 0 / 0.18); font-size: 0.82rem; line-height: 1.35; white-space: nowrap; pointer-events: none;
 }
-.zoo .tag span { display: flex; align-items: center; gap: 0.35rem; color: var(--muted); }
-/* The animals most like this one. Their sentence wraps, and adds no width to the popup beyond 14.3rem: on a small phone the
-   map is hardly wider. */
+.zoo .tag span { display: flex; align-items: center; gap: 0.35rem; }
+/* The animals most like this one. Their sentence wraps in a popup of one set width, for on a small phone the map is
+   hardly wider. A width that depends on the popup's own (100% of it) runs out of the popup in Safari. */
+.zoo .tag:has(.kin) { box-sizing: border-box; width: 15.7rem; max-width: 100%; }
 .zoo .tag .kin {
-  width: 0; min-width: max(100%, 14.3rem); margin-top: 0.2rem; padding-top: 0.2rem; border-top: 1px solid var(--line);
+  margin-top: 0.2rem; padding-top: 0.2rem; border-top: 1px solid var(--line);
   white-space: normal; font-variant-numeric: tabular-nums;
 }
-.zoo .tag .kin i { color: var(--muted); font-style: normal; }
+.zoo .tag .kin i { font-style: normal; }
 /* Every pair of animals as a cell of a square, on a canvas. */
 .zoo canvas { aspect-ratio: 1; cursor: crosshair; touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .zoo canvas.taken { touch-action: pinch-zoom; }  /* a pair is shown: a finger's drag reads the next pair, also straight up or down (animals.js) */

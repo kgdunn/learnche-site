@@ -100,7 +100,8 @@ Even with only the three techniques above, one can imagine that soon a complex l
 </div>
 <p class="demo-caption">The popup also names the three animals most like the one you point at, with the number of the 16
 traits they share: similarity in numbers, for one item at a time. An outlier shows there too: the closest match of the
-scorpion shares only 12 traits.</p>
+scorpion shares only 12 traits. For scale: 91 of the 100 animals have a match on 15 or more traits, and an average
+pair of animals matches on 9.5.</p>
 
 A label can also be always on, or be combined with proximity to name a whole cluster: see [9. Boundaries and shading](#9-boundaries-and-shading).
 
@@ -123,7 +124,7 @@ of Graphical Methods", <a class="doi" href="https://doi.org/10.1080/01621459.198
 
 ## 6. Proximity
 
-Here again the theory of maps helps make something easy to see. Things drawn close together have an intuitive similarity. Algorithms like UMAP and t-SNE help take similarity metrics from higher dimensions down to lower 2D or 3D projections, while keeping close neighbors close. Use these methods to pre-calculate your (x,y,z) plotting coordinates for the markers, then apply judicious use of color, shape and size to add categorical nuance. Also place outliers just a bit further away from everything else, but not necessarily proportionally further.
+Here again the theory of maps helps make something easy to see. Things drawn close together have an intuitive similarity. Algorithms like UMAP and t-SNE help take similarity metrics from higher dimensions down to lower 2D or 3D projections, while keeping close neighbors close. Use these methods to pre-calculate your (x,y,z) plotting coordinates for the markers, then apply judicious use of color, shape and size to add categorical nuance. Also place outliers just a bit further away from everything else, but not necessarily proportionally further, and say so in the caption.
 
 <div class="demo" data-demo="animals.js" data-cue="proximity">
 <p>Interactive figure: the animals move from random places to a map where like stands beside like, in two or in three dimensions. It needs JavaScript.</p>
@@ -153,7 +154,7 @@ Representations: A Controlled Experiment and Statistical Analysis", <a class="do
 
 ## 8. Heatmap
 
-A heatmap gives every item a row and a column, and the color of a cell shows how similar its two items are. Every pair is visible at once, but the order of the rows and columns decides what you see: another order can tell a different story, as Mike Bostock's [matrix of the characters in Les Misérables](https://bost.ocks.org/mike/miserables/) shows. Unusual observations are either left off, or can remain static at the bottom right, slightly separated from the rest, to indicate their unusualness.
+A heatmap gives every item a row and a column, and the color of a cell shows how similar its two items are. Every pair is visible at once, but the order of the rows and columns decides what you see: another order can tell a different story, as Mike Bostock's [matrix of the characters in Les Misérables](https://bost.ocks.org/mike/miserables/) shows. Unusual observations can remain static at the bottom right, slightly separated from the rest, to indicate their unusualness, with a caption that says so.
 
 Use your finger or mouse to glide over the heatmap. Try different combinations of traits to cluster by.
 
@@ -184,6 +185,7 @@ As with boundaries, distinctly colored backgrounds can be used to subtly indicat
 <div class="demo" data-demo="animals.js" data-cue="shading">
 <p>Interactive figure: the names of the animals over clouds of color, one for each group that an algorithm found. It needs JavaScript.</p>
 </div>
+<p class="demo-caption">These are not the seven classes of the data set, and their names are mine, given after the fact.</p>
 
 ## 10. Temporal animation
 
