@@ -14,7 +14,7 @@ Like every web server, the server keeps a log of the requests it answers: the ad
 the time, the page, and the name your browser gives itself. The logs are kept for up to five years
 and are never published.
 
-Each night the server counts, from these logs, how many people read each page that day: an address
+Every hour the server counts, from these logs, how many people read each page on each day: an address
 counts once a day for each page, and search engines and other robots are left out. The counts keep
 no addresses. They are public, on the [statistics page](/stats/), as small charts under each
 article, and as a file, [site.json](/_stats/site.json). The script that counts them is

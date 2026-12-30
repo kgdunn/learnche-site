@@ -1,11 +1,19 @@
 """Count each page's readers per day, from the server's access logs, for the sparklines.
 
-Runs nightly on the server, after the book's statistics. It runs the book's own counter,
+Runs every hour on the server. It runs the book's own counter,
 kgdunn/pid-book scripts/server/build-sparklines.py, with its settings, logs and bot list, and
-changes one thing: which requests count, and under what name. Here that is every page in this
-site's sitemap.xml, named by its path (/articles/<slug>/). So both count readers the same way:
-once a day per address, without bots, and no address is kept. Counting starts on OPENED: before
-that day the home page was another site's, and robots visited it by the thousand.
+changes three things:
+
+- which requests count, and under what name: every page in this site's sitemap.xml, named by its
+  path (/articles/<slug>/);
+- the newest day is today, so far (the book stops at yesterday). static/js/readers.js adds today
+  to the totals, and draws only the complete days;
+- log files last written before the first day counted are not read: an hourly run would read
+  years of them for nothing.
+
+So both count readers the same way: once a day per address, without bots, and no address is kept.
+Counting starts on OPENED: before that day the home page was another site's, and robots visited it
+by the thousand. Days are in UTC.
 
     python3 visits.py [--site /var/www/learnche.org] [--output .../_stats/site.json] [book flags]
 
@@ -16,6 +24,7 @@ docs/telemetry/sparklines-schema.md.
 import argparse
 import datetime as dt
 import importlib.util
+import os
 from pathlib import Path
 from types import ModuleType
 from urllib.parse import urlsplit
@@ -49,6 +58,12 @@ def page_name(pages: set[str]):
     return name
 
 
+def written_since(expand, first: dt.date):
+    """The book's expand_globs, without the files last written before `first`: no hit of the days counted is in them."""
+    start = dt.datetime.combine(first, dt.time(), dt.UTC).timestamp()
+    return lambda globs: [path for path in expand(globs) if os.path.getmtime(path) >= start]
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--site", default=SITE, help="the deployed site, with its sitemap.xml")
@@ -57,9 +72,12 @@ def main(argv: list[str] | None = None) -> None:
     args, book_flags = parser.parse_known_args(argv)
     book = load(args.book_counter)
     book.normalise_pagename = page_name(site_pages(Path(args.site) / "sitemap.xml"))
-    # The book's window ends yesterday, and so has as many days as have passed since OPENED.
-    days = min((dt.datetime.now(dt.UTC).date() - OPENED).days, 365)
-    book.main(["--days", str(days), *book_flags, "--output", args.output or f"{args.site}/_stats/site.json"])
+    # From OPENED to today: --lag-days 0 ends the book's window today and not, as the book has it, yesterday.
+    today = dt.datetime.now(dt.UTC).date()
+    days = min((today - OPENED).days + 1, 365)
+    book.expand_globs = written_since(book.expand_globs, today - dt.timedelta(days=days - 1))
+    output = args.output or f"{args.site}/_stats/site.json"
+    book.main(["--days", str(days), "--lag-days", "0", *book_flags, "--output", output])
 
 
 if __name__ == "__main__":

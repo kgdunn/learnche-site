@@ -59,7 +59,7 @@
       <p>{{ citation }}</p>
     </aside>
     {% if post.tags %}<p class="tags">{% for tag in post.tags %}<a href="{{ tag | tag_url }}">{{ tag }}</a>{% endfor %}</p>{% endif %}
-    {# Filled by readers.js from the server's nightly counts; stays hidden where there are none #}
+    {# Filled by readers.js from the server's hourly counts; stays hidden where there are none #}
     <p class="readers" data-readers="{{ post.url }}" hidden></p>
     <nav class="next-prev" aria-label="More articles">
       {% if older %}<a class="older" href="{{ older.url }}"><span>Older</span>{{ older.title }}</a>{% endif %}

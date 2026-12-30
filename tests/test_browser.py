@@ -2310,36 +2310,55 @@ def test_r_squared_figures_respond_to_the_reader(browser):
 
 
 def test_reader_counts_draw_on_articles_and_the_statistics_page(browser):
+    """The server counts every hour, today included. A chart ends yesterday; a total adds today so far."""
     chromium, base = browser
     counts = {
-        POSTS[0]: [["2026-12-18", 3], ["2026-12-19", 4]],
+        POSTS[0]: [["2026-12-18", 3], ["2026-12-19", 4], ["2026-12-20", 2]],
         "/": [["2026-12-19", 5]],
-        "/elsewhere/": [["2026-12-19", 9]],
+        "/elsewhere/": [["2026-12-19", 9], ["2026-12-20", 9]],
     }
     stats = build.OUT / "_stats"
     stats.mkdir()
     (stats / "site.json").write_text(json.dumps(counts))
+
+    def opened(day, **options):  # a new session each time: an earlier one's cache may hold an earlier file
+        page = chromium.new_page(**options)
+        page.clock.set_fixed_time(f"{day}T10:00:00Z")
+        return page
+
     try:
-        page = chromium.new_page(viewport={"width": 375, "height": 800})
+        page = opened("2026-12-20", viewport={"width": 375, "height": 800})
         page.goto(base + POSTS[0])
         readers = page.locator(".readers")
-        readers.filter(has_text="7 page views since 18 December 2026").wait_for()
+        readers.filter(has_text="9 page views since 18 December 2026").wait_for()  # 3 + 4, and 2 today
         assert readers.locator("svg.spark").count() == 1
+        drawn = "Page views per day over the last 2 days, at most 4 a day"  # today is not drawn
+        assert readers.locator("svg.spark").get_attribute("aria-label") == drawn
         page.goto(base + "/stats/")
         page.locator(".stats-pages").wait_for()
         rows = page.locator(".stats-pages tbody tr")
         assert rows.count() == (build.OUT / "sitemap.xml").read_text().count("<loc>")  # every page, once
-        assert rows.first.inner_text().split()[-1] == "7"  # most read first
-        whole = "12 page views on the whole site, from 18 December 2026 to 19 December 2026."
+        assert rows.first.inner_text().split()[-1] == "9"  # most read first
+        whole = "14 page views on the whole site since 18 December 2026, 2 of them today so far."
         assert whole in page.locator(".stats-total").inner_text()
         assert "elsewhere" not in page.locator(".stats-pages").inner_text()  # only this site's pages
         assert page.evaluate("document.documentElement.scrollWidth - innerWidth") <= 0
+        page.close()
+
+        page = opened("2026-12-21")  # the next day, before the server's next count: the 20th is a whole day now
+        page.goto(base + POSTS[0])
+        page.locator(".readers").filter(has_text="9 page views since 18 December 2026").wait_for()
+        assert "over the last 3 days" in page.locator(".readers svg.spark").get_attribute("aria-label")
+        page.goto(base + "/stats/")
+        page.locator(".stats-pages").wait_for()
+        assert "14 page views on the whole site since 18 December 2026." in page.locator(".stats-total").inner_text()
+        page.close()
+
         counts["/"].insert(0, ["2026-01-01", 5])  # more than 180 days of counts: the last 180 show
         (stats / "site.json").write_text(json.dumps(counts))
-        page.close()
-        page = chromium.new_page()  # a new session: this one's cache may hold the first file
+        page = opened("2026-12-20")
         page.goto(base + POSTS[0])
-        page.locator(".readers").filter(has_text="7 page views in the last 180 days").wait_for()
+        page.locator(".readers").filter(has_text="9 page views in the last 180 days").wait_for()
         page.close()
     finally:
         (stats / "site.json").unlink()
