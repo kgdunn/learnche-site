@@ -56,7 +56,7 @@ class Post:
     original: dict | None  # where it first appeared: {"site": "Medium", "url": ...}, the url optional
     words: int
     draft: bool
-    doi: str | None  # minted on Zenodo by tools/zenodo.py, which writes it into the front matter
+    doi: str | None  # of all versions on Zenodo; tools/zenodo.py writes it, and doi_version, into the front matter
     # The strip along the top of the screen: (a heading's id, its one word). Empty: the article has no strip.
     sections: list[tuple[str, str]] = field(default_factory=list)
     # The card's picture, one file for each mode: {"dark": "thumbnail-dark.png", "light": "thumbnail-light.png"}.

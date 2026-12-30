@@ -49,7 +49,9 @@ installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
 ## How the builder works
 
 - An article's front matter: `title`, `date` (required); `summary`, `tags`, `draft`, `original`,
-  `doi`, `sections` (optional). `sections` is one word for each `##` heading, in order: the strip of
+  `doi`, `doi_version`, `sections` (optional). An article cites `doi`, Zenodo's DOI of all versions, which always
+  resolves to the latest (the owner chose that on 30 December 2026); `doi_version` is this version's own, and only
+  `tools/zenodo.py` reads it. `sections` is one word for each `##` heading, in order: the strip of
   links along the top of the screen. The author chooses the words; the build fails on a wrong count. A `draft: true` or a future `date` is left out unless `--drafts`.
 - An article's card shows its thumbnail, which `tools/make_thumbnails.py` makes once for each mode:
   `thumbnail-dark.png` and `thumbnail-light.png` in the article's folder (`.jpg` for soft shading). The
