@@ -24,7 +24,7 @@ static/js/          motion.js (scroll reveal, demos, scroll figures), math.js (K
                     plot.js (helpers for the articles' figures: scales, least squares, dragging)
                     mode.js (the light/dark switch; keeps the choice under the book's keys)
 tools/              import_posts.py (Medium), make_pdfs.py (Chromium), zenodo.py (DOIs),
-                    visits.py (nightly on the server: page views, with the book's counter),
+                    visits.py (hourly on the server: page views, with the book's counter),
                     make_icons.py (the PNG copies of static/favicon.svg),
                     make_thumbnails.py (an article's picture for its card, in dark and in light,
                     from its own figure or from a drawing in thumbnails/)

@@ -6,7 +6,7 @@
     at most. The server counts each address once a day for each page, leaves out search engines and
     other robots, and keeps no address in the counts. Nothing runs in your browser to count you: see <a href="/privacy/">privacy</a>.</p>
 </header>
-{# readers.js fills this from /_stats/site.json, which the server rebuilds every night #}
+{# readers.js fills this from /_stats/site.json, which the server rebuilds every hour #}
 <div class="stats" data-stats>
   <p class="stats-empty">No statistics yet: they appear here once the server has counted a full day of visits.</p>
   <figure class="stats-total" hidden>
@@ -21,6 +21,7 @@
 </div>
 <script type="application/json" id="site-pages">{{ pages | map(attribute="url") | list | tojson }}</script>
 <script type="application/json" id="site-titles">{{ pages | map(attribute="title") | list | tojson }}</script>
-<p class="stats-note">The newest day is yesterday, so every day shown is complete. The same counts are
+<p class="stats-note">The charts end yesterday, so every day drawn is complete. The totals also count today so
+  far: the server counts every hour, and a day runs from midnight to midnight in UTC. The same counts are
   in <a href="/_stats/site.json">site.json</a>; the book has its <a href="/pid/stats">own statistics</a>.</p>
 {% endblock %}

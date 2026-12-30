@@ -3,6 +3,7 @@
 import datetime as dt
 import io
 import json
+import os
 import re
 import subprocess
 import zipfile
@@ -285,8 +286,11 @@ def test_readers_are_counted_once_a_day_per_page_with_the_books_counter(tmp_path
         "<url><loc>https://learnche.org/</loc></url>"
         "<url><loc>https://learnche.org/articles/a/</loc></url></urlset>"
     )
-    day = dt.datetime.now(dt.UTC).replace(hour=9) - dt.timedelta(days=1)
+    now = dt.datetime.now(dt.UTC)
+    day = now.replace(hour=9) - dt.timedelta(days=1)
     lines = [
+        caddy("10.0.0.1", "/articles/a/", now),  # today so far is counted too: the page adds it to the totals
+        caddy("10.0.0.1", "/articles/a/", now),
         caddy("10.0.0.1", "/articles/a/", day),
         caddy("10.0.0.1", "/articles/a/?utm_source=x", day),  # the same reader again: counted once
         caddy("10.0.0.2", "/articles/a/index.html", day),
@@ -299,16 +303,20 @@ def test_readers_are_counted_once_a_day_per_page_with_the_books_counter(tmp_path
     ]
     monkeypatch.setattr(visits, "OPENED", (day - dt.timedelta(days=1)).date())
     (tmp_path / "access.log").write_text("\n".join(lines) + "\n")
+    # A log file last written before the first day counted is not read: it cannot hold a hit of these days.
+    (tmp_path / "access-old.log").write_text(caddy("10.0.0.9", "/", day) + "\n")
+    before = (day - dt.timedelta(days=2)).timestamp()
+    os.utime(tmp_path / "access-old.log", (before, before))
     counter = build.fetch_source("pid", "scripts/server/build-sparklines.py")
     output = tmp_path / "site.json"
     visits.main(
         ["--site", str(site), "--output", str(output), "--book-counter", str(counter),
-         "--config", str(tmp_path / "none.conf"), "--logs", str(tmp_path / "access.log"),
+         "--config", str(tmp_path / "none.conf"), "--logs", str(tmp_path / "access*.log"),
          "--bot-list", str(tmp_path / "none.txt")]
     )  # fmt: skip
     counts = json.loads(output.read_text())
     assert counts == {
-        "/articles/a/": [[day.date().isoformat(), 2]],
+        "/articles/a/": [[day.date().isoformat(), 2], [now.date().isoformat(), 1]],
         "/": [[(day - dt.timedelta(days=1)).date().isoformat(), 1]],
     }
 
