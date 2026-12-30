@@ -547,7 +547,7 @@ def test_a_section_on_similarity_ends_with_its_references_and_each_links_to_its_
     close = re.findall(r'<p class="sources">(.*?)</p>', page, re.S)[-1]
     assert close.startswith("General references:") and close.count('<a class="doi"') == 2 == close.count("<a ")
     assert page.index("Thank you to Oh-hyeon") < page.index(close) < page.index('<footer class="post-foot">')
-    assert "Thank you to Oh-hyeon and Wiktor Olszowy for reviewing this article." in page  # his full name, as he asked
+    assert "Thank you to Oh-hyeon Choung and Wiktor Olszowy for reviewing this article." in page  # as both asked
 
 
 def test_every_shell_step_of_the_workflow_parses():
