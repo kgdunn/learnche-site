@@ -1530,6 +1530,31 @@ def test_the_eye_is_measured_only_when_the_reader_asks(browser):
     page.close()
 
 
+def test_a_reader_who_stopped_the_figures_still_takes_the_eye_test_and_paper_shows_its_answer(browser):
+    """The answer once stood there as the page opened, for every reader who had stopped the moving figures."""
+    chromium, base = browser
+    page = chromium.new_page(viewport={"width": 375, "height": 800})
+    page.add_init_script(STILL)
+    page.goto(base + "/articles/how-to-visualize-similarity/", wait_until="networkidle")
+    figure = page.locator("[data-demo^='circles.js']")
+    figure.scroll_into_view_if_needed()
+    expect(figure).to_have_attribute("data-ready", "")
+    note, ring, slider = figure.locator(".note"), figure.locator(".true").first, figure.locator("input")
+    expect(note).to_be_empty()
+    expect(ring).to_be_hidden()
+    expect(figure.get_by_role("button", name="Check my answer")).to_be_visible()
+    slider.fill("40")
+    page.evaluate("dispatchEvent(new Event('beforeprint'))")  # on paper no slider moves: the answer is shown
+    expect(note).to_contain_text("its area is four times as large")
+    expect(ring).to_be_visible()
+    expect(slider).to_have_value("68")
+    page.evaluate("dispatchEvent(new Event('afterprint'))")  # back on the screen, the reader's own try returns
+    expect(note).to_be_empty()
+    expect(ring).to_be_hidden()
+    expect(slider).to_have_value("40")
+    page.close()
+
+
 CHOSEN = "hexOf(getComputedStyle(document.querySelector('[data-cue=color] .markers > .chosen .body')).fill)"
 SCALES = """fetch(new URL('animals.json', new URL(document.querySelector('[data-cue=color]').dataset.demo, location)))
     .then((answer) => answer.json()).then((data) => data.scales)"""

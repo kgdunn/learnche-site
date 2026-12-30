@@ -9,7 +9,7 @@ const W = 400, H = 170, ROUNDS = [
 ];
 const WHY = `Why this is hard: people judge lengths well, but <a href="https://makingmaps.net/2007/08/28/perceptual-scaling-of-map-symbols/" target="_blank" rel="noopener">tend to underestimate areas</a>, so many make the circle larger than it should be.`;
 
-export default function (box, { still }) {
+export default function (box) {
   box.innerHTML = `<p class="ask on-screen"></p><svg class="eye" viewBox="0 0 ${W} ${H}" role="img" aria-label="Two circles. The slider changes the size of the right one.">
       <rect width="${W / 2 + 60}" height="${H}" rx="8"/><circle class="left"/><circle class="right"/><circle class="true under"/><circle class="true"/></svg>
     <div class="controls"><input type="range" min="12" max="78" step="0.25" aria-label="Size of the right circle" data-hint="Changes the size of the right circle only.">
@@ -47,12 +47,22 @@ export default function (box, { still }) {
   button.addEventListener("click", () => { touched = true; clearInterval(timer); measured ? begin(1 - round) : measure(); });
 
   begin(0);
-  if (still) {  // the finished state, for the PDF: the mistake that is easy to make
-    input.value = 2 * ROUNDS[0].r;
-    measured = true;
+  // On paper no slider moves, so the figure shows the mistake that is easy to make, with the answer. Only on paper:
+  // a reader who stopped the moving figures still takes the test, and must not meet the answer as the page opens.
+  let before = null;
+  addEventListener("beforeprint", () => {
+    if (before) return;
+    before = { round, value: input.value, measured, note: note.innerHTML };
+    [round, input.value, measured] = [0, 2 * ROUNDS[0].r, true];
     draw();
     note.innerHTML = `The right circle is twice as wide as the left one, so its area is four times as large. The dashed ring has twice the area, and is only 1.41 times as wide. ${WHY}`;
-  }
+  });
+  addEventListener("afterprint", () => {
+    if (!before) return;
+    ({ round, measured } = before);
+    [input.value, note.innerHTML, before] = [before.value, before.note, null];
+    draw();
+  });
   return {
     start() { clearInterval(timer); if (!touched) timer = setInterval(() => { t += .035; input.value = 44 - 20 * Math.cos(t); draw(); }, 50); },
     stop() { clearInterval(timer); },
