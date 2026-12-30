@@ -587,6 +587,15 @@ def test_every_article_gives_one_citation_at_its_head_and_at_its_foot(site):
         assert not re.search(r"[?!.]\. <i>", at_head), at_head
     asked = (build.OUT / "articles/how-to-visualize-similarity/index.html").read_text()
     assert asked.count("How to visualize similarity? <i>learnche.org</i>.") == 2
+    # On screen an article with a DOI shows it as text, in the line after "Cite this article"; one without has no
+    # such line.
+    for post in site:
+        page = (build.OUT / post.url.strip("/") / "index.html").read_text()
+        after = page.split('<p class="meta">')[1].split("</p>", 1)[1].split('<p class="print-only">')[0]
+        shown = re.findall(r'<p class="doi-shown on-screen">DOI: ([^<]+)</p>', after)
+        assert shown == ([post.doi] if post.doi else []), post.slug
+        assert page.count("doi-shown") == len(shown), post.slug
+    assert '<p class="doi-shown on-screen">DOI: 10.5281/zenodo.25730653</p>' in asked
     # On paper the line under the title keeps the license's name whole: a DOI starts a line of its own.
     for post in site:
         page = (build.OUT / post.url.strip("/") / "index.html").read_text()
