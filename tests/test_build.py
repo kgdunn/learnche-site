@@ -421,10 +421,12 @@ def test_the_similarity_article_ranks_its_ways_and_says_where_an_outlier_shows(s
         "Heatmap": "F",
         "Shape": "G",
         "Size": "H",
-        "Labels": "-",
+        "Labels, as a helper": "-",  # the owner's title, 30 December 2026: a label is no way of its own
         "Temporal animation": "-",
     }
     assert '<th style="text-align:center">Rank</th>' in page and "doi.org/10.1145/22949.22950" in page
+    assert '<h2 id="4-labels-as-a-helper">' in page and '#4-labels-as-a-helper">4. Labels, as a helper</a>' in page
+    assert "<p>Labels do not show similarity by themselves; they make the other nine ways readable.</p>" in page
     for owners in (
         "Use a distinctive marker (e.g. an empty star) for highlighting outliers.",
         "A color that is noticeably distinct can be used to show unusual items.",
