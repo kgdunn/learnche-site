@@ -41,6 +41,10 @@
           <span class="cite-pop" id="cite-pop"><span class="cite-text">{{ citation }}</span>
             <button type="button" aria-live="polite" hidden>Copy</button></span></span></span>
     </p>
+    {# In sight without a tap: the owner asked for it after "Cite this article", as a sign that the article is archived
+       (30 December 2026). On a line of its own: in the line above it, "Cite this article" must stay the last, on the
+       last line, so that a mouse reaches the citation's box under that line. #}
+    {% if post.doi %}<p class="doi-shown on-screen">DOI: {{ post.doi }}</p>{% endif %}
     {# Only in the PDF and on paper: where the article lives. With a DOI the line is too long for the page, and it broke
        inside the license's name: so the DOI and the license get a line of their own. #}
     <p class="print-only">{{ site.author }} · {{ site.url }}{{ post.url }}
