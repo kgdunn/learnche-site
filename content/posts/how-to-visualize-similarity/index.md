@@ -8,6 +8,8 @@ tags:
 - similarity
 - data science
 sections: [Shape, Color, Textures, Labels, Size, Proximity, Lines, Heatmap, Boundaries, Animation, Combinations]
+doi: 10.5281/zenodo.25730653
+doi_version: 10.5281/zenodo.25730654
 ---
 
 What does strong similarity look like? Or how can you visualize that 3 objects are similar to each other, but different from another group of 5?
@@ -27,7 +29,7 @@ The table lists 10 ways: what each shows, and where it goes wrong. It uses three
 | [1. Shape](#1-shape) | **Trait**, comfortably usable for about 6 categories | Small or overlapping markers look alike | G |
 | [2. Color](#2-color) | **Trait**, comfortably usable for about 8 categories, or on a scale; **pairs**, against one chosen item | Not every reader sees every color | B |
 | [3. Textures or icons](#3-textures-or-icons) | **Trait**, comfortably usable for about 4 categories | Needs large markers, and soon looks busy | C |
-| [4. Labels](#4-labels) | **Trait**, any number of them, and the closest **pairs**, for one item at a time | Shows nothing until the reader clicks, hovers or taps. Cluttered if labels shown by default. | - |
+| [4. Labels, as a helper](#4-labels-as-a-helper) | **Trait**, any number of them, and the closest **pairs**, for one item at a time | Shows nothing until the reader clicks, hovers or taps. Cluttered if labels shown by default. | - |
 | [5. Size](#5-size) | **Trait** or **pairs** on a scale, read roughly | Area is underestimated, and large markers cover small ones | H |
 | [6. Proximity](#6-proximity) | **Pairs**, all at once | No flat map keeps every distance | A |
 | [7. Lines](#7-lines) | **Pairs**, the strongest only | Clutter: 100 items have 4950 pairs | D |
@@ -91,7 +93,9 @@ While not often used, the same shape, but with a different texture or an icon em
 <p class="sources">Reference: T. He and others (2023), "Design Characterization for Black-and-White Textures in
 Visualization", <a class="doi" href="https://doi.org/10.1109/TVCG.2023.3326941">doi:10.1109/TVCG.2023.3326941</a>.</p>
 
-## 4. Labels
+## 4. Labels, as a helper
+
+Labels do not show similarity by themselves; they make the other nine ways readable.
 
 Even with only the three ways above, one can imagine that soon a complex legend is needed to make the plot interpretable. But dynamic labels can help here. Hovering over the marker should reveal a popup with not only the name of the item, but also the color, shape and texture.
 
@@ -214,7 +218,7 @@ Proximity and lines show dissimilarity and outliers best, as a large distance on
 
 We're at the cusp of an age where AI prompts conjure up working code. So it is helpful to have a deeper understanding of **why** these similarity visualizations work, and exactly what to request when prompting.
 
-*Thank you to Oh-hyeon and Wiktor Olszowy for reviewing this article.*
+*Thank you to Oh-hyeon Choung and Wiktor Olszowy for reviewing this article.*
 
 <p class="sources">General references: for shape, color, texture and size, J. Bertin (1983), "Semiology of Graphics:
 Diagrams, Networks, Maps" (in French, 1967), with an extract at <a class="doi" href="https://doi.org/10.1002/9780470979587.ch2">doi:10.1002/9780470979587.ch2</a>;

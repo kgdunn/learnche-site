@@ -104,12 +104,13 @@ def test_zenodo_metadata_of_an_article_first_published_without_an_address():
     assert [link["relation"] for link in record["related_identifiers"]] == ["isIdenticalTo"]
 
 
-def test_zenodo_doi_goes_at_the_end_of_the_front_matter(tmp_path):
+def test_zenodo_dois_go_at_the_end_of_the_front_matter(tmp_path):
     source = tmp_path / "index.md"
     source.write_text("---\ntitle: A post\ndate: 2026-12-20\n---\n\nText with --- inside.\n")
-    zenodo.write_doi(source, "10.5281/zenodo.123")
+    zenodo.write_doi(source, "10.5281/zenodo.122", "10.5281/zenodo.123")
     meta, body = build.split_front_matter(source.read_text())
-    assert meta["doi"] == "10.5281/zenodo.123" and body == "\nText with --- inside.\n"
+    assert (meta["doi"], meta["doi_version"]) == ("10.5281/zenodo.122", "10.5281/zenodo.123")
+    assert body == "\nText with --- inside.\n"
 
 
 @pytest.fixture
@@ -131,7 +132,9 @@ def draft(monkeypatch, tmp_path):
         sent.append((method, url, body))
         links = {"self": "draft", "bucket": "bucket", "publish": "draft/publish", "html": "zenodo.org/deposit/7"}
         reserved = {"prereserve_doi": {"doi": "10.5281/zenodo.7"}}
-        return {"submitted": False, "links": links, "files": held, "metadata": reserved}
+        # Zenodo numbers the record of all versions apart, and names its DOI only once the draft is published
+        live = {"conceptdoi": "10.5281/zenodo.6"} if url.endswith("/publish") else {}
+        return {"submitted": False, "links": links, "files": held, "metadata": reserved, "conceptrecid": "6", **live}
 
     monkeypatch.setattr(zenodo, "ROOT", tmp_path)
     monkeypatch.setattr(zenodo, "call", call)
@@ -142,10 +145,13 @@ def draft(monkeypatch, tmp_path):
     return source, sent, held
 
 
-def test_zenodo_reserve_writes_the_doi_into_the_article_and_uploads_nothing(draft):
+def test_zenodo_reserve_writes_the_dois_into_the_article_and_uploads_nothing(draft):
+    """The owner chose on 30 December 2026 to cite the DOI that always resolves to the latest version: `doi` is the
+    one of all versions, and `doi_version` this version's own, by which a later run finds the draft."""
     source, sent, _ = draft
     zenodo.archive("a-post", reserve=True)
-    assert build.split_front_matter(source.read_text())[0]["doi"] == "10.5281/zenodo.7"
+    meta = build.split_front_matter(source.read_text())[0]
+    assert (meta["doi"], meta["doi_version"]) == ("10.5281/zenodo.6", "10.5281/zenodo.7")
     assert [(method, url) for method, url, _ in sent] == [("POST", "https://zenodo.org/api/deposit/depositions")]
     assert sent[0][2]["metadata"]["prereserve_doi"] is True
 
@@ -156,7 +162,7 @@ def test_zenodo_puts_the_pdf_that_ci_printed_in_the_draft_in_place_of_an_older_f
     printed.write_bytes(b"%PDF with the DOI")
     with pytest.raises(SystemExit, match="no DOI yet"):  # a PDF from before the DOI does not carry it
         zenodo.archive("a-post", pdf=printed)
-    zenodo.write_doi(source, "10.5281/zenodo.7")
+    zenodo.write_doi(source, "10.5281/zenodo.6", "10.5281/zenodo.7")
     held.append({"filename": "a-post.pdf", "links": {"self": "draft/files/old"}})
     zenodo.archive("a-post", pdf=printed)
     assert [(method, url) for method, url, _ in sent] == [
@@ -174,7 +180,7 @@ def test_zenodo_archives_the_articles_source_with_the_pdf(draft, tmp_path):
     zip: the article's folder, the site's scripts that its figures import, the license, and a note that names the
     commit. The same commit gives the same bytes."""
     source, sent, _ = draft
-    zenodo.write_doi(source, "10.5281/zenodo.7")
+    zenodo.write_doi(source, "10.5281/zenodo.6", "10.5281/zenodo.7")
     printed = tmp_path / "from-ci.pdf"
     printed.write_bytes(b"%PDF")
     zenodo.archive("a-post", pdf=printed)
@@ -187,12 +193,14 @@ def test_zenodo_archives_the_articles_source_with_the_pdf(draft, tmp_path):
         "static/js/plot.js",
         "LICENSE",
     ]
-    assert "doi: 10.5281/zenodo.7" in packed.read("content/posts/a-post/index.md").decode()
+    assert (
+        "doi: 10.5281/zenodo.6\ndoi_version: 10.5281/zenodo.7" in packed.read("content/posts/a-post/index.md").decode()
+    )
     note = packed.read("README.txt").decode()
     assert note.startswith("A post\nKevin Dunn, 20 December 2026. https://learnche.org/articles/a-post/\n")
-    assert "doi:10.5281/zenodo.7. License: CC BY-SA 4.0" in note
+    assert "doi:10.5281/zenodo.6. License: CC BY-SA 4.0" in note  # the one that the article cites
     assert "https://github.com/kgdunn/learnche-site at commit abc1234." in note
-    assert zenodo.source_zip(post(), "10.5281/zenodo.7") == sent[-1][2]
+    assert zenodo.source_zip(post(), "10.5281/zenodo.6") == sent[-1][2]
 
 
 def test_zenodo_archives_only_what_is_committed(tmp_path, monkeypatch):
@@ -217,7 +225,7 @@ def test_zenodo_publishes_the_draft_as_it_was_checked_and_sends_nothing_new(draf
     source, sent, held = draft
     with pytest.raises(SystemExit, match="no DOI yet"):
         zenodo.archive("a-post", publish=True)
-    zenodo.write_doi(source, "10.5281/zenodo.7")
+    zenodo.write_doi(source, "10.5281/zenodo.6", "10.5281/zenodo.7")
     with pytest.raises(SystemExit, match="two files"):  # a draft without its PDF and its source is not published
         zenodo.archive("a-post", publish=True)
     held.append({"filename": "a-post.pdf", "links": {"self": "draft/files/pdf"}})
@@ -230,6 +238,27 @@ def test_zenodo_publishes_the_draft_as_it_was_checked_and_sends_nothing_new(draf
         ("GET", "https://zenodo.org/api/deposit/depositions/7"),
         ("POST", "draft/publish"),
     ]
+
+
+def test_zenodo_stops_when_the_article_cites_another_doi_than_the_one_of_all_versions(draft, tmp_path):
+    """The PDF in the record cites `doi`, and a published record cannot change: a wrong one stops before anything
+    is sent, and an article with only one of the two lines is not touched."""
+    source, sent, _ = draft
+    printed = tmp_path / "from-ci.pdf"
+    printed.write_bytes(b"%PDF")
+    text = source.read_text()
+    source.write_text(text.replace("\n---\n", "\ndoi: 10.5281/zenodo.7\n---\n", 1))
+    with pytest.raises(SystemExit, match="needs both"):
+        zenodo.archive("a-post", pdf=printed)
+    assert sent == []
+    source.write_text(text)
+    zenodo.write_doi(source, "10.5281/zenodo.5", "10.5281/zenodo.7")
+    for step in ({"pdf": printed}, {"publish": True}):
+        with pytest.raises(
+            SystemExit, match=r"cites 10.5281/zenodo.5, and Zenodo's DOI of all versions is 10.5281/zenodo.6"
+        ):
+            zenodo.archive("a-post", **step)
+    assert [method for method, _, _ in sent] == ["GET", "GET"]
 
 
 @pytest.mark.browser

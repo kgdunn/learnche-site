@@ -10,10 +10,12 @@
 The token is read from ZENODO_TOKEN, or ZENODO_SANDBOX_TOKEN with --sandbox: a personal token
 with the deposit:write and deposit:actions scopes (Zenodo, Applications, Personal access tokens).
 
-The steps, in order. --reserve makes a draft on Zenodo and writes its DOI into the article's front
-matter (doi: ...), so the page and the PDF both carry it. Open a pull request with that line: CI
-prints the PDF, in the fonts the site's own PDFs have. --pdf puts that file in the draft; a later
-run finds the draft again from the DOI, and replaces the details and the files.
+The steps, in order. --reserve makes a draft on Zenodo and writes two lines into the article's front
+matter. `doi:` is the DOI of all versions, which always resolves to the latest: the page and the
+PDF cite it (the owner chose that on 30 December 2026). `doi_version:` is this version's own, and
+a later run finds the draft again from it. Open a pull request with those lines: CI prints the PDF,
+in the fonts the site's own PDFs have. --pdf puts that file in the draft, and replaces the details
+and the files.
 
 With the PDF goes the article's source, as a zip: its text, and the data and the code of its
 figures. The owner asked on 28 December 2026 whether the code goes in too: a link to GitHub is not
@@ -103,10 +105,15 @@ def metadata(post: build.Post, meta: dict) -> dict:
     }
 
 
-def write_doi(source: Path, doi: str) -> None:
-    """Add `doi: ...` as the last line of the front matter."""
+def write_doi(source: Path, doi: str, version: str) -> None:
+    """Add `doi: ...` (all versions, cited) and `doi_version: ...` (this one) as the last lines of the front matter."""
     head, separator, body = source.read_text()[4:].partition("\n---\n")
-    source.write_text(f"---\n{head}\ndoi: {doi}{separator}{body}")
+    source.write_text(f"---\n{head}\ndoi: {doi}\ndoi_version: {version}{separator}{body}")
+
+
+def all_versions(version: str, deposition: dict) -> str:
+    """The DOI that resolves to the latest version: Zenodo's prefix with the number of the record of all versions."""
+    return f"{version.rpartition('.')[0]}.{deposition['conceptrecid']}"
 
 
 def commit(paths: list[Path]) -> str:
@@ -166,7 +173,9 @@ def archive(
         print(json.dumps(details, indent=2))
         return
 
-    doi = meta.get("doi")
+    doi, version = meta.get("doi"), meta.get("doi_version")
+    if bool(doi) != bool(version):
+        sys.exit(f"{slug} needs both doi: (all versions) and doi_version: (this version), or neither.")
     if doi and doi.startswith(SANDBOX_DOI) != sandbox:
         sys.exit(
             f"{slug} carries the DOI {doi}, which is not from {'the sandbox' if sandbox else 'zenodo.org'}. "
@@ -175,27 +184,32 @@ def archive(
     api = API[sandbox]
     token = os.environ.get("ZENODO_SANDBOX_TOKEN" if sandbox else "ZENODO_TOKEN") or sys.exit("No Zenodo token set")
     body = {"metadata": {**details, "prereserve_doi": True}}
-    if doi:  # a draft from an earlier run: a Zenodo DOI ends in the record's number
-        deposition = call("GET", f"{api}/deposit/depositions/{doi.rpartition('.')[2]}", token)
+    if version:  # a draft from an earlier run: a Zenodo DOI ends in the record's number
+        deposition = call("GET", f"{api}/deposit/depositions/{version.rpartition('.')[2]}", token)
         if deposition["submitted"]:
-            sys.exit(f"Already published as https://doi.org/{doi}: make a new version on Zenodo instead.")
+            sys.exit(f"Already published as https://doi.org/{version}: make a new version on Zenodo instead.")
+        if doi != all_versions(version, deposition):  # checked before anything is sent: the PDF cites `doi`
+            sys.exit(f"{slug} cites {doi}, and Zenodo's DOI of all versions is {all_versions(version, deposition)}.")
     elif publish or pdf:  # a PDF printed before the DOI was reserved does not carry it
         sys.exit(f"{slug} has no DOI yet: reserve one first, with --reserve.")
     else:
         deposition = call("POST", f"{api}/deposit/depositions", token, body)
-        doi = deposition["metadata"]["prereserve_doi"]["doi"]
-        write_doi(source, doi)
-        print(f"Reserved {doi}, written into {source.relative_to(ROOT)}")
+        version = deposition["metadata"]["prereserve_doi"]["doi"]
+        doi = all_versions(version, deposition)
+        write_doi(source, doi, version)
+        print(f"Reserved {doi} (this version: {version}), written into {source.relative_to(ROOT)}")
 
     names = (f"{slug}.pdf", f"{slug}-source.zip")
     if publish:  # nothing is sent again: what the owner checked in the draft is what goes live
         if {held["filename"] for held in deposition.get("files", [])} != set(names):
             sys.exit(f"The draft should hold two files, the PDF and the source: see {deposition['links']['html']}")
-        call("POST", deposition["links"]["publish"], token)
-        print(f"Published: https://doi.org/{doi}")
+        live = call("POST", deposition["links"]["publish"], token)
+        if live.get("conceptdoi") != doi:  # Zenodo names it only now: the site must not cite another
+            sys.exit(f"Published, but Zenodo's DOI of all versions is {live.get('conceptdoi')}, not {doi}: no merge.")
+        print(f"Published: https://doi.org/{doi} (this version: https://doi.org/{version})")
         return
     if reserve:
-        print(f"Commit the doi: line in {source.relative_to(ROOT)}; then upload the PDF that CI prints, with --pdf.")
+        print(f"Commit the doi lines in {source.relative_to(ROOT)}; then upload the PDF that CI prints, with --pdf.")
         return
     packed = source_zip(posts[slug], doi)  # first: it stops here when the article is not committed
     deposition = call("PUT", deposition["links"]["self"], token, body)
