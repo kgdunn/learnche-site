@@ -28,6 +28,9 @@ tools/              import_posts.py (Medium), make_pdfs.py (Chromium), zenodo.py
                     make_icons.py (the PNG copies of static/favicon.svg),
                     make_thumbnails.py (an article's picture for its card, in dark and in light,
                     from its own figure or from a drawing in thumbnails/)
+                    social/ (for a post about an article on another site, never committed output:
+                    similarity_card.py draws a picture from six figures, similarity_clip.py a film of a
+                    slider being dragged, frame by frame, with ffmpeg)
 tests/              pytest; the `browser` marker drives Chromium
 ```
 
