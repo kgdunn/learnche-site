@@ -1,0 +1,35 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  /* 1200 x 627: the size LinkedIn shows a post's picture at. The colors are the site's light tokens. */
+  :root { --bg: #fbfaf7; --fg: #1d2327; --muted: #5d6871; --line: #e4dfd5; --card: #fff; --accent: #0e6e68; --ochre: #9a600e; }
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1200px; height: 627px; background: var(--bg); color: var(--fg); font-family: Inter, sans-serif;
+    display: grid; grid-template-columns: 404px 1fr; gap: 24px; padding: 36px 36px 36px 44px; }
+  .words { display: grid; grid-template-rows: 1fr auto; }
+  .title { align-self: center; padding-bottom: 12px; }
+  .eyebrow { text-transform: uppercase; letter-spacing: 0.14em; font-size: 15px; font-weight: 600; color: var(--ochre); }
+  h1 { font-family: "Inter Display", Inter, sans-serif; font-size: 66px; line-height: 1.03; font-weight: 800; letter-spacing: -0.025em; margin-top: 18px; }
+  h1 em { font-style: normal; color: var(--accent); }
+  .summary { font-size: 27px; line-height: 1.32; color: var(--muted); margin-top: 22px; }
+  .summary b { color: var(--fg); font-weight: 600; }
+  .foot { font-size: 21px; color: var(--muted); }
+  .foot b { color: var(--fg); font-weight: 600; }
+  .ways { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); gap: 14px; }
+  figure { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+  figure img { flex: 1; min-height: 0; width: 100%; object-fit: contain; padding: 8px 8px 0; }
+  figure img.fill { object-fit: cover; object-position: 60% 40%; padding: 10px 10px 0; }
+  figcaption { font-size: 18px; font-weight: 600; padding: 6px 12px 9px; display: flex; gap: 8px; align-items: baseline; white-space: nowrap; }
+  figcaption i { font-style: normal; color: var(--ochre); font-variant-numeric: tabular-nums; }
+</style>
+<body>
+  <div class="words">
+    <div class="title">
+      <p class="eyebrow">New article</p>
+      <h1>How to visualize <em>similarity?</em></h1>
+      <p class="summary"><b>Ten ways</b> to show what belongs together, and what does not.</p>
+    </div>
+    <p class="foot"><b>Kevin Dunn</b> · learnche.org</p>
+  </div>
+  <div class="ways"><!-- tiles --></div>
+</body>

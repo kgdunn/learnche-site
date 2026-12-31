@@ -5,6 +5,7 @@ import io
 import json
 import os
 import re
+import struct
 import subprocess
 import zipfile
 
@@ -12,6 +13,7 @@ import pytest
 
 import build
 from tools import import_posts, make_pdfs, make_thumbnails, visits, zenodo
+from tools.social import similarity_card, similarity_clip
 
 FEED = """<rss xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><item>
 <title>Avoid R-squared</title>
@@ -360,3 +362,29 @@ def test_the_thumbnails_are_not_all_in_the_sites_teal():
     assert all(len(set(tint)) <= 2 for tint in tints)  # and none takes more than two
     css = (build.ROOT / "static/css/site.css").read_text()
     assert all(f"--{token}:" in css for tint in tints for token in tint)  # each is a colour of the site's palette
+
+
+def test_the_films_drag_takes_runs_one_at_a_time_then_sweeps_and_waits_where_the_shading_comes_in():
+    """tools/social/similarity_clip.py: where the slider's thumb is at each moment of the film."""
+    clip, hold = similarity_clip, similarity_clip.HOLD
+    assert clip.place(0, hold) == clip.place(clip.T_SLOW - 0.01, hold) == 0  # the article's own run, as the film opens
+    steps = [round(clip.RUNS * clip.place(clip.T_SLOW + (k + 0.5) * clip.STEP, hold)) for k in range(clip.SLOW)]
+    assert steps == list(range(1, clip.SLOW + 1))
+    assert clip.FIRST[-1] <= 0  # the first drag ends back on the article's own run
+    assert clip.place(clip.T_MIX - 0.01, hold) == pytest.approx(clip.FIRST[-1])
+    assert {clip.place(clip.T_MIX + part * hold, hold) for part in (0, 0.5, 0.99)} == {clip.FIRST[-1]}  # and it waits
+    up, click, end = clip.times(hold)
+    assert clip.place(up, hold) == pytest.approx(clip.SECOND[-1]) == 1  # the drag ends on run 500
+    assert up < click < end
+    assert clip.times(0) == pytest.approx([moment - hold for moment in (up, click, end)])  # no wait without shading
+    assert clip.place(clip.T_MIX + 0.5, 0) > 0  # the second drag follows the first at once
+
+
+@pytest.mark.browser
+def test_the_card_for_a_post_shows_six_figures_of_the_similarity_article(tmp_path):
+    build.build()
+    card = tmp_path / "card.png"
+    similarity_card.main([str(card), "--any-font"])  # CI's runner has no Inter, and a caption may not fit there
+    data = card.read_bytes()
+    assert struct.unpack(">II", data[16:24]) == (2 * similarity_card.WIDE, 2 * similarity_card.HIGH)
+    assert len(data) > 300_000  # the six pictures are in it

@@ -67,6 +67,9 @@ The R-squared article uses each of these. `AGENTS.md` has the rules an interacti
 - Menu, footer links and redirects from the old site's addresses: `data/site.yaml`.
 - Articles from Medium: `uv run tools/import_posts.py medium https://kgdunn.medium.com/feed`. It
   skips articles already here, so edits made here are kept.
+- A picture and a film for a post about "How to visualize similarity?" on another site:
+  `uv run tools/social/similarity_card.py` and `uv run tools/social/similarity_clip.py` (about 5 minutes; needs
+  ffmpeg). Both draw from the local build, so run `uv run build.py` first. What they make is not committed.
 - A DOI for an article: `tools/zenodo.py` reserves one on Zenodo and writes it into the article (`--reserve`):
   `doi:` is the DOI of all versions, which the page cites and which always resolves to the latest, and
   `doi_version:` is this version's own. It uploads the PDF that CI printed (`--pdf`), and publishes the draft once it is
