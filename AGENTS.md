@@ -86,7 +86,8 @@ installed (`CHROMIUM=/opt/pw-browsers/chromium` in a Claude Code cloud session).
   `default (element, {still}) => ({start(), stop()})`, or an async function if it reads data first.
   `motion.js` imports it when it first comes into view, and calls `start` / `stop` as it enters and
   leaves the screen. A script that makes a figure's data, with its command, sits beside the data.
-  A figure on a canvas draws with `/site-assets/js/plot.js`. Every figure plays by itself until the
+  A figure on a canvas draws with `/site-assets/js/plot.js`. The book's tools use the same file
+  (kgdunn/pid-book `_static/js/interactive/plot.js`): a change to one copy goes to the other. Every figure plays by itself until the
   reader touches it, and shows its finished state when `still` is true (reduced motion, and the
   PDF). A figure may let the reader give the control away again, as the "Human control" button of
   the article on similarity does: that play is the reader's own request, so it also runs when
