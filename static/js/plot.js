@@ -1,4 +1,6 @@
-// Helpers for the articles' interactive figures (content/posts/<slug>/<name>.js import this file).
+// Helpers for interactive figures. The same file serves two sites, so a change to one copy goes to the other:
+//   kgdunn/learnche-site  static/js/plot.js               (content/posts/<slug>/<name>.js import it)
+//   kgdunn/pid-book       _static/js/interactive/plot.js  (the tools beside it import it)
 // frame() clears a canvas, draws the grid and returns scales and pens; fit() is least squares;
 // drag() lets the reader move things, and turnable() lets the reader turn one.
 
@@ -39,9 +41,9 @@ export function t95(df) {
     + (79 * p(9) + 776 * p(7) + 1482 * p(5) - 1920 * p(3) - 945 * z) / (92160 * df ** 4);
 }
 
-// The site's colours, as the stylesheet has them now (light or dark).
-export function colours() {
-  const css = getComputedStyle(document.documentElement);
+// The site's colours, as the stylesheet has them now (light or dark), at this element.
+export function colours(element = document.documentElement) {
+  const css = getComputedStyle(element);
   const read = (name) => css.getPropertyValue(`--${name}`).trim();
   return { fg: read("fg"), muted: read("muted"), accent: read("accent"), soft: read("accent-soft"),
     ochre: read("ochre"), line: read("line"), card: read("card") };
@@ -63,7 +65,7 @@ export function scales(canvas, { x, y }) {
 // Clear the canvas, draw the grid and its numbers, and return the scales with a few pens.
 // The ticks are the grid lines to draw: a number, or [number, label].
 export function frame(canvas, { x, y, xTicks = [], yTicks = [], xLabel = "", yLabel = "" }) {
-  const c = colours(), ctx = canvas.getContext("2d"), ratio = devicePixelRatio || 1;
+  const c = colours(canvas), ctx = canvas.getContext("2d"), ratio = devicePixelRatio || 1;
   const { w, h, pad, px, py, ix, iy } = scales(canvas, { x, y });
   if (canvas.width !== Math.round(w * ratio)) { canvas.width = w * ratio; canvas.height = h * ratio; }
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
